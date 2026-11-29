@@ -113,14 +113,20 @@ const NUTRI=(function(){
     opt=opt||{};
     const d=opt.data||{targets:{kcal:2200,P:160,C:220,F:70,sugar:25},today:{kcal:1780,P:122,C:190,F:58,sugar:14},meals:[]};
     const v=view||"rings";
-    const body={rings:()=>rings(d),playlists:()=>playlists(),recipes:()=>recipes(),feast:()=>feast(opt.feast,opt.serv),boss:()=>boss(d)}[v]();
+    const segs=[["rings","ماكروز"],["playlists","بلايليست"],["recipes","وصفات"],["feast","عزومة"],["boss","سكر"]];
+    if(window.CLIENTPACK) segs.push(["tools","يومي"]);
+    const body={rings:()=>rings(d),playlists:()=>playlists(),recipes:()=>recipes(),feast:()=>feast(opt.feast,opt.serv),boss:()=>boss(d),tools:()=>""}[v]();
     el.innerHTML=`<div class="np-wrap">
       <div class="np-seg">
-        ${[["rings","ماكروز"],["playlists","بلايليست"],["recipes","وصفات"],["feast","عزومة"],["boss","سكر"]].map(([k,n])=>`<button data-v="${k}" class="${k===v?"on":""}">${n}</button>`).join("")}
+        ${segs.map(([k,n])=>`<button data-v="${k}" class="${k===v?"on":""}">${n}</button>`).join("")}
       </div>
       <div class="np-body">${body}</div>
     </div>`;
     el.querySelectorAll(".np-seg button").forEach(b=>b.onclick=()=>render(el,b.dataset.v,opt));
+    if(v==="tools"&&window.CLIENTPACK){
+      const tb=el.querySelector(".np-body");
+      if(tb) window.CLIENTPACK.data().then(dd=>window.CLIENTPACK.render(tb,"rec",dd)).catch(()=>{});
+    }
     el.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>render(el,"feast",{...opt,feast:b.dataset.f}));
     el.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>render(el,"feast",{...opt,serv:Math.max(1,(opt.serv||1)+ +b.dataset.s)}));
   }
