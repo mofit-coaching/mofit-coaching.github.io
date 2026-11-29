@@ -133,7 +133,7 @@ const NUTRI=(function(){
   function sheet(view){
     const old=document.getElementById("npSheet"); if(old) old.remove();
     const w=document.createElement("div"); w.id="npSheet";
-    w.style.cssText="position:fixed;inset:0;z-index:9999;background:#0E1319;overflow:auto;padding:14px 16px 40px;direction:rtl";
+    w.style.cssText="position:fixed;inset:0;z-index:9999;background:#0E1319;color:#E8EEF6;overflow:auto;padding:14px 16px 40px;direction:rtl";
     w.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:1rem">التغذية</b><button id="npClose" style="border:0;background:transparent;color:inherit;font-size:1.4rem">×</button></div><div id="npHost"></div>';
     document.body.appendChild(w);
     w.querySelector("#npClose").onclick=()=>w.remove();
