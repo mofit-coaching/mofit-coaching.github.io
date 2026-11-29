@@ -63,6 +63,8 @@ function T(key,draw){ var c=cache[key]; if(!c||c._w!==W||c._h!==H){ c=sample(dra
 function currentShape(){
   var app=document.getElementById("appView");
   if(app && !app.classList.contains("hidden")){
+    var tb=""; try{ tb=(typeof S!=="undefined"&&S&&S.tab)||""; }catch(e){}
+    var m=window.PFXI&&PFXI.pick(tb); if(m) return m;
     var v=(document.querySelector(".view:not(.hidden)")||{}).id||"";
     if(/train/i.test(v)) return ["body",body];
     if(/nutrition|diet|food/i.test(v)) return ["num",txt("١٤٠",Math.round(H*.3))];
@@ -71,7 +73,7 @@ function currentShape(){
   return ["dumbbell",dumbbell];
 }
 
-var lastScroll=scrollY, streak=0, raf=0, running=true;
+var lastKey="", lastScroll=scrollY, streak=0, raf=0, running=true;
 addEventListener("scroll",function(){ var y=scrollY; streak=Math.min(1,streak+Math.abs(y-lastScroll)/420); lastScroll=y; },{passive:true});
 var fx=innerWidth/2, fy=innerHeight*.5, px=fx, py=fy;
 addEventListener("pointermove",function(e){ fx=e.clientX; fy=e.clientY; },{passive:true});
@@ -84,7 +86,8 @@ function frame(t){
   last=t;
   px+=(fx-px)*.08; py+=(fy-py)*.08;
   streak*=0.94;
-  var sh=currentShape(), cur=T(sh[0],sh[1]), st=streak;
+  var sh=currentShape(); if(sh[0]!==lastKey){ lastKey=sh[0]; streak=1; } var cur=T(sh[0],sh[1]), st=streak;
+  var inApp=!!(document.getElementById('appView')&&!document.getElementById('appView').classList.contains('hidden')), sc=sh[0]==='i-train'?.55:.7;
   ctx.clearRect(0,0,W,H);
   for(var j=SHAPE_N;j<parts.length;j++){
     var p=parts[j];
@@ -97,6 +100,7 @@ function frame(t){
   }
   for(var s=0;s<SHAPE_N&&s<cur.length;s++){
     var q=parts[s], tg=cur[s], tx=tg[0], ty=tg[1];
+    if(inApp){ tx=W*.5+(tx-W*.5)*sc; ty=H*.76+(ty-H*.5)*sc; }
     if(st>.02){ var lx=W*.5+(tg[0]-W*.5)*.15, ly=H*.5+(tg[1]-H*.5)*.10; tx=tx+(lx-tx)*st; ty=ty+(ly-ty)*st; }
     q.x+=(tx-q.x)*(.09+.06*q.d); q.y+=(ty-q.y)*(.09+.06*q.d);
     var ddx=q.x-px,ddy=q.y-py,dd2=ddx*ddx+ddy*ddy,ox=0,oy=0;
