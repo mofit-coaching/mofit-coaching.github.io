@@ -191,3 +191,25 @@ const NUTRI=(function(){
 
 /* expose to views.js (home nutrition card calls window.NUTRI.sheet) */
 window.NUTRI=NUTRI;
+
+/* ---------- entry button on the client home ----------
+   The home card can render before this file has run, so the button the home
+   template adds may be missing. Add it here if it is absent, and after each
+   render, so the pack always has a way in. */
+(function mountNutriButton(){
+  function add(){
+    const hn=document.getElementById("hN");
+    if(!hn||document.getElementById("goNutri")) return;
+    const head=hn.querySelector(".card-h")||hn;
+    const b=document.createElement("button");
+    b.className="btn sm"; b.id="goNutri"; b.style.marginTop="8px";
+    b.textContent="📊 التغذية الذكية — حلقات وبلايليست وعزومة";
+    b.onclick=()=>NUTRI.sheet("rings");
+    head.appendChild(b);
+  }
+  function tick(){ try{ add(); }catch(_){} }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",()=>setTimeout(tick,1500)); else setTimeout(tick,1500);
+  setTimeout(tick,3000);
+  const _r=window.render;
+  if(typeof _r==="function") window.render=function(){ const x=_r.apply(this,arguments); setTimeout(tick,80); return x; };
+})();
