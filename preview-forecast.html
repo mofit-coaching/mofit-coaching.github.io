@@ -1,0 +1,15 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MO FIT — معاينة: توقعات الجسم</title>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="brand.css">
+<style>body{padding:16px 14px}</style></head><body>
+<div id="app"></div>
+<script>
+window.S={me:{id:"u1",full_name:"أحمد"},client:{id:"c1",start_date:"2026-11-08"},logs:[{date:"2026-11-26"},{date:"2026-11-27"},{date:"2026-11-28"}],checks:[{date:"2026-11-27",sleep_hours:7.3,stress:1}]};
+window.today=function(){return "2026-11-29"};
+window.addDays=function(iso,n){var d=new Date(iso+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+window.currentWeek=function(){return 3};
+</script>
+<script>window.viewHome=function(el){el.innerHTML='<div class="card"><b>بطاقة موجودة</b><p class="hint">الكروت الأصلية بتفضل زي ما هي</p></div>';};</script>
+<script src="forecast.js"></script>
+<script>viewHome(document.getElementById("app"));</script>
+</body></html>
