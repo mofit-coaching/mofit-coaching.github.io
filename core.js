@@ -176,16 +176,33 @@ function openVideo(ex){
 const T={end:0,total:0,iv:null,label:""};
 let audioCtx=null;
 function beep(){ try{ audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)(); [0,.25,.5].forEach(t=>{ const o=audioCtx.createOscillator(), g=audioCtx.createGain(); o.frequency.value=880; o.connect(g); g.connect(audioCtx.destination); g.gain.setValueAtTime(.25,audioCtx.currentTime+t); g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+t+.2); o.start(audioCtx.currentTime+t); o.stop(audioCtx.currentTime+t+.2); }); }catch{} navigator.vibrate?.([300,150,300]); }
-function startRest(sec,label){ sec=Math.max(5,+sec||90); T.total=sec; T.end=Date.now()+sec*1000; T.label=label||""; clearInterval(T.iv); T.iv=setInterval(drawTimer,250); drawTimer(); try{ audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)(); audioCtx.resume?.(); }catch{} }
-function stopRest(){ clearInterval(T.iv); T.iv=null; $("#timer").classList.add("hidden"); }
-function drawTimer(){
-  const el=$("#timer"), left=Math.max(0,Math.round((T.end-Date.now())/1000));
-  el.classList.remove("hidden"); el.classList.toggle("done",left===0);
-  const mm=String(Math.floor(left/60)).padStart(2,"0"), ss=String(left%60).padStart(2,"0");
-  el.innerHTML=`${ring(left,T.total,{size:54,stroke:6,color:"#F97316",track:"#334155",label:left?mm+":"+ss:"✓",textColor:"#fff"})}
-    <div class="t-info"><b>${left?"⏱ وقت الراحة":"يلا المجموعة الجاية 💪"}</b><small>${esc(T.label)}</small></div>
-    <button class="ibtn" data-t="-15">-15</button><button class="ibtn" data-t="15">+15</button><button class="ibtn" data-t="x">✕</button>`;
+const T_C=2*Math.PI*24; /* rest-timer ring circumference (r=24) */
+function buildTimer(){
+  const el=$("#timer");
+  el.innerHTML=`<svg width="54" height="54" viewBox="0 0 54 54" style="display:block;flex:none">
+    <circle cx="27" cy="27" r="24" fill="none" stroke="#334155" stroke-width="6"/>
+    <circle class="t-fg" cx="27" cy="27" r="24" fill="none" stroke="#F97316" stroke-width="6" stroke-linecap="round" stroke-dasharray="${T_C}" stroke-dashoffset="0" transform="rotate(-90 27 27)" style="transition:stroke-dashoffset .25s linear"/>
+    <text class="t-num" x="50%" y="52%" text-anchor="middle" dominant-baseline="middle" font-size="11" font-weight="800" fill="#fff" direction="ltr"></text></svg>
+    <div class="t-info"><b></b><small></small></div>
+    <button class="ibtn" data-t="-15" aria-label="نقّص 15 ثانية">-15</button><button class="ibtn" data-t="15" aria-label="زوّد 15 ثانية">+15</button><button class="ibtn" data-t="x" aria-label="إنهاء المؤقت">✕</button>`;
   el.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{ const v=b.dataset.t; if(v==="x") return stopRest(); T.end+= (+v)*1000; T.total=Math.max(T.total+(+v),5); if(T.end<Date.now()) T.end=Date.now(); if(!T.iv){T.iv=setInterval(drawTimer,250);} drawTimer(); });
+}
+function startRest(sec,label){ sec=Math.max(5,+sec||90); T.total=sec; T.end=Date.now()+sec*1000; T.label=label||""; clearInterval(T.iv); T.iv=setInterval(drawTimer,250);
+  const el=$("#timer"); el.classList.remove("t-in"); void el.offsetWidth; el.classList.add("t-in");
+  drawTimer(); try{ audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)(); audioCtx.resume?.(); }catch{} }
+function stopRest(){ clearInterval(T.iv); T.iv=null; const el=$("#timer"); el.classList.add("hidden"); el.classList.remove("hot","t-in"); }
+function drawTimer(){
+  const el=$("#timer");
+  if(!el.dataset.built){ buildTimer(); el.dataset.built="1"; }
+  const left=Math.max(0,Math.round((T.end-Date.now())/1000));
+  el.classList.remove("hidden"); el.classList.toggle("done",left===0); el.classList.toggle("hot",left>0&&left<=10);
+  const mm=String(Math.floor(left/60)).padStart(2,"0"), ss=String(left%60).padStart(2,"0");
+  const frac=T.total?Math.min(left/T.total,1):0;
+  el.querySelector(".t-fg").style.strokeDashoffset=(T_C*(1-frac)).toFixed(1);
+  el.querySelector(".t-num").textContent=left?mm+":"+ss:"✓";
+  el.querySelector(".t-info b").textContent=left?"⏱ وقت الراحة":"يلا المجموعة الجاية 💪";
+  el.querySelector(".t-info small").textContent=T.label;
+  el.style.setProperty("--p",frac.toFixed(4));
   if(left===0 && T.iv){ clearInterval(T.iv); T.iv=null; beep(); setTimeout(()=>{ if(!T.iv) stopRest(); },8000); }
 }
 function tempoBlocks(t){

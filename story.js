@@ -20,8 +20,8 @@ function upd(){
   const total=r.height-vh;
   const p=total>0? Math.min(1,Math.max(0,-r.top/total)) : 1;
   /* reveal: fade in over the first 35% of the scene, out after 92% (last scene stays lit) */
-  const fadeOut=p>.92&&sc!==lastSc?Math.max(0,(1-p)/.08):1;
-  const o=Math.min(1,p/.35)*fadeOut;
+  const fadeOut=p>.9&&sc!==lastSc?Math.max(0,(1-p)/.1):1;
+  const o=Math.min(1,p/.22)*fadeOut;
   const pin=sc.querySelector(".sc-pin");
   pin.style.setProperty("--p",p.toFixed(4));
   pin.style.setProperty("--lb",Math.min(1,p/.3).toFixed(3));

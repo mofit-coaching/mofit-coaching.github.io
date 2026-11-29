@@ -1,16 +1,16 @@
 /* MO FIT cinematic scroll-story (landing only). Sits between the login card and the showcase.
    Sticky scenes + scroll progress, no libraries, reduced-motion safe. */
 #story{position:relative;z-index:4;direction:rtl;color:#fff}/* above the landing's fixed exercise demo (#skelScroll, z-index:3) */
-#story .sc{position:relative;min-height:170vh}
+#story .sc{position:relative;min-height:150vh}
 #story .sc-pin{position:sticky;top:0;height:100svh;display:grid;place-items:center;overflow:hidden;text-align:center;
- background:radial-gradient(620px 420px at 50% 34%,#0D1730,#05080F 72%)}
+ background:radial-gradient(720px 540px at 50% 36%,#13213E,#070B16 74%)}
 #story .sc-pin::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.05;
  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E")}
-#story .sc-pin::after{content:"";position:absolute;top:-24%;height:150%;width:38%;left:0;pointer-events:none;
- background:linear-gradient(100deg,transparent,rgba(255,140,60,.10) 45%,rgba(255,200,120,.16) 50%,rgba(255,140,60,.10) 55%,transparent);
+#story .sc-pin::after{content:"";position:absolute;top:-24%;height:150%;width:30%;left:0;pointer-events:none;
+ background:linear-gradient(100deg,transparent,rgba(255,140,60,.06) 45%,rgba(255,200,120,.10) 50%,rgba(255,140,60,.06) 55%,transparent);
  transform:skewX(-12deg) translateX(calc(-260% + var(--p,0)*460%))}
 #story .sc-in{position:relative;z-index:1;padding:0 8%;max-width:560px;
- opacity:var(--o,0);transform:translateY(calc((1 - var(--o,0))*34px))}
+ opacity:var(--o,0);transform:translateY(calc((1 - var(--o,0))*20px))}
 #story .kick{font:700 .95rem Changa,sans-serif;color:#8E99B8;letter-spacing:.03em}
 #story .kick b{color:#FFB347;font-weight:800}
 #story h2{font:800 clamp(2rem,9vw,3.1rem)/1.25 Changa,sans-serif;margin:.35em 0 .2em}
@@ -33,7 +33,7 @@
 #story .cta{display:inline-block;margin-top:26px;padding:14px 40px;border-radius:14px;font:800 1.1rem Changa,sans-serif;color:#fff;text-decoration:none;
  background:linear-gradient(135deg,#FF6B1A,#FF8C3A);box-shadow:0 10px 34px rgba(255,107,26,.5)}
 #story .sc-end{min-height:110vh}
-#story .lb{position:absolute;left:0;width:100%;height:7svh;background:#000;z-index:2;opacity:var(--lb,0)}
+#story .lb{position:absolute;left:0;width:100%;height:4.5svh;background:#000;z-index:2;opacity:var(--lb,0)}
 #story .lb.t{top:0}
 #story .lb.b{bottom:0}
 @media(prefers-reduced-motion:reduce){
