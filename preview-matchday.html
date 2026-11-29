@@ -1,0 +1,15 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MO FIT — معاينة: تقرير الأسبوع</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="brand.css">
+<style>body{padding:16px 14px;background:var(--base)}</style></head><body>
+<div id="hRecap" class="card"><b>ملخص الأسبوع</b><p class="hint" style="margin:4px 0 0">الكارت الأصلي زي ما هو</p></div>
+<script>
+window.S={client:{training_days:4,start_date:"2026-11-08"},logs:[{date:"2026-11-24",weight:80,reps:8,sets:4},{date:"2026-11-26",weight:70,reps:10,sets:4},{date:"2026-11-27",weight:90,reps:6,sets:4},{date:"2026-11-28",weight:60,reps:12,sets:3}]};
+window.today=function(){return "2026-11-29"};
+window.addDays=function(iso,n){var d=new Date(iso+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+window.currentWeek=function(){return 3};
+window.fmt=function(v,d){return (v==null||isNaN(v))?"—":(+v).toLocaleString("en-US",{maximumFractionDigits:d||0})};
+window.viewHome=function(){};
+</script>
+<script src="matchday.js"></script>
+<script>document.getElementById("hRecap").insertAdjacentHTML("beforeend",mofitMatchdayHTML());</script>
+</body></html>
