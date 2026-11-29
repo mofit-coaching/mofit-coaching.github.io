@@ -200,3 +200,6 @@ const CLIENTPACK=(function(){
   `;
   const st=document.createElement("style"); st.id="cpCss"; st.textContent=css; document.head.appendChild(st);
 })();
+
+/* expose for the client tools entry point */
+window.CLIENTPACK=CLIENTPACK;
