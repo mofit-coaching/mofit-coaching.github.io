@@ -10,7 +10,9 @@ const SU_DAYS = ["السبت","الأحد","الاثنين","الثلاثاء","
 async function drawSignup(){
   const box=$("#signupPane"); if(box.dataset.done) return;
   const plans=(await loadPlans().catch(()=>[]))||[];
-  box.innerHTML=`<form id="suForm" autocomplete="on" novalidate>
+  const scan=typeof bodyScanHTML==="function"?bodyScanHTML():"";
+  box.innerHTML=`${scan}<form id="suForm"${scan?' class="hidden"':""} autocomplete="on" novalidate>
+    <div id="suGoal" class="bs-myg hidden"></div>
     <p class="hint" style="margin-top:0">املا بياناتك والكوتش هيراجع طلبك ويفعّل حسابك بعد تأكيد الاشتراك.</p>
     <label class="f">الاسم<input id="suName" autocomplete="name" required maxlength="80"></label>
     <label class="f">رقم الواتساب<input id="suPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" required></label>
@@ -24,6 +26,7 @@ async function drawSignup(){
   </form><div id="suDone" class="hidden"></div>`;
   box.dataset.done=1;
   box._plans=plans;
+  if(typeof bsMount==="function") bsMount(box);
   $("#suDays").onclick=e=>{ const b=e.target.closest(".chip"); if(!b) return; const on=!b.classList.contains("on"); b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); };
   $("#suForm").addEventListener("submit",submitSignup);
 }
@@ -41,19 +44,21 @@ async function submitSignup(e){
   if(!days.length) return err("اختار أيام التمرين");
   if(steps!==null && (steps<0||steps>60000)) return err("عدد الخطوات مش منطقي");
   const planId=$("#suPlan")?.value||"", plan=($("#signupPane")._plans||[]).find(p=>p.id===planId)||null;
+  const focus=(typeof bsFocus==="function")?bsFocus():"";
   const btn=$("#suBtn"); btn.disabled=true; btn.textContent="⏳ بيتم الإرسال…";
   const { data, error } = await sb.auth.signUp({ email, password:pass, options:{
     emailRedirectTo: location.origin+location.pathname,
-    data:{ signup:true, signup_src:(localStorage.getItem("mofit_src")||null), full_name:name, phone, signup_days:days.join("،"), training_days:days.length, signup_steps:steps, signup_plan:plan?planTitle(plan):null } } });
+    data:{ signup:true, signup_src:(localStorage.getItem("mofit_src")||null), full_name:name, phone, signup_days:days.join("،"), training_days:days.length, signup_steps:steps, signup_plan:plan?planTitle(plan):null, signup_focus:focus||null, signup_goal:focus?("برنامج يركز على: "+focus):null } } });
   btn.disabled=false; btn.textContent="إرسال الطلب";
   if(error){ err(/registered|exists/i.test(error.message)?"الإيميل ده مسجل قبل كده – جرّب تسجيل الدخول":"حصلت مشكلة، جرّب تاني بعد شوية"); return; }
   // Supabase hides duplicate emails when confirmation is on: identities comes back empty
   if(data?.user && Array.isArray(data.user.identities) && !data.user.identities.length){ err("الإيميل ده مسجل قبل كده – جرّب تسجيل الدخول"); return; }
   try{ await sb.auth.signOut(); }catch(_){}
-  const wa=waLink(`السلام عليكم كوتش 👋\nأنا ${name} وسجّلت طلب اشتراك في Mofit.\n📱 ${phone}\n📧 ${email}\n🗓 أيام التمرين: ${days.join("، ")}`+(steps?`\n👣 الخطوات: ${fmt(steps)}`:"")+(plan?`\n💰 العرض: ${planTitle(plan)}`:"")+`\n\nممكن تفاصيل الدفع؟`);
+  const wa=waLink(`السلام عليكم كوتش 👋\nأنا ${name} وسجّلت طلب اشتراك في Mofit.\n📱 ${phone}\n📧 ${email}\n🗓 أيام التمرين: ${days.join("، ")}`+(steps?`\n👣 الخطوات: ${fmt(steps)}`:"")+(focus?`\n🎯 عايز أشتغل على: ${focus}`:"")+(plan?`\n💰 العرض: ${planTitle(plan)}`:"")+`\n\nممكن تفاصيل الدفع؟`);
   $("#suForm").classList.add("hidden"); const d=$("#suDone"); d.classList.remove("hidden");
   d.innerHTML=`<div class="card" style="text-align:center"><div style="font-size:42px">✅</div><h2>طلبك وصل</h2>
     <p class="hint">١) افتح الإيميل اللي بعتناه ليك وأكّد حسابك.<br>٢) كلّم الكوتش على واتساب لتفاصيل الاشتراك.<br>٣) أول ما الكوتش يفعّل حسابك تقدر تسجّل دخول.</p>
+    ${focus?`<p class="hint">🎯 برنامجك هيركز على: <b>${esc(focus)}</b></p>`:""}
     <a class="btn primary block wa-btn" target="_blank" rel="noopener" href="${esc(wa)}">💬 كلّم الكوتش على واتساب</a></div>`;
 }
 
@@ -70,7 +75,7 @@ function renderPending(el){
   const host=document.createElement("div"); host.className="card"; host.id="pending";
   host.innerHTML=`<div class="card-h"><div class="ic acc">🆕</div><h2>طلبات جديدة (${P.length})<small>اتأكد من الدفع الأول وبعدين فعّل</small></h2></div>`+P.map(c=>`
     <div class="item" style="padding:10px 0;border-top:1px solid rgba(148,163,184,.2)" data-id="${esc(c.id)}">
-      <div class="nm"><b>${esc(c.full_name||c.email||"")}</b><small>📱 ${esc(c.phone||"")} · 🗓 ${esc(c.signup_days||"")}${c.signup_steps?` · 👣 ${esc(fmt(c.signup_steps))}`:""}${c.signup_plan?` · 💰 ${esc(c.signup_plan)}`:""}${c.signup_src?` · 🎁 عن طريق: ${esc(refName(c.signup_src))}`:""}</small></div>
+      <div class="nm"><b>${esc(c.full_name||c.email||"")}</b><small>📱 ${esc(c.phone||"")} · 🗓 ${esc(c.signup_days||"")}${c.signup_steps?` · 👣 ${esc(fmt(c.signup_steps))}`:""}${c.signup_plan?` · 💰 ${esc(c.signup_plan)}`:""}${c.signup_src?` · 🎁 عن طريق: ${esc(refName(c.signup_src))}`:""}${c.signup_focus?` · 🎯 ${esc(c.signup_focus)}`:""}</small></div>
       <div class="row" style="margin-top:8px"><button class="btn primary grow" data-act="ok">✓ تفعيل</button>${c.signup_src?`<button class="btn grow" data-act="okg">🎁 تفعيل + منح الأسبوع</button>`:""}
       ${c.phone?`<a class="btn" target="_blank" rel="noopener" href="${esc(waLink("أهلاً "+(c.full_name||"")+" 👋 طلبك في Mofit وصل. تفاصيل الاشتراك والدفع:"))}">💬</a>`:""}
       <button class="btn danger" data-act="no">رفض</button></div></div>`).join("");
@@ -89,5 +94,4 @@ function renderPending(el){
     }
   };
 }
-
 
