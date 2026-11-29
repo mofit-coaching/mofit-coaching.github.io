@@ -15,8 +15,8 @@
     var qr=""; for(var y=0;y<12;y++){ for(var x=0;x<12;x++){ if((x*7+y*5+x*y)%3) qr+='<rect x="'+(x*9)+'" y="'+(y*9)+'" width="7" height="7" fill="#0a0a0a"/>'; } }
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="100%" style="display:block;width:100%;height:auto" font-family="Cairo,Tahoma,sans-serif">'
     +'<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B1220"/><stop offset="1" stop-color="#162036"/></linearGradient>'
-    +'<radialGradient id="gl"><stop offset="0" stop-color="#FF6B1A" stop-opacity=".38"/><stop offset="1" stop-color="#FF6B1A" stop-opacity="0"/></radialGradient></defs>'
-    +'<rect width="1080" height="1080" fill="#05080f"/><circle cx="180" cy="120" r="360" fill="url(#gl)"/>'
+    +'<clipPath id="cardclip"><rect x="56" y="56" width="968" height="968" rx="34"/></clipPath><radialGradient id="gl"><stop offset="0" stop-color="#FF6B1A" stop-opacity=".38"/><stop offset="1" stop-color="#FF6B1A" stop-opacity="0"/></radialGradient></defs>'
+    +'<rect width="1080" height="1080" fill="#05080f"/><g clip-path="url(#cardclip)"><circle cx="180" cy="120" r="360" fill="url(#gl)"/></g>'
     +'<rect x="56" y="56" width="968" height="968" rx="34" fill="url(#bg)" stroke="rgba(255,255,255,.14)"/>'
     +'<text x="960" y="150" text-anchor="end" font-size="52" font-weight="700" fill="#fff">MO <tspan fill="#FF6B1A">FIT</tspan></text>'
     +'<text x="120" y="146" font-size="20" fill="#8FA4BE" letter-spacing="4">BOARDING PASS · رحلة '+esc(o.months)+' أسبوع</text>'
