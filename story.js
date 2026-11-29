@@ -9,22 +9,24 @@ const lv=document.getElementById("loginView");
 function sync(){ root.classList.toggle("hidden", !!lv && lv.classList.contains("hidden")); }
 if(lv) new MutationObserver(sync).observe(lv,{attributes:true,attributeFilter:["class"]});
 sync();
+root.classList.add("armed");
 const scenes=[...root.querySelectorAll(".sc")];
 let tick=false;
 function upd(){
  tick=false;
  const vh=innerHeight;
- const lastSc=scenes[scenes.length-1];
- for(const sc of scenes){
+  for(const sc of scenes){
   const r=sc.getBoundingClientRect();
   const total=r.height-vh;
   const p=total>0? Math.min(1,Math.max(0,-r.top/total)) : 1;
-  /* reveal: fade in over the first 35% of the scene, out after 92% (last scene stays lit) */
-  const fadeOut=p>.9&&sc!==lastSc?Math.max(0,(1-p)/.1):1;
-  const o=Math.min(1,p/.22)*fadeOut;
+  /* reveal: driven by the PIN's entrance (not container progress) so text
+     is already visible before the pin covers the viewport center; never
+     fades out - the next scene's opaque pin slides over it */
   const pin=sc.querySelector(".sc-pin");
+  const e=Math.min(1,Math.max(0,1-pin.getBoundingClientRect().top/vh));
+  const o=Math.min(1,Math.max(0,(e-0.22)/0.33));
+  if(e>0.3) pin.classList.add("in");
   pin.style.setProperty("--p",p.toFixed(4));
-  pin.style.setProperty("--lb",Math.min(1,p/.3).toFixed(3));
   sc.querySelector(".sc-in").style.setProperty("--o",o.toFixed(3));
  }
 }
