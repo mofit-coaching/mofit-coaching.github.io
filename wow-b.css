@@ -24,3 +24,4 @@
 #iron .ir-tag{display:inline-block;direction:ltr;font-size:12px;letter-spacing:.18em;color:#FF6B1A;border:1px solid rgba(255,107,26,.4);border-radius:99px;padding:6px 16px;margin-bottom:18px;font-family:'Outfit'}
 #iron .ir-cta{pointer-events:auto;display:inline-block;margin-top:26px;border:0;border-radius:16px;padding:15px 42px;font-family:'Changa';font-weight:700;font-size:19px;color:#fff;text-decoration:none;background:linear-gradient(135deg,#FF8A3D,#FF5A00);box-shadow:0 10px 34px rgba(255,107,26,.45)}
 @media (max-width:640px){ #iron .ir-panel{padding:56px 8vw} }
+body.iron-view #skelScroll{display:none}

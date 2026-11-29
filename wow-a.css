@@ -1,0 +1,29 @@
+/* MOFIT wow-a: first-visit spotlight over the login view. One reveal per session. */
+#spotA{position:fixed;inset:0;z-index:80;background:#070D1C;overflow:hidden;
+  font-family:'IBM Plex Sans Arabic',sans-serif;color:#fff;
+  transition:opacity .6s ease;--x:50vw;--y:42vh;--r:240px}
+#spotA.spota-out{opacity:0;pointer-events:none}
+#spotA .sa-layer{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center}
+#spotA .sa-base .sa-fig,#spotA .sa-base .sa-wm,#spotA .sa-base h1,#spotA .sa-base p,#spotA .sa-base .sa-cta{opacity:.055}
+#spotA .sa-lit{pointer-events:none;-webkit-mask-image:radial-gradient(circle var(--r) at var(--x) var(--y),#000 0%,#000 52%,transparent 74%);
+  mask-image:radial-gradient(circle var(--r) at var(--x) var(--y),#000 0%,#000 52%,transparent 74%)}
+#spotA .sa-fig{position:absolute;inset:0;background:url('exdb/img/Barbell_Deadlift_0.jpg') center 30%/cover no-repeat;
+  filter:grayscale(1) contrast(1.25) brightness(.8) sepia(1) hue-rotate(-18deg) saturate(2.4);opacity:.5;mix-blend-mode:screen}
+#spotA .sa-wm{position:relative;font-family:'Anton';direction:ltr;font-size:clamp(64px,16vw,150px);letter-spacing:.04em;line-height:1;color:#fff;
+  text-shadow:0 0 34px rgba(255,107,26,.65),0 0 90px rgba(255,107,26,.35)}
+#spotA .sa-wm i{font-style:normal;margin-left:.16em;color:#FF6B1A}
+#spotA h1{position:relative;margin:0;font-family:'Changa';font-weight:800;font-size:clamp(30px,6vw,54px);line-height:1.25}
+#spotA h1 b{color:#FF6B1A}
+#spotA p{position:relative;margin:0;font-size:clamp(14px,2.4vw,19px);color:#c7d0e2;max-width:34ch}
+#spotA .sa-cta{position:relative;border:0;border-radius:16px;padding:15px 44px;font-family:'Changa';font-weight:700;font-size:20px;color:#fff;
+  background:linear-gradient(135deg,#FF8A3D,#FF5A00);box-shadow:0 10px 34px rgba(255,107,26,.45),inset 0 1px 0 rgba(255,255,255,.35);cursor:pointer}
+#spotA .sa-cta:focus-visible{outline:3px solid #FFB347;outline-offset:3px}
+#spotA .sa-vig{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 50%,transparent 40%,rgba(7,13,28,.95) 100%);pointer-events:none}
+#spotA .sa-hint{position:absolute;bottom:26px;left:0;right:0;text-align:center;font-size:13px;color:#8fa0bd;letter-spacing:.02em;pointer-events:none}
+#spotA .sa-skip{position:absolute;top:18px;inset-inline-start:20px;background:none;border:0;color:#8fa0bd;font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;z-index:2}
+#spotA .sa-ecg{position:absolute;top:0;left:0;right:0;height:70px;opacity:.9;pointer-events:none}
+#spotA .sa-ecg path{fill:none;stroke:#FF6B1A;stroke-width:2.5;filter:drop-shadow(0 0 8px rgba(255,107,26,.8));
+  stroke-dasharray:640 640;stroke-dashoffset:1280;animation:saBeat 2.6s linear infinite}
+@keyframes saBeat{to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){#spotA{display:none}}
+html.spota-lock, html.spota-lock body{overflow:hidden}
