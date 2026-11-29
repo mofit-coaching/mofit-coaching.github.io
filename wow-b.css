@@ -1,0 +1,26 @@
+/* ===== MOFIT wow-b: particle dumbbell scroll section (public landing, after #proofBand) ===== */
+#iron{position:relative;background:radial-gradient(90% 70% at 50% 30%,#0D1530 0%,#070D1C 70%);overflow:clip}
+#iron .ir-stage{position:relative}
+#iron .ir-c,#iron .ir-grid,#iron .ir-bar{display:none}
+/* armed: JS + WebGL available -> tall section with a sticky full-viewport stage */
+#iron.armed{height:380vh}
+#iron.armed .ir-stage{position:sticky;top:0;height:100vh;overflow:hidden}
+#iron.armed .ir-c{display:block;position:absolute;inset:0;width:100%;height:100%}
+#iron.armed .ir-grid{display:block;position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:56px 56px;mask-image:radial-gradient(80% 70% at 50% 45%,#000 30%,transparent 90%);
+  -webkit-mask-image:radial-gradient(80% 70% at 50% 45%,#000 30%,transparent 90%)}
+#iron.armed .ir-bar{display:block;position:absolute;top:0;right:0;left:0;height:3px;background:rgba(255,255,255,.08);z-index:2}
+#iron .ir-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#FF8A3D,#FF5A00);box-shadow:0 0 12px rgba(255,107,26,.9)}
+#iron .ir-panels{position:relative;z-index:1}
+#iron .ir-panel{padding:72px 7vw}
+#iron.armed .ir-panel{position:absolute;inset:0;display:flex;align-items:center;padding:0 7vw;pointer-events:none;opacity:0;transition:opacity .4s}
+#iron.armed .ir-panel.on{opacity:1}
+#iron .ir-panel>div{max-width:420px}
+#iron .ir-h{font-family:'Changa';font-weight:800;margin:0 0 14px;line-height:1.2;color:#fff;font-size:clamp(28px,5.5vw,46px)}
+#iron .ir-h1{font-size:clamp(34px,7vw,60px)}
+#iron .ir-accent{color:#FF6B1A}
+#iron .ir-p{color:#c7d0e2;font-size:clamp(14px,2.4vw,18px);line-height:1.8;margin:0}
+#iron .ir-tag{display:inline-block;direction:ltr;font-size:12px;letter-spacing:.18em;color:#FF6B1A;border:1px solid rgba(255,107,26,.4);border-radius:99px;padding:6px 16px;margin-bottom:18px;font-family:'Outfit'}
+#iron .ir-cta{pointer-events:auto;display:inline-block;margin-top:26px;border:0;border-radius:16px;padding:15px 42px;font-family:'Changa';font-weight:700;font-size:19px;color:#fff;text-decoration:none;background:linear-gradient(135deg,#FF8A3D,#FF5A00);box-shadow:0 10px 34px rgba(255,107,26,.45)}
+@media (max-width:640px){ #iron .ir-panel{padding:56px 8vw} }
