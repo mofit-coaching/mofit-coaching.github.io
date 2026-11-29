@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F172A">
+<title>Mofit — معاينة مسح الجسم</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="icons-anim.css">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="mofit-tokens.css">
+<link rel="stylesheet" href="mofit-look.css">
+<link rel="stylesheet" href="brand.css">
+<link rel="stylesheet" href="logo.css">
+<link rel="stylesheet" href="bodyscan.css">
+<style>
+  /* preview only: let the card grow so the whole step is visible in one screen */
+  body{background:#0A1020}
+  .login{min-height:100vh}
+  .login-card{max-height:none;overflow:visible}
+  .login-art{flex:0 0 auto;padding:30px 20px 14px}
+  .login-art .logo-big{font-size:2.6rem}
+  .pv-tag{position:fixed;top:8px;inset-inline-start:8px;z-index:9;font:800 .62rem/1 Outfit,system-ui,sans-serif;letter-spacing:.08em;
+    color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);padding:5px 9px;border-radius:99px}
+</style>
+</head>
+<body>
+<div class="pv-tag">PREVIEW</div>
+<div class="login">
+  <div class="login-art">
+    <h1 class="logo-big">MO<b>FIT</b></h1>
+    <p>برنامجك · تغذيتك · تطورك — في مكان واحد</p>
+  </div>
+  <div class="login-card">
+    <div class="ltabs" role="tablist">
+      <button type="button" class="ltab">🔐 تسجيل الدخول</button>
+      <button type="button" class="ltab">💰 الأسعار والعروض</button>
+      <button type="button" class="ltab on">✨ حساب جديد</button>
+    </div>
+    <div id="signupPane"></div>
+    <div id="pendHost" class="hidden"></div>
+  </div>
+</div>
+
+<script>
+/* ---- the small bits of core.js / prices.js that signup.js expects ---- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>(n==null?"":Number(n).toLocaleString("en-US"));
+const num=v=>{const n=parseFloat(String(v??"").replace(/[^\d.-]/g,""));return isNaN(n)?null:n;};
+const normPhone=v=>String(v??"").replace(/[^\d]/g,"");
+const planTitle=p=>p&&p.title?p.title:"";
+const waLink=t=>"https://wa.me/201093047225?text="+encodeURIComponent(t);
+const toast=m=>console.log("toast:",m);
+const loadPlans=async()=>[];
+const sb={auth:{signUp:async()=>({data:{},error:null}),signOut:async()=>{}}};
+var viewClients=async()=>{};
+const S={coachClients:[]};
+const loadClients=async()=>{}; const render=()=>{}; const adminCall=async()=>({data:{},error:null});
+</script>
+<script src="anatomy.js"></script>
+<script src="bodyscan.js"></script>
+<script src="signup.js"></script>
+<script>
+(function(){
+  const s=(new URLSearchParams(location.search).get("s")||"1");
+  const pick=(...keys)=>keys.forEach(k=>{ const c=document.querySelector(`#bsChips .bs-pick[data-k="${k}"]`); if(c) c.click(); });
+
+  if(s==="4"){ /* the coach's "طلبات جديدة" card, real markup from signup.js */
+    document.querySelector(".login").classList.add("hidden");
+    const page=document.createElement("div");
+    page.style.cssText="background:#F1F5F9;min-height:100vh;padding:18px 14px;color:#0F172A";
+    page.innerHTML='<div class="card" id="coachCard" style="max-width:520px;margin:0 auto;padding:6px 14px"></div>';
+    document.body.appendChild(page);
+    const wrap=page.querySelector("#coachCard");
+    const bar=document.createElement("div"); bar.style.cssText="display:flex;justify-content:flex-end;padding:6px 0";
+    bar.innerHTML='<button class="btn" id="addBtn">+ عميل</button>';
+    wrap.appendChild(bar);
+    S.coachClients=[{id:"c1",full_name:"محمد كمال",email:"mk@x.com",phone:"01012345678",active:false,
+      signup_days:"السبت، الاثنين، الأربعاء",signup_steps:7000,signup_plan:"باقة 3 شهور",
+      signup_focus:"بطن، أكتاف، سمانة",signup_src:null}];
+    renderPending(wrap);
+    return;
+  }
+
+  drawSignup().then(()=>{
+    if(s==="2"){ pick("بطن","أكتاف","سمانة"); }
+    if(s==="3"){ pick("بطن","أكتاف","سمانة"); document.getElementById("bsNext").click(); }
+    if(s==="5"){ pick("ضهر","تراي"); document.querySelector('.bs-side-b[data-side="back"]').click(); }
+  });
+})();
+</script>
+</body>
+</html>

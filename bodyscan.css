@@ -1,0 +1,76 @@
+/* MOFIT body scan — first step of the sign-up tab (always on the dark login
+   glass, so it speaks the same language as .login-card chips and hints).
+   Scoped to .bs so nothing else on the site moves. */
+.bs{padding:2px 0 2px}
+.bs-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px}
+.bs-kicker{font-size:.68rem;font-weight:800;letter-spacing:.03em;color:#FFB27A;
+  background:rgba(255,107,26,.15);border:1px solid rgba(255,107,26,.38);padding:3px 10px;border-radius:99px}
+.bs-title{margin:10px 0 3px;font-size:1.18rem;line-height:1.35;color:#fff}
+.bs-sub{margin:0 0 10px;color:#93A1BC;font-size:.79rem;line-height:1.55}
+
+.bs-side{display:flex;gap:2px;padding:3px;border-radius:99px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+.bs-side-b{position:relative;border:0;background:transparent;border-radius:99px;padding:4px 10px;min-height:28px;
+  font-size:.7rem;font-weight:800;color:#93A1BC;cursor:pointer;transition:.2s}
+.bs-side-b.has-picks:after{content:"";position:absolute;top:3px;inset-inline-end:5px;width:5px;height:5px;border-radius:50%;
+  background:#FF6B1A;box-shadow:0 0 0 2px rgba(255,107,26,.22)}
+.bs-side-b.on{background:#fff;color:#0F172A}
+
+/* the scan pad: a light X-ray panel inside the dark card */
+.bs-stage{position:relative;border-radius:22px;padding:10px;overflow:hidden;
+  border:1px solid rgba(255,255,255,.14);
+  background:radial-gradient(130% 95% at 64% 0%,#FFF3E8 0%,#F8FAFC 52%,#E9EEF5 100%)}
+.bs-stage:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;
+  background-image:linear-gradient(rgba(15,23,42,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(15,23,42,.06) 1px,transparent 1px);
+  background-size:22px 22px;mask-image:radial-gradient(72% 68% at 62% 40%,#000,transparent 78%)}
+
+.bs-body{position:relative;z-index:1;display:flex;align-items:center;gap:8px}
+.bs-fig{flex:0 0 48%;max-width:182px}
+.bs-fig svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.bs-fig .bs-m{cursor:pointer}
+.bs-fig .bs-m .bmf{fill:rgba(15,23,42,.075);stroke:rgba(15,23,42,.19);stroke-width:.35;transition:fill .22s,stroke .22s,fill-opacity .22s}
+.bs-fig .bs-m .bmh{fill:none;stroke:transparent;stroke-width:9;pointer-events:stroke}
+.bs-fig .bs-m.bs-on .bmf{fill:#FF6B1A;fill-opacity:.92;stroke:#FF6B1A;stroke-width:.5}
+.bs-fig .bs-m.bs-on{filter:drop-shadow(0 0 3.5px rgba(255,107,26,.75))}
+.bs-fig .bs-m:active .bmf{fill:#FF8A3D;fill-opacity:.8}
+.bs-fig .bs-halo{animation:bsHalo 4.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.bs-fig .bs-line{animation:bsLine 3.6s cubic-bezier(.45,0,.35,1) infinite}
+@keyframes bsLine{0%{transform:translateY(6px);opacity:0}12%{opacity:.7}88%{opacity:.7}100%{transform:translateY(200px);opacity:0}}
+@keyframes bsHalo{0%,100%{opacity:.75;transform:scale(1)}50%{opacity:1;transform:scale(1.04)}}
+
+.bs-list{flex:1;display:flex;flex-direction:column;gap:5px;min-width:0}
+.bs-pick{display:flex;align-items:center;gap:7px;width:100%;text-align:start;cursor:pointer;
+  border:1.5px solid rgba(15,23,42,.12);background:rgba(255,255,255,.86);border-radius:12px;
+  padding:6px 9px;min-height:33px;font-size:.76rem;font-weight:800;color:#0F172A;transition:.18s}
+.bs-pick i{width:13px;height:13px;border-radius:50%;border:1.8px solid #C3CEDD;flex:none;position:relative;transition:.18s}
+.bs-pick:active{transform:scale(.97)}
+.bs-pick.on{border-color:transparent;background:linear-gradient(135deg,#FF7A2E,#FF5A0A);color:#fff;
+  box-shadow:0 8px 16px -10px rgba(255,107,26,.9)}
+.bs-pick.on i{background:#fff;border-color:#fff}
+.bs-pick.on i:after{content:"";position:absolute;left:3px;top:3.4px;width:5px;height:3px;
+  border:1.7px solid #FF5A0A;border-top:0;border-right:0;transform:rotate(-45deg)}
+
+.bs-goal{margin:10px 0 0;min-height:20px;font-size:.8rem;font-weight:700;color:#E8EEF8;line-height:1.5}
+.bs-goal-k{color:#FF9A4D;font-weight:800}
+.bs-actions{display:flex;gap:8px;margin-top:10px}
+.bs-actions .btn{flex:none}
+.bs-actions .btn.grow{flex:1}
+.login-card .bs-actions .btn.ghost{color:#93A1BC}
+
+/* the goal that carries into the form */
+.bs-myg{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;border-radius:14px;
+  background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.04));border:1px solid rgba(255,138,61,.35)}
+.bs-myg-k{font-size:.7rem;font-weight:800;color:#FF9A4D}
+.bs-myg b{font-size:.86rem;color:#fff}
+.bs-myg-e{margin-inline-start:auto;border:0;background:transparent;color:#FF8A3D;font-weight:800;font-size:.76rem;
+  cursor:pointer;padding:6px 2px;min-height:32px}
+
+@media(prefers-reduced-motion:reduce){
+  .bs-fig .bs-line,.bs-fig .bs-halo{animation:none!important}
+  .bs-fig .bs-line{display:none}
+}
+@media(max-width:360px){
+  .bs-fig{flex-basis:44%;max-width:152px}
+  .bs-pick{font-size:.72rem;padding:5px 7px}
+  .bs-title{font-size:1.08rem}
+}

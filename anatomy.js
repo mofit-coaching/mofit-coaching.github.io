@@ -83,4 +83,33 @@ ${cols.map((c,i)=>`<linearGradient id="${id}m${i}" gradientUnits="userSpaceOnUse
     };
     return `<svg class="anat" viewBox="0 0 230 236" role="img" aria-label="خريطة العضلات المستهدفة">${defs}${fig(FRONT.concat(FRONT_CALF),5,"أمام",0,false)}${fig(BACK,125,"خلف",1,true)}</svg>`;
   };
+
+  /* Body-scan figure: one side at a time, every muscle group tappable.
+     Same silhouette and muscle shapes as anatomySVG, so the sign-up scan
+     looks like the rest of the app. State lives in CSS classes (.bs-on),
+     so the caller toggles classes instead of re-rendering the whole figure. */
+  window.anatomyScan=function(sel,{side="front"}={}){
+    const id="bs"+(++uid);
+    const on=sel instanceof Set?sel:new Set(sel||[]);
+    const regions=side==="front"?FRONT.concat(FRONT_CALF):BACK;
+    const mir='transform="translate(100 0) scale(-1 1)"';
+    const SIL=[`<path d="${HEAD}"/>`,`<path d="${NECK}"/>`,`<path d="${TORSO}"/>`,`<path d="${LEG}"/>`,`<path d="${LEG}" ${mir}/>`,`<path d="${ARM}"/>`,`<path d="${ARM}" ${mir}/>`];
+    const defs=`<defs>
+<linearGradient id="${id}b" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="205"><stop offset="0" stop-color="#EEF3FA"/><stop offset="1" stop-color="#C9D6E6"/></linearGradient>
+<linearGradient id="${id}x" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".14"/><stop offset=".3" stop-color="#000" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".32"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".14"/></linearGradient>
+<radialGradient id="${id}h" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FF6B1A" stop-opacity=".14"/><stop offset="1" stop-color="#FF6B1A" stop-opacity="0"/></radialGradient>
+<clipPath id="${id}c">${SIL.join("")}</clipPath>
+</defs>`;
+    const muscles=regions.map(([m,pts])=>{
+      const d=typeof pts==="string"?pts:sm(pts);
+      return `<g class="bs-m${on.has(m)?" bs-on":""}" data-m="${m}"><path class="bmf" d="${d}" ${mir}/><path class="bmf" d="${d}"/><path class="bmh" d="${d}" ${mir}/><path class="bmh" d="${d}"/></g>`;
+    }).join("");
+    return `<svg class="anat bss" viewBox="-3 0 106 211" role="img" aria-label="خريطة الجسم — دوس على العضلة اللي بتوجعك">${defs}
+<ellipse cx="50" cy="203" rx="27" ry="3.2" fill="rgba(15,23,42,.10)"/>
+<circle class="bs-halo" cx="50" cy="102" r="66" fill="url(#${id}h)"/>
+<g class="bs-sil" fill="none" stroke="rgba(15,23,42,.15)" stroke-width="1.6" stroke-linejoin="round">${SIL.join("")}</g>
+<g fill="url(#${id}b)">${SIL.join("")}</g>
+<g clip-path="url(#${id}c)"><rect x="0" y="0" width="100" height="206" fill="url(#${id}x)"/>${muscles}</g>
+<g clip-path="url(#${id}c)"><rect class="bs-line" x="0" y="0" width="100" height="1.1" fill="#FF6B1A" opacity=".55"/></g></svg>`;
+  };
 })();
