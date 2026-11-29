@@ -1,0 +1,4 @@
+/* MOFIT wow-f: ember canvas layering (logged-out landing) */
+#emberField{position:fixed;inset:0;z-index:3;pointer-events:none}
+#loginView,#story{position:relative;z-index:1}
+@media (prefers-reduced-motion: reduce){#emberField{display:none}}
