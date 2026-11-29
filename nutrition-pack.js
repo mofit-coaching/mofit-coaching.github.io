@@ -182,3 +182,6 @@ const NUTRI=(function(){
   `;
   const st=document.createElement("style"); st.id="npCss"; st.textContent=css; document.head.appendChild(st);
 })();
+
+/* expose to views.js (home nutrition card calls window.NUTRI.sheet) */
+window.NUTRI=NUTRI;
