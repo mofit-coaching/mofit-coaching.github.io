@@ -1,0 +1,27 @@
+/* MOFIT wow-e: the signature moment. The wordmark is written in light when a
+   signup request goes through. Plays once, never blocks the WhatsApp CTA. */
+#sigE{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(70% 55% at 50% 40%,#0C1428 0%,#070D1C 80%);overflow:hidden;
+  font-family:'IBM Plex Sans Arabic',sans-serif;color:#fff;transition:opacity .5s ease;--pm:0%}
+#sigE.sige-out{opacity:0;pointer-events:none}
+#sigE .sge-stage{position:relative;text-align:center;padding:24px;max-width:92vw}
+#sigE .sge-word{position:relative;font-family:'Changa',sans-serif;font-weight:800;font-size:clamp(70px,17vw,170px);line-height:1.15}
+#sigE .sge-ghost{color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.14)}
+#sigE .sge-ink{position:absolute;inset:0;color:#fff;text-shadow:0 0 30px rgba(255,107,26,.5);
+  -webkit-mask-image:linear-gradient(to left,#000 calc(var(--pm) - 2%),rgba(0,0,0,.35) var(--pm),transparent calc(var(--pm) + 7%));
+  mask-image:linear-gradient(to left,#000 calc(var(--pm) - 2%),rgba(0,0,0,.35) var(--pm),transparent calc(var(--pm) + 7%))}
+#sigE .sge-edge{position:absolute;inset:0;color:#FF6B1A;filter:blur(7px);opacity:.9;
+  -webkit-mask-image:linear-gradient(to left,transparent calc(var(--pm) - 4%),#000 var(--pm),transparent calc(var(--pm) + 4%));
+  mask-image:linear-gradient(to left,transparent calc(var(--pm) - 4%),#000 var(--pm),transparent calc(var(--pm) + 4%))}
+#sigE .sge-pen{position:absolute;width:14px;height:14px;border-radius:50%;background:#ffd9b8;top:34%;right:0;
+  box-shadow:0 0 12px 4px rgba(255,140,60,.9),0 0 44px 14px rgba(255,107,26,.45);pointer-events:none}
+#sigE .sge-sub{margin-top:10px;font-size:clamp(14px,2.6vw,19px);color:#c7d0e2;opacity:0;transition:opacity 1s}
+#sigE .sge-sub.on{opacity:1}
+#sigE .sge-ecg{width:min(420px,70vw);height:40px;margin:16px auto 0;display:block}
+#sigE .sge-ecg path{fill:none;stroke:#FF6B1A;stroke-width:2.5;filter:drop-shadow(0 0 7px rgba(255,107,26,.8));
+  stroke-dasharray:560;stroke-dashoffset:560;transition:stroke-dashoffset 1.6s ease}
+#sigE .sge-ecg.on path{stroke-dashoffset:0}
+#sigE .sge-skip{position:absolute;top:16px;left:16px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.05);
+  color:#c7d0e2;border-radius:12px;padding:8px 16px;font-family:'IBM Plex Sans Arabic',sans-serif;font-size:14px;cursor:pointer}
+#sigE .sge-skip:focus-visible{outline:3px solid #FFB347;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){#sigE{display:none}}
