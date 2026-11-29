@@ -4,13 +4,13 @@ const MOFIT_TEMPLATE = [{"day_no": 1, "position": 0, "name": "CS DB LATERAL RAIS
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ---------- constants ---------- */
-const ACTIVITY = [["Ø®Ø§ÙÙ (Ø¨Ø¯ÙÙ Ø±ÙØ§Ø¶Ø©)",1.2],["ÙØ´Ø§Ø· Ø®ÙÙÙ (1-3 Ø£ÙØ§Ù/Ø£Ø³Ø¨ÙØ¹)",1.375],["ÙØ´Ø§Ø· ÙØªÙØ³Ø· (3-5 Ø£ÙØ§Ù/Ø£Ø³Ø¨ÙØ¹)",1.55],["ÙØ´Ø§Ø· Ø¹Ø§ÙÙ (6-7 Ø£ÙØ§Ù/Ø£Ø³Ø¨ÙØ¹)",1.725],["ÙØ´Ø§Ø· Ø¹Ø§ÙÙ Ø¬Ø¯Ø§Ù (Ø±ÙØ§Ø¶Ù / Ø¹ÙÙ Ø¨Ø¯ÙÙ)",1.9]];
-const GOALS = [["ØªÙØ´ÙÙ (Ø®Ø³Ø§Ø±Ø© Ø¯ÙÙÙ)",-0.2],["Ø«Ø¨Ø§Øª Ø§ÙÙØ²Ù",0],["Ø²ÙØ§Ø¯Ø© Ø¹Ø¶Ù",0.1]];
-const SCORE = [[1,"ð","100%"],[0.75,"ð","75%"],[0.5,"ð","50%"],[0.25,"ð","25%"],[0,"ð","0%"]];
-const STRESS = ["ÙÙÙØ´ ØªÙØªØ±","ØªÙØªØ± ÙÙÙÙ","Ø¹Ø§Ø¯Ù","ØªÙØªØ± Ø¹Ø§ÙÙ"];
+const ACTIVITY = [["خامل (بدون رياضة)",1.2],["نشاط خفيف (1-3 أيام/أسبوع)",1.375],["نشاط متوسط (3-5 أيام/أسبوع)",1.55],["نشاط عالي (6-7 أيام/أسبوع)",1.725],["نشاط عالي جداً (رياضي / عمل بدني)",1.9]];
+const GOALS = [["تنشيف (خسارة دهون)",-0.2],["ثبات الوزن",0],["زيادة عضل",0.1]];
+const SCORE = [[1,"😍","100%"],[0.75,"🙂","75%"],[0.5,"😐","50%"],[0.25,"😕","25%"],[0,"😞","0%"]];
+const STRESS = ["مفيش توتر","توتر قليل","عادي","توتر عالي"];
 const CYCLE = ["None","PMS","Period"];
-const MEAL_ICONS = ["ð³","ð","ð¥","ð","ð¥¤","ð½","ð¥","ð"];
-const COUNT_UNITS = u => !["Ø¬Ù","ÙÙ"].includes(u||"Ø¬Ù");
+const MEAL_ICONS = ["🍳","🍗","🥗","🍎","🥤","🍽","🥛","🍌"];
+const COUNT_UNITS = u => !["جم","مل"].includes(u||"جم");
 
 /* ---------- state ---------- */
 const S = { me:null, client:null, tab:"home", week:1, day:1, date:today(), program:[], coachClients:[], templates:[], videos:{}, setupTab:"data" };
@@ -19,12 +19,12 @@ const S = { me:null, client:null, tab:"home", week:1, day:1, date:today(), progr
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num = v => (v === "" || v === null || v === undefined || isNaN(+v)) ? null : +v;
-const fmt = (v, d=0) => v === null || v === undefined || isNaN(v) ? "â" : (+v).toLocaleString("en-US",{maximumFractionDigits:d});
-const pct = v => v === null || v === undefined || isNaN(v) ? "â" : Math.round(v*100)+"%";
+const fmt = (v, d=0) => v === null || v === undefined || isNaN(v) ? "—" : (+v).toLocaleString("en-US",{maximumFractionDigits:d});
+const pct = v => v === null || v === undefined || isNaN(v) ? "—" : Math.round(v*100)+"%";
 function today(){ const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); }
 function addDays(iso,n){ const d=new Date(iso+"T00:00:00Z"); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
 function daysBetween(a,b){ return Math.round((new Date(b+"T00:00:00Z")-new Date(a+"T00:00:00Z"))/864e5); }
-function niceDate(iso){ if(iso===today()) return "Ø§ÙÙÙØ§Ø±Ø¯Ù"; if(iso===addDays(today(),-1)) return "Ø§ÙØ¨Ø§Ø±Ø­"; return window.dayjs?dayjs(iso+"T00:00:00").format("dddd D MMMM"):new Date(iso+"T00:00:00").toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long"}); }
+function niceDate(iso){ if(iso===today()) return "النهارده"; if(iso===addDays(today(),-1)) return "امبارح"; return window.dayjs?dayjs(iso+"T00:00:00").format("dddd D MMMM"):new Date(iso+"T00:00:00").toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long"}); }
 function toast(msg){ document.querySelectorAll(".toast").forEach(t=>t.remove()); const t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2200); }
 function avg(a){ const x=a.filter(v=>v!==null&&v!==undefined&&!isNaN(v)); return x.length? x.reduce((s,v)=>s+ +v,0)/x.length : null; }
 function genPass(){ const c="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"; const a=new Uint32Array(10); crypto.getRandomValues(a); return [...a].map(x=>c[x%c.length]).join(""); }
@@ -37,15 +37,15 @@ async function adminCall(opts){
   try{ await sb.auth.refreshSession(); }catch(e){}
   let r=await call();
   if(is401(r)){ try{ await sb.auth.refreshSession(); }catch(e){} r=await call(); }
-  if(is401(r)) return { data:null, error:{ message:"Ø³Ø¬ÙÙ Ø¯Ø®ÙÙ ØªØ§ÙÙ", context:{ json:async()=>({error:"Ø³Ø¬ÙÙ Ø¯Ø®ÙÙ ØªØ§ÙÙ"}) } } };
+  if(is401(r)) return { data:null, error:{ message:"سجّل دخول تاني", context:{ json:async()=>({error:"سجّل دخول تاني"}) } } };
   return r;
 }
 
 /* ---------- calculations (same formulas as the Mofit sheet) ---------- */
-/* Weeks are absolute from start_date (1, 2 â¦ 13, 14 â¦) and are shown in blocks of 12.
+/* Weeks are absolute from start_date (1, 2 … 13, 14 …) and are shown in blocks of 12.
    Program length follows the subscription end date (min 12 weeks); with no end date it keeps counting. */
 const BLOCK=12, MAX_WEEKS=260;
-/* Plan length in weeks: 1 month=4, 3=12, 6=26, 12=52 (other lengths ~4.33 weeks/month), taken from sub_startâsub_end.
+/* Plan length in weeks: 1 month=4, 3=12, 6=26, 12=52 (other lengths ~4.33 weeks/month), taken from sub_start→sub_end.
    Bonus (gift) weeks from profiles.bonus_weeks (when that column exists) are added on top. No end date = no limit. */
 function planBaseWeeks(p){ if(!(p?.sub_start&&p?.sub_end)) return null; const m=Math.max(1,Math.round((daysBetween(p.sub_start,p.sub_end)+1)/30.44)); return m<=3?m*4:m===6?26:m===12?52:Math.round(m*52/12); }
 function maxWeek(p){ const b=planBaseWeeks(p); if(b===null) return MAX_WEEKS; return Math.min(b+Math.max(0,Math.floor(+p.bonus_weeks||0)),MAX_WEEKS); }
@@ -61,19 +61,19 @@ function blockWeeks(w,p){ const b=blockOf(w), mx=p?maxWeek(p):MAX_WEEKS; return 
 /* keep the week chips where they were after a re-render (RTL scroller resets to the start otherwise); no saved spot = centre the selected chip */
 function restoreWeekChips(root,saved){ const sc=[...(root||document).querySelectorAll(".scroller")].find(s=>s.querySelector("[data-w]")); if(!sc) return; if(saved!=null&&saved!==undefined){ sc.scrollLeft=saved; return; } const on=sc.querySelector(".chip.on"); if(on){ const dr=sc.getBoundingClientRect(), sr=on.getBoundingClientRect(); sc.scrollLeft=sc.scrollLeft+(sr.left-dr.left)-(sc.clientWidth-sr.width)/2; } }
 function weekChipsX(root){ const sc=[...(root||document).querySelectorAll(".scroller")].find(s=>s.querySelector("[data-w]")); return sc?sc.scrollLeft:null; }
-/* "â¹ block N âº" switcher; buttons carry data-w so every existing [data-w] handler works. Hidden while the client is still in block 1. */
+/* "‹ block N ›" switcher; buttons carry data-w so every existing [data-w] handler works. Hidden while the client is still in block 1. */
 function blockNavHTML(sel,p){
   const now=currentWeek(p), b=blockOf(sel), n=planWeeks(p), last=n?Math.max(blockOf(n),b):Math.max(blockOf(now),b);
   if(last===1) return "";
   const go=x=> blockOf(now)===x? now : (x-1)*BLOCK+1, r=blockWeeks(sel,p);
-  return `<div class="blocknav"><button class="chip" ${b>1?`data-w="${go(b-1)}"`:"disabled"}>â Ø§ÙØ³Ø§Ø¨Ù</button>
-    <b>Ø§ÙØ¨ÙÙÙ ${b}<small>Ø£Ø³Ø§Ø¨ÙØ¹ ${r[0]}â${r[r.length-1]}</small></b>
-    <button class="chip" ${b<last?`data-w="${go(b+1)}"`:"disabled"}>Ø§ÙØªØ§ÙÙ â</button></div>`;
+  return `<div class="blocknav"><button class="chip" ${b>1?`data-w="${go(b-1)}"`:"disabled"}>→ السابق</button>
+    <b>البلوك ${b}<small>أسابيع ${r[0]}–${r[r.length-1]}</small></b>
+    <button class="chip" ${b<last?`data-w="${go(b+1)}"`:"disabled"}>التالي ←</button></div>`;
 }
 function targets(p){
   const r={bmr:null,tdee:null,kcal:null,P:null,C:null,F:null};
   if(p.sex&&p.age&&p.height_cm&&p.start_weight){
-    r.bmr=10*p.start_weight+6.25*p.height_cm-5*p.age+(p.sex==="Ø°ÙØ±"?5:-161);
+    r.bmr=10*p.start_weight+6.25*p.height_cm-5*p.age+(p.sex==="ذكر"?5:-161);
     r.tdee=r.bmr*(+p.activity_factor||1.2);
   }
   r.kcal = p.manual_kcal ? +p.manual_kcal : (r.tdee? r.tdee*(1+(+p.goal_adj||0)) : null);
@@ -84,20 +84,20 @@ function targets(p){
   }
   return r;
 }
-/* RIR-adjusted Epley: estimated 1RM = weight Ã (1 + (reps + RIR) / 30) */
+/* RIR-adjusted Epley: estimated 1RM = weight × (1 + (reps + RIR) / 30) */
 function e1rm(s){ if(!s.weight||!s.reps) return null; return s.weight*(1+((+s.reps)+(+s.rir||0))/30); }
 function isFailure(s){ return s.failure || (s.rir!==null && s.rir!==undefined && +s.rir===0); }
 function logged(s){ return s.reps!==null&&s.reps!==undefined || s.weight!==null&&s.weight!==undefined; }
 function sumMacros(items){ return items.reduce((a,i)=>({kcal:a.kcal+(+i.kcal||0),P:a.P+(+i.protein||0),C:a.C+(+i.carbs||0),F:a.F+(+i.fat||0)}),{kcal:0,P:0,C:0,F:0}); }
-function mealName(p,m){ return (p.meal_names&&p.meal_names[m-1]) || ["Ø§ÙÙØ·Ø§Ø±","Ø§ÙØºØ¯Ø§","Ø§ÙØ¹Ø´Ø§","Ø³ÙØ§Ù 1","Ø³ÙØ§Ù 2","ÙØ¬Ø¨Ø© 6","ÙØ¬Ø¨Ø© 7","ÙØ¬Ø¨Ø© 8"][m-1]; }
+function mealName(p,m){ return (p.meal_names&&p.meal_names[m-1]) || ["الفطار","الغدا","العشا","سناك 1","سناك 2","وجبة 6","وجبة 7","وجبة 8"][m-1]; }
 function dayLabel(d){ const e=S.program.find(x=>x.day_no===d&&x.day_label); return e?e.day_label:""; }
 function todayDayNo(){ const days=[...new Set(S.program.map(e=>e.day_no))].sort((a,b)=>a-b); if(!days.length) return null; const start=S.client?.start_date||today(); const n=((daysBetween(start,today())%7)+7)%7+1; return days.includes(n)?n:null; }
 
 /* ---------- food units ---------- */
-/* DB values are per 100 of the unit: per 100 g/ml, or per 100 pieces (slice, egg, cupâ¦) */
+/* DB values are per 100 of the unit: per 100 g/ml, or per 100 pieces (slice, egg, cup…) */
 function unitInfo(f){
   const cnt=COUNT_UNITS(f.unit), k=cnt?0.01:1;
-  return { cnt, base: cnt? `1 ${f.unit}` : `100 ${f.unit}`, qtyLabel: cnt? `Ø§ÙØ¹Ø¯Ø¯ (${f.unit})` : `Ø§ÙÙÙÙØ© (${f.unit})`,
+  return { cnt, base: cnt? `1 ${f.unit}` : `100 ${f.unit}`, qtyLabel: cnt? `العدد (${f.unit})` : `الكمية (${f.unit})`,
     per:{kcal:f.kcal*k,P:f.protein*k,C:f.carbs*k,F:f.fat*k}, quick: cnt?[1,2,3,4]:[50,100,150,200], def: cnt?1:100 };
 }
 function foodCalc(f,qty){ const k=qty/100; return {kcal:+(f.kcal*k).toFixed(1),protein:+(f.protein*k).toFixed(1),carbs:+(f.carbs*k).toFixed(1),fat:+(f.fat*k).toFixed(1)}; }
@@ -133,7 +133,7 @@ function macroRow(name, v, goal, unit, cls=""){
 }
 function lineChart(pts, unit, color="#0F172A"){
   pts=pts.filter(p=>p.y!==null&&!isNaN(p.y));
-  if(pts.length<2) return `<p class="hint">Ø§ÙÙÙØ­ÙÙ Ø¨ÙØ¸ÙØ± Ø¨Ø¹Ø¯ ØªØ³Ø¬ÙÙ ÙÙØ§Ø³ÙÙ Ø£Ù Ø£ÙØªØ±.</p>`;
+  if(pts.length<2) return `<p class="hint">المنحنى بيظهر بعد تسجيل قياسين أو أكتر.</p>`;
   const W=340,H=150,pl=34,pr=12,pt=14,pb=24, ys=pts.map(p=>p.y), xs=pts.map(p=>p.x);
   let y0=Math.min(...ys), y1=Math.max(...ys); if(y0===y1){y0-=1;y1+=1;} const pad=(y1-y0)*.2; y0-=pad; y1+=pad;
   const x0=Math.min(...xs), x1=Math.max(...xs);
@@ -163,13 +163,13 @@ async function loadVideos(){ const { data, error } = await sb.from("exercise_vid
 function videoFor(ex){ return ex.video_url || S.videos[(ex.name||"").toUpperCase()] || null; }
 function ytId(url){ const m=String(url).match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/); return m?m[1]:null; }
 function openVideo(ex){
-  const url=videoFor(ex); if(!url){ toast("ÙÙÙØ´ ÙÙØ¯ÙÙ ÙÙØªÙØ±ÙÙ Ø¯Ù ÙØ³Ù"); return; }
+  const url=videoFor(ex); if(!url){ toast("مفيش فيديو للتمرين ده لسه"); return; }
   const id=ytId(url);
-  openSheet(`<div class="between" style="margin-bottom:10px"><b>${esc(ex.name)}</b><button class="btn sm ghost" onclick="closeSheet()">â</button></div>
+  openSheet(`<div class="between" style="margin-bottom:10px"><b>${esc(ex.name)}</b><button class="btn sm ghost" onclick="closeSheet()">✕</button></div>
     ${id?`<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`
-        :`<p class="muted">Ø§ÙÙÙØ¯ÙÙ Ø¹ÙÙ ÙÙÙØ¹ Ø®Ø§Ø±Ø¬Ù:</p>`}
-    <a class="btn block" style="display:block;text-align:center;margin-top:10px;text-decoration:none" href="${esc(url)}" target="_blank" rel="noopener">ÙØªØ­ ÙÙ ${id?"YouTube":"Ø§ÙÙØªØµÙØ­"} â</a>
-    ${ex.notes?`<p class="hint">ð ${esc(ex.notes)}</p>`:""}`);
+        :`<p class="muted">الفيديو على موقع خارجي:</p>`}
+    <a class="btn block" style="display:block;text-align:center;margin-top:10px;text-decoration:none" href="${esc(url)}" target="_blank" rel="noopener">فتح في ${id?"YouTube":"المتصفح"} ↗</a>
+    ${ex.notes?`<p class="hint">📝 ${esc(ex.notes)}</p>`:""}`);
 }
 
 /* ---------- rest timer ---------- */
@@ -184,7 +184,7 @@ function buildTimer(){
     <circle class="t-fg" cx="27" cy="27" r="24" fill="none" stroke="#F97316" stroke-width="6" stroke-linecap="round" stroke-dasharray="${T_C}" stroke-dashoffset="0" transform="rotate(-90 27 27)" style="transition:stroke-dashoffset .25s linear"/>
     <text class="t-num" x="50%" y="52%" text-anchor="middle" dominant-baseline="middle" font-size="11" font-weight="800" fill="#fff" direction="ltr"></text></svg>
     <div class="t-info"><b></b><small></small></div>
-    <button class="ibtn" data-t="-15" aria-label="ÙÙÙØµ 15 Ø«Ø§ÙÙØ©">-15</button><button class="ibtn" data-t="15" aria-label="Ø²ÙÙØ¯ 15 Ø«Ø§ÙÙØ©">+15</button><button class="ibtn" data-t="x" aria-label="Ø¥ÙÙØ§Ø¡ Ø§ÙÙØ¤ÙØª">â</button>`;
+    <button class="ibtn" data-t="-15" aria-label="نقّص 15 ثانية">-15</button><button class="ibtn" data-t="15" aria-label="زوّد 15 ثانية">+15</button><button class="ibtn" data-t="x" aria-label="إنهاء المؤقت">✕</button>`;
   el.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{ const v=b.dataset.t; if(v==="x") return stopRest(); T.end+= (+v)*1000; T.total=Math.max(T.total+(+v),5); if(T.end<Date.now()) T.end=Date.now(); if(!T.iv){T.iv=setInterval(drawTimer,250);} drawTimer(); });
 }
 function startRest(sec,label){ sec=Math.max(5,+sec||90); T.total=sec; T.end=Date.now()+sec*1000; T.label=label||""; clearInterval(T.iv); T.iv=setInterval(drawTimer,250);
@@ -199,15 +199,15 @@ function drawTimer(){
   const mm=String(Math.floor(left/60)).padStart(2,"0"), ss=String(left%60).padStart(2,"0");
   const frac=T.total?Math.min(left/T.total,1):0;
   el.querySelector(".t-fg").style.strokeDashoffset=(T_C*(1-frac)).toFixed(1);
-  el.querySelector(".t-num").textContent=left?mm+":"+ss:"â";
-  el.querySelector(".t-info b").textContent=left?"â± ÙÙØª Ø§ÙØ±Ø§Ø­Ø©":"ÙÙØ§ Ø§ÙÙØ¬ÙÙØ¹Ø© Ø§ÙØ¬Ø§ÙØ© ðª";
+  el.querySelector(".t-num").textContent=left?mm+":"+ss:"✓";
+  el.querySelector(".t-info b").textContent=left?"⏱ وقت الراحة":"يلا المجموعة الجاية 💪";
   el.querySelector(".t-info small").textContent=T.label;
   el.style.setProperty("--p",frac.toFixed(4));
   if(left===0 && T.iv){ clearInterval(T.iv); T.iv=null; beep(); setTimeout(()=>{ if(!T.iv) stopRest(); },8000); }
 }
 function tempoBlocks(t){
-  const p=String(t||"").split(/[-â\/ ]+/).filter(Boolean); if(p.length!==4) return "";
-  const L=["ÙØ²ÙÙ","ØªÙÙÙ ØªØ­Øª","Ø·ÙÙØ¹","ØªÙÙÙ ÙÙÙ"];
+  const p=String(t||"").split(/[-–\/ ]+/).filter(Boolean); if(p.length!==4) return "";
+  const L=["نزول","توقف تحت","طلوع","توقف فوق"];
   return `<div class="tempo">${p.map((v,i)=>`<div><b class="num">${esc(v)}</b>${L[i]}</div>`).join("")}</div>`;
 }
 
@@ -249,7 +249,7 @@ try{ const _s=new URLSearchParams(location.search).get("src"); if(_s) localStora
   const run=el=>{ if(el.dataset.pc||rm()) return; el.dataset.pc=1; const raw=el.textContent.replace(/[^\d.]/g,""), end=parseFloat(raw); if(!end) return; const txt=el.textContent, t0=performance.now()+350;
     el.textContent="0"; (function f(n){ const k=Math.max(0,Math.min(1,(n-t0)/1100)), e=1-Math.pow(1-k,4); el.textContent=k>=1?txt:Math.round(end*e).toLocaleString("en-US"); if(k<1) requestAnimationFrame(f); })(performance.now()); };
   new MutationObserver(()=>{ document.querySelectorAll(".plan-price b.num").forEach(run); }).observe(document.body,{childList:true,subtree:true});
-  document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("#onbN"); if(b&&/ÙÙØ§/.test(b.innerText)&&typeof burst==="function") burst(); },true);
+  document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("#onbN"); if(b&&/يلا/.test(b.innerText)&&typeof burst==="function") burst(); },true);
 })();
 
 /* v7.5: pause decorative animations while scrolling so touch scrolling stays smooth */
@@ -382,6 +382,6 @@ document.addEventListener("scroll",s,{passive:true,capture:true});document.addEv
    value programmatically.
    ====================================================================== */
 function dAr(v){ return v?new Date(v+"T00:00:00").toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long",year:"numeric"}):""; }
-function djField(inputHTML,val){ return '<span class="datejump">'+inputHTML+'<span class="datejump-txt">ð '+(dAr(val)||"Ø§Ø®ØªØ§Ø± Ø§ÙØªØ§Ø±ÙØ®")+'</span></span>'; }
-function djSync(i){ const t=i&&i.parentElement&&i.parentElement.querySelector(".datejump-txt"); if(t) t.textContent="ð "+(dAr(i.value)||"Ø§Ø®ØªØ§Ø± Ø§ÙØªØ§Ø±ÙØ®"); }
+function djField(inputHTML,val){ return '<span class="datejump">'+inputHTML+'<span class="datejump-txt">📅 '+(dAr(val)||"اختار التاريخ")+'</span></span>'; }
+function djSync(i){ const t=i&&i.parentElement&&i.parentElement.querySelector(".datejump-txt"); if(t) t.textContent="📅 "+(dAr(i.value)||"اختار التاريخ"); }
 document.addEventListener("change",e=>{ const i=e.target; if(i&&i.matches&&i.matches('.datejump input[type="date"]')) djSync(i); });
