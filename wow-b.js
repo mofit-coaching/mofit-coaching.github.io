@@ -130,3 +130,12 @@ if("IntersectionObserver" in window){
   loadThree().then(init).catch(()=>{});
 }
 })();
+
+/* hide the fixed landing skeleton while the iron section is on screen */
+(function(){
+  var root=document.getElementById("iron");
+  if(!root||!("IntersectionObserver" in window)) return;
+  new IntersectionObserver(function(es){
+    es.forEach(function(e){ document.body.classList.toggle("iron-view",e.isIntersecting); });
+  },{threshold:.12}).observe(root);
+})();
