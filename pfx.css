@@ -1,0 +1,5 @@
+/* MOFIT pfx: site-wide particle field. Sits behind content, never eats clicks. */
+#pfx{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;
+  opacity:.8;transition:opacity .6s ease}
+#pfx.pfx-off{opacity:0}
+@media (prefers-reduced-motion:reduce){#pfx{display:none}}
