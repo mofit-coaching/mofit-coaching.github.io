@@ -53,15 +53,13 @@
       +'</div></div>'
       +'<div class="cfg-q"><label>مدة الالتزام</label><div class="cfg-opts" data-k="months"></div></div>'
       +'<div class="cfg-res" id="cfgRes"></div>'
-      +'<div class="cfg-note">الأسعار نفس أسعار صفحة الباقات — بتتحدّث من لوحة الكوتش.</div>'
       +'</div>';
   }
 
   function pick(list){
     var want=null;
-    if(A.support==="v") want=list.find(function(p){return p.tier==="v"&&+p.months===A.months;});
-    if(A.support==="s") want=list.find(function(p){return p.tier==="s"&&+p.months===A.months;});
-    if(A.support==="b") want=list.find(function(p){return p.tier==="b"&&+p.months===A.months;});
+    /* resolve the tier the same way the price cards do (planTier handles both p.tier and id-prefix plans) */
+    if(TIER_DEFS[A.support]) want=list.find(function(p){return planTier(p)===TIER_DEFS[A.support]&&+p.months===A.months;});
     if(!want) want=list.find(function(p){return +p.months===A.months&&planPrice(p);});
     if(!want) want=list.find(planPrice);
     return want;

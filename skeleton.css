@@ -8,3 +8,5 @@
 @media(min-width:900px){#skelScroll{width:140px;height:292px;left:calc(50% - 430px);bottom:40px}#skelScroll.skel-on{opacity:.6}}
 @media(max-height:560px){#skelScroll{height:150px;width:72px}}
 @media(prefers-reduced-motion:reduce){#skelScroll{display:none}}
+/* never cover the pricing cards: hide while the plans pane is open */
+body:has(#plansPane:not(.hidden)) #skelScroll{display:none}
