@@ -683,7 +683,7 @@
     return { score, grade, checks, metrics, barPath: bp, frames, angle, reps };
   }
 
-  window.FormLab = { analyze: flAnalyze, LIFTS: FL_LIFTS, modelFor: flModelFor, CANON: FL_CANON };
+  window.FormLab = { analyze: flAnalyze, LIFTS: FL_LIFTS, modelFor: flModelFor, CANON: FL_CANON, resultSheet: flResultSheet };
 
   /* ==================================================================
      UI
@@ -791,10 +791,10 @@
 `; document.head.appendChild(st);
   }
 
-  function flLoadScript(src) {
+  function flLoadScript(src, v) {
     return new Promise((res, rej) => {
       const sc = document.createElement("script");
-      sc.src = src + "?v=formlab-20261127-6"; sc.onload = res; sc.onerror = rej;
+      sc.src = src + "?v=" + (v || "formlab-20261127-6"); sc.onload = res; sc.onerror = rej;
       document.head.appendChild(sc);
     });
   }
@@ -872,6 +872,10 @@
     return `<div class="fl-ghostbox"><h4>👻 مقارنتك بشبح الكوتش (${flDate(ghost.created_at)})</h4><div class="fl-gcmp"><span class="h"></span><span class="h">أنت</span><span class="h">الشبح</span>${rows.join("")}</div></div>`;
   }
 
+  /* movement-pattern models with a rep-ghost template (kept in sync with
+     repghost.js RG_ALIAS; the file itself lazy-loads on first tap) */
+  const FL_RG = { squat: 1, deadlift: 1, hinge: 1, lunge: 1, bench: 1, hpress: 1, ohp: 1, vpress: 1, curl: 1, extend: 1 };
+
   /* the result sheet, used right after a scan (with live video+track) and from history (metrics only) */
   function flResultSheet(o) {
     flCss();
@@ -893,12 +897,20 @@
         ${repList.map((r, i) => `<div class="fl-rep" data-t="${r.t0}"><span class="n">${i + 1}</span><div><b>${r.peak ? "ارتفاع" : "عمق"} ${flN(r.bottom)}°</b> <small>· نزول ${flN(r.down, 1)} ث · طلوع ${flN(r.up, 1)} ث · ${flN(r.dur, 1)} ث</small></div></div>`).join("")}</div></div>` : ""}
       <div id="flVidHost"></div>
       <div class="row" style="margin-top:12px;gap:8px">
+        ${o.track && o.videoURL && repList.length && FL_RG[flModelFor(o.lift)] ? `<button class="btn grow" id="flRG" style="border:1.5px solid #FDE68A;background:linear-gradient(160deg,#FFFBEB,#FEF3C7);color:#92400E;font-weight:800">👻 قارن عدّتك بالشبح المثالي</button>` : ""}
         ${o.track && window.MofitPoseResults && !(o.angle && (o.angle.key === "front" || o.angle.key === "back")) ? `<button class="btn navy grow" id="flDeep">📊 التحليل الكامل (عزوم وزوايا)</button>` : ""}
         ${o.canGhost ? `<button class="btn grow" id="flGhost" style="border:1.5px solid #FDE68A;background:#FFFBEB;color:#92400E;font-weight:800">⭐ خلّي دي الشبح المثالي</button>` : ""}
       </div>
       <p class="fl-note">⚠️ التقييم استرشادي من زاوية تصوير واحدة وبيكمّل عين الكوتش — مش تشخيص طبي. لو حاسس بألم في أي تمرين، وقّف وكلّم الكوتش. الفيديو ما بيترفعش ولا بيتحفظ — بيتم التحليل على موبايلك وبيتشال.</p>`);
     body.querySelectorAll(".fl-angb").forEach(b => b.onclick = () => { flAngleOverride = b.dataset.ang; if (o.reanalyze) o.reanalyze(); });
     if (o.track && window.MofitPoseResults && body.querySelector("#flDeep")) body.querySelector("#flDeep").onclick = () => MofitPoseResults.open(o.track, { onSeek: t => { const v = body.querySelector("video"); if (v) v.currentTime = t; } });
+    const flRgBtn = body.querySelector("#flRG");
+    if (flRgBtn) flRgBtn.onclick = async () => {
+      flRgBtn.disabled = true;
+      try { await flLoadScript("repghost.js", "repghost-20261129m"); } catch (e) { flRgBtn.disabled = false; return toast("تعذر تحميل الشبح — جرّب تاني"); }
+      flRgBtn.disabled = false;
+      window.RepGhost.open({ model: flModelFor(o.lift), exName: o.lift, videoURL: o.videoURL, track: o.track, reps: repList, onBack: () => flResultSheet(o) });
+    };
     if (o.canGhost) body.querySelector("#flGhost").onclick = async e => { await flSetGhost(o.lift, o.scanId, e.currentTarget); };
     body.querySelectorAll(".fl-rep").forEach(r => r.onclick = () => { const v = body.querySelector("video"); if (v) { v.currentTime = +r.dataset.t; v.pause(); } });
     if (o.videoURL && o.track) {
