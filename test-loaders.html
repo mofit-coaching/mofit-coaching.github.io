@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TEST — MO FIT loading screens</title>
+<link href="https://fonts.googleapis.com/css2?family=Changa:wght@400;600;800&family=IBM+Plex+Sans+Arabic:wght@400;600&family=Anton&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="loaders.css">
+<style>
+  body{background:#0A1020;color:#EDEAE4;font-family:"IBM Plex Sans Arabic","Changa",sans-serif;margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
+  #testbar{position:fixed;top:0;left:0;right:0;background:#DC2626;color:#fff;font-weight:800;text-align:center;padding:8px;font-size:.9rem}
+  h1{font-family:"Changa";font-size:1.2rem;margin:30px 0 4px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  button{background:#FF6B1A;color:#0A1020;border:0;border-radius:14px;padding:12px 22px;font-family:"Changa";font-weight:800;font-size:1rem;cursor:pointer}
+  button.alt{background:#1A2440;color:#EDEAE4}
+  .hint{color:#9AA3B8;font-size:.8rem}
+</style>
+</head>
+<body>
+<div id="testbar">⚠️ TEST PAGE — ٣ شاشات تحميل للاختيار ⚠️</div>
+<h1>شاشات التحميل — دوس على أي وحدة</h1>
+<div class="row">
+  <button data-k="pulse">١ · النبض</button>
+  <button data-k="ember">٢ · الجمرة</button>
+  <button data-k="plates">٣ · الأقراص</button>
+</div>
+<button class="alt" id="auto">تشغيل التلاتة ورا بعض</button>
+<p class="hint">بتقفل لوحدها بعد ٣ ثواني — أو من MOLoad.show() في الكود.</p>
+<script src="loaders.js"></script>
+<script>
+  const msgs={pulse:'بنسمع نبضك…',ember:'بنولّع الجمرة…',plates:'بنركّب الأقراص…'};
+  function play(k,ms){ const done=MOLoad.show(k,msgs[k]); setTimeout(done,ms||3000); }
+  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>play(b.dataset.k));
+  document.getElementById('auto').onclick=()=>{ play('pulse',2600); setTimeout(()=>play('ember',2600),2900); setTimeout(()=>play('plates',3000),5800); };
+  const q=new URLSearchParams(location.search).get('k'); if(q) MOLoad.show(q,msgs[q]||'');
+</script>
+</body>
+</html>

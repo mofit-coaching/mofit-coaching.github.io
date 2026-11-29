@@ -1,0 +1,63 @@
+/* ======================================================================
+   MO FIT loading screens — 3 branded full-screen loaders.
+   Pulse (heartbeat draw) · Ember (flame ignite) · Plates (rack the bar).
+   Pure CSS + inline SVG. Dark navy #070D1C, ember #FF6B1A.
+   ====================================================================== */
+.moload{position:fixed;inset:0;z-index:9999;background:#070D1C;color:#EDEAE4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;overflow:hidden;font-family:"Changa","IBM Plex Sans Arabic",sans-serif}
+.moload::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 45% at 50% 42%,rgba(255,107,26,.10),transparent 70%);pointer-events:none}
+.moload .mk-wm{direction:ltr;font-family:"Anton","Changa",sans-serif;font-size:clamp(2.6rem,9vw,4.2rem);letter-spacing:.06em;line-height:1;display:flex;align-items:baseline}
+.moload .mk-wm .f{color:#FF6B1A;margin-left:.16em}
+.moload .mk-sub{font-family:"IBM Plex Sans Arabic","Changa",sans-serif;font-size:.95rem;color:#9AA3B8;letter-spacing:.02em}
+.moload .mk-stage{position:relative;width:min(78vw,340px);height:120px;display:flex;align-items:center;justify-content:center}
+.moload.out{opacity:0;transition:opacity .45s ease;pointer-events:none}
+.moload{opacity:1;transition:opacity .3s ease}
+
+/* — 1 · PULSE: heartbeat line draws through the wordmark — */
+.mk-pulse .mk-stage svg{width:100%;height:100%;overflow:visible}
+.mk-pulse .ecg{fill:none;stroke:#FF6B1A;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:520;stroke-dashoffset:520;filter:drop-shadow(0 0 6px rgba(255,107,26,.65));animation:mkEcg 2.2s cubic-bezier(.4,0,.2,1) infinite}
+.mk-pulse .ecg-base{fill:none;stroke:rgba(255,255,255,.10);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@keyframes mkEcg{0%{stroke-dashoffset:520}55%{stroke-dashoffset:0}100%{stroke-dashoffset:-520}}
+.mk-pulse .mk-wm{animation:mkThump 2.2s ease-in-out infinite;transform-origin:center}
+@keyframes mkThump{0%,100%{transform:scale(1)}18%{transform:scale(1.045)}30%{transform:scale(1)}42%{transform:scale(1.03)}54%{transform:scale(1)}}
+
+/* — 2 · EMBER: flame ignites, letters catch the glow — */
+.mk-ember .mk-stage svg{width:96px;height:96px;overflow:visible}
+.mk-ember .fl{fill:none;stroke:#FF6B1A;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:90;stroke-dashoffset:90;animation:mkDraw 1.6s cubic-bezier(.4,0,.2,1) forwards}
+.mk-ember .fl.f2{animation-delay:.35s}
+.mk-ember .fl-core{fill:#FF6B1A;opacity:0;animation:mkIgnite .6s ease 1.15s forwards,mkFlick 2s ease-in-out 1.8s infinite;transform-origin:center 80%;filter:drop-shadow(0 0 10px rgba(255,107,26,.8))}
+@keyframes mkDraw{to{stroke-dashoffset:0}}
+@keyframes mkIgnite{to{opacity:.95}}
+@keyframes mkFlick{0%,100%{transform:scale(1) rotate(0)}30%{transform:scale(1.06,1.12) rotate(-2deg)}60%{transform:scale(.97,1.04) rotate(2deg)}}
+.mk-ember .spark{position:absolute;bottom:38px;width:4px;height:4px;border-radius:50%;background:#FF6B1A;opacity:0;animation:mkSpark 2.4s ease-in infinite}
+.mk-ember .spark:nth-child(2){left:44%;animation-delay:.2s}
+.mk-ember .spark:nth-child(3){left:52%;animation-delay:.9s;width:3px;height:3px}
+.mk-ember .spark:nth-child(4){left:58%;animation-delay:1.5s}
+@keyframes mkSpark{0%{opacity:0;transform:translateY(0) scale(1)}12%{opacity:.9}100%{opacity:0;transform:translateY(-92px) translateX(8px) scale(.4)}}
+.mk-ember .mk-wm span{background:linear-gradient(100deg,#EDEAE4 40%,#FFB37A 50%,#EDEAE4 60%) 200% 0/220% 100%;}
+.mk-ember .mk-wm span.f{background:linear-gradient(100deg,#FF6B1A 40%,#FFC49A 50%,#FF6B1A 60%) 200% 0/220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:mkSweep 2.6s ease-in-out infinite}
+@keyframes mkSweep{0%{background-position:200% 0}60%,100%{background-position:-20% 0}}
+
+/* — 3 · PLATES: rack the bar, shimmer track — */
+.mk-plates .mk-stage{height:90px}
+.mk-plates .bar{position:absolute;left:8%;right:8%;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:linear-gradient(90deg,#3A4358,#8A93A8,#3A4358)}
+.mk-plates .pl{position:absolute;top:50%;width:14px;border-radius:4px;background:linear-gradient(180deg,#232B3F,#11182B);border:2px solid #FF6B1A;box-shadow:0 0 14px rgba(255,107,26,.35)}
+.mk-plates .pl.p1{height:64px;margin-top:-32px;animation:mkRackL 1.7s cubic-bezier(.2,.9,.3,1.2) infinite}
+.mk-plates .pl.p2{height:48px;margin-top:-24px;animation:mkRackL2 1.7s cubic-bezier(.2,.9,.3,1.2) .12s infinite}
+.mk-plates .pl.p3{height:64px;margin-top:-32px;animation:mkRackR 1.7s cubic-bezier(.2,.9,.3,1.2) infinite}
+.mk-plates .pl.p4{height:48px;margin-top:-24px;animation:mkRackR2 1.7s cubic-bezier(.2,.9,.3,1.2) .12s infinite}
+@keyframes mkRackL{0%{left:-6%;opacity:0}25%{opacity:1}55%,88%{left:16%}100%{left:16%;opacity:0}}
+@keyframes mkRackL2{0%{left:-12%;opacity:0}25%{opacity:1}55%,88%{left:9%}100%{left:9%;opacity:0}}
+@keyframes mkRackR{0%{right:-6%;opacity:0}25%{opacity:1}55%,88%{right:16%}100%{right:16%;opacity:0}}
+@keyframes mkRackR2{0%{right:-12%;opacity:0}25%{opacity:1}55%,88%{right:9%}100%{right:9%;opacity:0}}
+.mk-plates .track{width:min(56vw,220px);height:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}
+.mk-plates .track i{display:block;height:100%;width:40%;border-radius:2px;background:linear-gradient(90deg,transparent,#FF6B1A,transparent);animation:mkTrack 1.4s ease-in-out infinite}
+@keyframes mkTrack{0%{transform:translateX(-120%)}100%{transform:translateX(320%)}}
+
+@media (prefers-reduced-motion:reduce){
+  .moload *{animation:none!important}
+  .mk-pulse .ecg{stroke-dashoffset:0}
+  .mk-ember .fl{stroke-dashoffset:0}.mk-ember .fl-core{opacity:.95}
+  .mk-ember .mk-wm span{background:none;-webkit-text-fill-color:#EDEAE4}
+  .mk-plates .pl.p1{left:16%;opacity:1}.mk-plates .pl.p2{left:9%;opacity:1}
+  .mk-plates .pl.p3{right:16%;opacity:1}.mk-plates .pl.p4{right:9%;opacity:1}
+}
