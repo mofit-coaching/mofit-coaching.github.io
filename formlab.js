@@ -756,7 +756,7 @@
 .fl-dot.na{background:#CBD5E1}
 .fl-modes{display:flex;gap:8px;margin:0 0 10px}
 .fl-modes button{flex:1;font:inherit;font-weight:900;padding:12px;border-radius:14px;border:2px solid var(--soft2,#E2E8F0);background:var(--card,#fff);color:var(--navy,#0f172a)}
-.fl-modes button.on{background:var(--navy,#0f172a);color:#fff;border-color:var(--navy,#0f172a)}
+.fl-modes button.on{background:linear-gradient(135deg,#F97316,#EA580C);color:#fff;border-color:#EA580C;box-shadow:0 8px 18px -8px rgba(249,115,22,.7)}
 .fl-pz{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fl-pslot{display:flex;flex-direction:column;gap:6px;align-items:stretch}
 .fl-pslot b{font-size:.9rem}.fl-pslot small{opacity:.75;font-size:.72rem}
