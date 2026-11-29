@@ -273,4 +273,12 @@
       const i=t.findIndex(x=>x[0]==="desk"); t.splice(i>=0?i+1:Math.min(3,t.length),0,["nutools","أدوات التغذية"]);
     }
     return t; };
+
+  /* tab icon (views.js renders ICON[id]) + panel hook (views.js routes S.tab through viewHome) */
+  if(typeof ICON!=="undefined") ICON.nutools='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v7a3 3 0 0 0 6 0V3"/><path d="M8 10v11"/><path d="M17 3c-1.5 2-2 4-2 6 0 1.5.8 2.5 2 2.5S19 10.5 19 9c0-2-.5-4-2-6z"/><path d="M17 11.5V21"/></svg>';
+  const _v=viewHome;
+  viewHome=async function(el){
+    if(typeof S!=="undefined"&&S.me&&S.me.role==="coach"&&!S.client&&S.tab==="nutools") return render(el);
+    return _v.apply(this,arguments);
+  };
 })();
