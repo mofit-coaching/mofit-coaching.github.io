@@ -2,14 +2,14 @@
 <title>MO FIT — بطاقة الصعود</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="brand.css">
 <style>
 body{margin:0;background:#05080f;color:#fff;font-family:inherit;display:grid;place-items:center;min-height:100vh;padding:18px}
-#pass{width:100%;max-width:520px;background:#05080f}
-#pass svg{width:100%;height:auto;display:block;border-radius:18px}
+#pass{width:100%;max-width:520px;background:#05080f;direction:ltr;overflow:hidden;border-radius:18px;margin-inline:auto}
+#pass svg{width:100%!important;height:auto!important;display:block;direction:ltr;border-radius:18px}
 html,body{background:#05080f!important}
-.ctr{display:flex;gap:8px;margin-top:14px;justify-content:center}
+.ctr{display:flex;gap:8px;margin-top:14px;justify-content:center;direction:rtl;flex-wrap:wrap;max-width:520px;margin-inline:auto}
 .ctr input,.ctr select{background:#111c2e;color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:8px 10px;font-family:inherit;font-size:.8rem}
 .ctr button{background:linear-gradient(180deg,#FF7A2A,#F25400);color:#160700;border:0;border-radius:10px;padding:9px 16px;font-weight:800;font-family:inherit}
 </style></head><body>
-<div id="pass"></div>
+<div id="pass" dir="ltr"></div>
 <div class="ctr">
   <input id="nm" value="أحمد سامي" aria-label="الاسم">
   <select id="goal"><option>تضخيم</option><option>تنشيف</option><option>قوة</option></select>
