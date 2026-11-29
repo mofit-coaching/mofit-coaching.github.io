@@ -1,0 +1,5 @@
+/* MOFIT wow-c: metal tilt + glare on plan cards (pointer:fine only) */
+#plansBox .pq-card, #sheetPlans .pq-card, #plansBox a.plan{transform-style:preserve-3d}
+.plan-glare{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;mix-blend-mode:screen;
+  background:radial-gradient(320px 220px at var(--gx,70%) var(--gy,20%),rgba(255,255,255,.17),transparent 62%)}
+@media (prefers-reduced-motion: reduce){.plan-glare{display:none}}
