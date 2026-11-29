@@ -183,7 +183,7 @@ function buildTimer(){
     <circle cx="27" cy="27" r="24" fill="none" stroke="#334155" stroke-width="6"/>
     <circle class="t-fg" cx="27" cy="27" r="24" fill="none" stroke="#F97316" stroke-width="6" stroke-linecap="round" stroke-dasharray="${T_C}" stroke-dashoffset="0" transform="rotate(-90 27 27)" style="transition:stroke-dashoffset .25s linear"/>
     <text class="t-num" x="50%" y="52%" text-anchor="middle" dominant-baseline="middle" font-size="11" font-weight="800" fill="#fff" direction="ltr"></text></svg>
-    <div class="t-info"><b></b><small></small></div>
+    <div class="t-info"><b><svg class="t-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FFB347" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2.5px;margin-inline-end:5px"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.6 2.6M9 2h6"/></svg><span class="t-lbl"></span></b><small></small></div>
     <button class="ibtn" data-t="-15" aria-label="نقّص 15 ثانية">-15</button><button class="ibtn" data-t="15" aria-label="زوّد 15 ثانية">+15</button><button class="ibtn" data-t="x" aria-label="إنهاء المؤقت">✕</button>`;
   el.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{ const v=b.dataset.t; if(v==="x") return stopRest(); T.end+= (+v)*1000; T.total=Math.max(T.total+(+v),5); if(T.end<Date.now()) T.end=Date.now(); if(!T.iv){T.iv=setInterval(drawTimer,250);} drawTimer(); });
 }
@@ -200,8 +200,9 @@ function drawTimer(){
   const frac=T.total?Math.min(left/T.total,1):0;
   el.querySelector(".t-fg").style.strokeDashoffset=(T_C*(1-frac)).toFixed(1);
   el.querySelector(".t-num").textContent=left?mm+":"+ss:"✓";
-  el.querySelector(".t-info b").textContent=left?"⏱ وقت الراحة":"يلا المجموعة الجاية 💪";
-  el.querySelector(".t-info small").textContent=T.label;
+  const lbl=left?"وقت الراحة":"يلا المجموعة الجاية 💪", lblEl=el.querySelector(".t-lbl");
+  if(lblEl.textContent!==lbl) lblEl.textContent=lbl;
+  const smEl=el.querySelector(".t-info small"); if(smEl.textContent!==T.label) smEl.textContent=T.label;
   el.style.setProperty("--p",frac.toFixed(4));
   if(left===0 && T.iv){ clearInterval(T.iv); T.iv=null; beep(); setTimeout(()=>{ if(!T.iv) stopRest(); },8000); }
 }

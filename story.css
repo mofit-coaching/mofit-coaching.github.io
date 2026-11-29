@@ -10,7 +10,7 @@
  background:linear-gradient(100deg,transparent,rgba(255,140,60,.06) 45%,rgba(255,200,120,.10) 50%,rgba(255,140,60,.06) 55%,transparent);
  transform:skewX(-12deg) translateX(calc(-260% + var(--p,0)*460%))}
 #story .sc-in{position:relative;z-index:1;padding:0 8%;max-width:560px;
- opacity:var(--o,0);transform:translateY(calc((1 - var(--o,0))*20px))}
+ opacity:var(--o,1);transform:translateY(calc((1 - var(--o,1))*16px))}
 #story .kick{font:700 .95rem Changa,sans-serif;color:#8E99B8;letter-spacing:.03em}
 #story .kick b{color:#FFB347;font-weight:800}
 #story h2{font:800 clamp(2rem,9vw,3.1rem)/1.25 Changa,sans-serif;margin:.35em 0 .2em}
@@ -20,12 +20,25 @@
 #story .big-num em{font-style:normal;color:#FF6B1A}
 #story .unit{font:700 1rem Changa,sans-serif;color:#FFB347}
 /* scene visuals */
-#story .cards{display:flex;justify-content:center;gap:10px;margin-top:26px;direction:ltr;perspective:700px}
-#story .cards i{width:92px;height:132px;border-radius:14px;background:linear-gradient(160deg,#121C36,#0A1020);border:1px solid rgba(255,180,100,.28);
- box-shadow:0 18px 40px rgba(0,0,0,.5);transform:rotate(var(--r,0deg)) translateY(var(--ty,0));transition:transform .5s cubic-bezier(.2,1.2,.3,1);
- display:grid;place-items:center;font:400 1.5rem Anton,sans-serif;color:#FF6B1A}
+#story .cards{display:flex;justify-content:center;gap:12px;margin-top:26px;direction:ltr}
+#story .cards i{width:96px;height:138px;border-radius:16px;background:linear-gradient(165deg,#131F3D,#0A1122);border:1px solid rgba(255,150,70,.35);
+ box-shadow:0 20px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);
+ display:grid;place-items:center;place-content:center;gap:6px;font:400 1.55rem Anton,sans-serif;color:#FF6B1A;
+}
+#story .cards i::after{content:"أسبوع";font:600 .68rem "IBM Plex Sans Arabic",sans-serif;color:#8E99B8;letter-spacing:.02em}
+/* staggered rise when the scene lands; "armed" only when story.js runs,
+   so the cards are never hidden without JS */
+#story.armed .cards i{opacity:0;transform:translateY(34px);transition:opacity .5s ease,transform .6s cubic-bezier(.2,.9,.25,1)}
+#story.armed .sc-pin.in .cards i{opacity:1;transform:none}
+#story.armed .sc-pin.in .cards i:nth-child(2){transition-delay:.12s}
+#story.armed .sc-pin.in .cards i:nth-child(3){transition-delay:.24s}
 #story .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:22px}
 #story .chips span{font:600 .82rem "IBM Plex Sans Arabic",sans-serif;color:#C4CCE0;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:99px;padding:7px 14px}
+#story.armed .chips span{opacity:0;transform:translateY(14px);transition:opacity .45s ease,transform .5s ease}
+#story.armed .sc-pin.in .chips span{opacity:1;transform:none}
+#story.armed .sc-pin.in .chips span:nth-child(1){transition-delay:.3s}
+#story.armed .sc-pin.in .chips span:nth-child(2){transition-delay:.42s}
+#story.armed .sc-pin.in .chips span:nth-child(3){transition-delay:.54s}
 #story .chips span b{color:#FFB347;font-family:Anton;font-weight:400;letter-spacing:.04em}
 #story .ecg{width:min(86%,360px);margin:22px auto 0;display:block;direction:ltr}
 #story .ecg path{stroke:#FF6B1A;stroke-width:2.4;fill:none;filter:drop-shadow(0 0 7px rgba(255,107,26,.9));
@@ -33,7 +46,7 @@
 #story .cta{display:inline-block;margin-top:26px;padding:14px 40px;border-radius:14px;font:800 1.1rem Changa,sans-serif;color:#fff;text-decoration:none;
  background:linear-gradient(135deg,#FF6B1A,#FF8C3A);box-shadow:0 10px 34px rgba(255,107,26,.5)}
 #story .sc-end{min-height:110vh}
-#story .lb{position:absolute;left:0;width:100%;height:4.5svh;background:#000;z-index:2;opacity:var(--lb,0)}
+#story .lb{display:none}
 #story .lb.t{top:0}
 #story .lb.b{bottom:0}
 @media(prefers-reduced-motion:reduce){
