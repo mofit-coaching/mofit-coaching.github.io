@@ -11,10 +11,6 @@ function mount(e){
   [[16.8,72,0],[32.2,83,1.7],[56.2,90,3.1],[81.2,91,.9],[86.3,80,2.4]]
     .forEach(function(a){h+='<i class="mf-dr" style="left:'+a[0]+'%;top:'+a[1]+'%;--l:'+a[2]+'s"></i>';});
   f.innerHTML=h; e.appendChild(f);
-  /* lock the beat to the hero ECG line's clock */
-  try{var p=document.querySelector(".hs-pulse"), pa=p&&p.getAnimations()[0];
-    if(pa) e.getAnimations().forEach(function(a){ if(a.animationName==="mfBeat"||a.animationName==="mfAuraBeat") a.startTime=pa.startTime; });
-    var au=e.querySelector(".mf-aura"); if(pa&&au) au.getAnimations().forEach(function(a){a.startTime=pa.startTime;});}catch(x){}
   if("IntersectionObserver" in window) new IntersectionObserver(function(en){f.classList.toggle("mf-off",!en[0].isIntersecting);}).observe(e);
 }
 function go(){document.querySelectorAll(".login-art .logo-big").forEach(function(e){

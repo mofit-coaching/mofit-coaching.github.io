@@ -1,6 +1,6 @@
 /* MOFIT logo "alive": heartbeat synced to the hero ECG, heat on the paint, glint, slow drips, stronger M/F/T. Needs logolife.js. */
-html .login-art .logo-big{animation:stRise .9s cubic-bezier(.2,.9,.25,1) both,mfBeat 2.8s ease-in-out .3s infinite!important;transform-origin:50% 62%}
-@keyframes mfBeat{0%,20%{scale:1}23%{scale:1.045}28%{scale:1.008}32%{scale:1.028}42%,100%{scale:1}}
+html .login-art .logo-big{animation:stRise .9s cubic-bezier(.2,.9,.25,1) both,mfBeat 2.8s ease-in-out .3s infinite!important;animation-composition:replace,add!important;transform-origin:50% 62%}
+@keyframes mfBeat{0%,20%{transform:scale(1)}23%{transform:scale(1.045)}28%{transform:scale(1.008)}32%{transform:scale(1.028)}42%,100%{transform:scale(1)}}
 html .login-art .logo-big .mf-aura{animation:mfAuraBeat 2.8s ease-in-out .3s infinite}
 @keyframes mfAuraBeat{0%,20%{opacity:.7;transform:scale(1)}23%{opacity:1;transform:scale(1.1)}28%{opacity:.8}32%{opacity:.95;transform:scale(1.06)}45%,100%{opacity:.7;transform:scale(1)}}
 /* stronger M / F / T (same 4.8s loop as before) */
@@ -25,4 +25,4 @@ html .login-art .logo-big .mf-aura{animation:mfAuraBeat 2.8s ease-in-out .3s inf
 @keyframes mfDr{0%{transform:translateY(0) scaleY(.6);opacity:0}15%{opacity:.9;transform:translateY(0) scaleY(1)}75%{opacity:.8}100%{transform:translateY(18px) scaleY(1.4);opacity:0}}
 html .login-art .logo-big .mf-fx,html .login-art .logo-big .mf-fx *{display:block!important}
 .mf-hid .mf-fx *,.mf-off *{animation-play-state:paused!important}
-@media(prefers-reduced-motion:reduce){html .login-art .logo-big{animation:stRise .9s both!important;scale:none}html .login-art .logo-big .mf-aura{animation:none}.mf-fx{display:none}}
+@media(prefers-reduced-motion:reduce){html .login-art .logo-big{animation:stRise .9s both!important}html .login-art .logo-big .mf-aura{animation:none}.mf-fx{display:none}}
