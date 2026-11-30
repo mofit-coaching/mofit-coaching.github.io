@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0A1020">
-<title>Mofit | كل اللينكات</title>
-<meta name="description" content="كل لينكات Mofit في مكان واحد: الاشتراك، الاستشارة المجانية، والتواصل مع الكوتش.">
+<title>MO FIT | كل اللينكات</title>
+<meta name="description" content="كل لينكات MO FIT في مكان واحد: الاشتراك، الاستشارة المجانية، والتواصل مع الكوتش.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://mofit-coaching.github.io/links.html">
+<meta name="robots" content="index, follow">
 <link rel="stylesheet" href="fonts.css">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0}
@@ -94,17 +96,17 @@ body{
   </div>
 
   <nav class="links" aria-label="لينكات Mofit">
-    <a class="lnk hero" href="https://mofit-coaching.github.io/">
+    <a class="lnk hero" id="siteLink" href="https://mofit-coaching.github.io/?utm_source=links&amp;utm_medium=bio&amp;utm_campaign=mofit">
       <span class="ic">🚀</span>
       <span class="tx"><b>اشترك في Mofit</b><small>اختار عرضك وابدأ رحلتك النهارده</small></span>
       <span class="arw">‹</span>
     </a>
-    <a class="lnk" id="consultLink" href="#">
+    <a class="lnk" id="consultLink" href="https://wa.me/201093047225?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%20%D9%83%D9%88%D8%AA%D8%B4%20%F0%9F%91%8B%0A%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%AD%D8%AC%D8%B2%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%B4%D8%A7%D8%B1%D8%A9%20%D8%A7%D9%84%D9%85%D8%AC%D8%A7%D9%86%D9%8A%D8%A9." target="_blank" rel="noopener">
       <span class="ic">💬</span>
       <span class="tx"><b>احجز استشارتك المجانية</b><small>اسأل الكوتش عن هدفك قبل ما تشترك</small></span>
       <span class="arw">‹</span>
     </a>
-    <a class="lnk alt" href="https://wa.me/201093047225" target="_blank" rel="noopener">
+    <a class="lnk alt" id="waLink" href="https://wa.me/201093047225" target="_blank" rel="noopener">
       <span class="ic">📲</span>
       <span class="tx"><b>كلّم الكوتش واتساب</b><small>أي سؤال عن الاشتراك أو الدفع</small></span>
       <span class="arw">‹</span>
@@ -113,14 +115,22 @@ body{
 
   <div class="socials" id="socials"></div>
 
-  <p class="foot">Mofit · صُنع بشغف في مصر 🇪🇬</p>
+  <p class="foot"><a href="gym-science.html" style="color:#FFB070">علم الجيم: مقالات بالمصادر العلمية</a><br>MO FIT · صُنع بشغف في مصر 🇪🇬</p>
 </main>
 <script>
 /* TODO coach: حط لينكات حساباتك هنا وأي حساب فاضي بيتخفي لوحده.
    مثال: instagram:"https://instagram.com/mofit.coaching" */
 var SOCIALS={instagram:"https://www.instagram.com/mofit_coaching",facebook:"https://www.facebook.com/share/1DDGJSuAnT/?mibextid=wwXIfr",tiktok:"https://www.tiktok.com/@mofitcoaching"};
 var CONSULT_MSG="السلام عليكم كوتش 👋\nأنا جاي من لينك إنستجرام وعايز أحجز الاستشارة المجانية.\n🎯 هدفي: ";
+/* UTM per platform: put links.html?utm_source=instagram (or tiktok / facebook) in each bio.
+   The site link carries the UTM tags; the WhatsApp message carries a short source tag so the coach sees where the person came from. */
+var QS=new URLSearchParams(location.search),SRC=(QS.get("utm_source")||"").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,20)||"links";
+var SRC_AR={instagram:"إنستجرام",tiktok:"تيك توك",facebook:"فيسبوك",links:"صفحة اللينكات"};
+var SRC_NAME=SRC_AR[SRC]||SRC;
+CONSULT_MSG="السلام عليكم كوتش 👋\nأنا جاي من "+SRC_NAME+" وعايز أحجز الاستشارة المجانية.\n🎯 هدفي: ";
 document.getElementById("consultLink").href="https://wa.me/201093047225?text="+encodeURIComponent(CONSULT_MSG);
+document.getElementById("waLink").href="https://wa.me/201093047225?text="+encodeURIComponent("السلام عليكم كوتش 👋\nأنا جاي من "+SRC_NAME+" وعندي سؤال: ");
+document.getElementById("siteLink").href="https://mofit-coaching.github.io/?utm_source="+SRC+"&utm_medium=bio&utm_campaign=mofit";
 var ICONS={
 instagram:'<svg viewBox="0 0 24 24"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1 .4 2.2.1 1.3.1 1.7.1 4.9s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1 .4-2.2.4-1.3.1-1.7.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4-.6-.2-1-.5-1.4-.9-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1-.4-2.2C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1-.4 2.2-.4C8.4 2.2 8.8 2.2 12 2.2zm0 1.8c-3.1 0-3.5 0-4.8.1-1.1.1-1.4.2-1.7.3-.4.2-.7.3-1 .6-.3.3-.5.6-.6 1-.1.3-.3.6-.3 1.7-.1 1.3-.1 1.7-.1 4.8s0 3.5.1 4.8c.1 1.1.2 1.4.3 1.7.2.4.3.7.6 1 .3.3.6.5 1 .6.3.1.6.3 1.7.3 1.3.1 1.7.1 4.8.1s3.5 0 4.8-.1c1.1-.1 1.4-.2 1.7-.3.4-.2.7-.3 1-.6.3-.3.5-.6.6-1 .1-.3.3-.6.3-1.7.1-1.3.1-1.7.1-4.8s0-3.5-.1-4.8c-.1-1.1-.2-1.4-.3-1.7-.2-.4-.3-.7-.6-1-.3-.3-.6-.5-1-.6-.3-.1-.6-.3-1.7-.3-1.3-.1-1.7-.1-4.8-.1zm0 3.1a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 1.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zm5.2-3.1a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4z"/></svg>',
 facebook:'<svg viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.4v7A10 10 0 0 0 22 12z"/></svg>',
