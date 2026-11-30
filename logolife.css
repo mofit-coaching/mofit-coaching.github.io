@@ -26,3 +26,15 @@ html .login-art .logo-big .mf-aura{animation:mfAuraBeat 2.8s ease-in-out .3s inf
 html .login-art .logo-big .mf-fx,html .login-art .logo-big .mf-fx *{display:block!important}
 .mf-hid .mf-fx *,.mf-off *{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){html .login-art .logo-big{animation:stRise .9s both!important}html .login-art .logo-big .mf-aura{animation:none}.mf-fx{display:none}}
+/* small graffiti logo in the logged-in header: same life, scaled down, CSS only */
+html #top .logo:not(.logo-big){position:relative;overflow:visible;transform-origin:50% 62%;animation:mfBeatS 2.8s ease-in-out infinite!important}
+@keyframes mfBeatS{0%,20%{transform:scale(1);filter:brightness(1) drop-shadow(0 0 2px rgba(255,120,30,.25))}23%{transform:scale(1.07);filter:brightness(1.3) drop-shadow(0 0 7px rgba(255,140,40,.8))}28%{transform:scale(1.01);filter:brightness(1.08) drop-shadow(0 0 3px rgba(255,120,30,.4))}32%{transform:scale(1.04);filter:brightness(1.22) drop-shadow(0 0 6px rgba(255,140,40,.65))}42%,100%{transform:scale(1);filter:brightness(1) drop-shadow(0 0 2px rgba(255,120,30,.25))}}
+html #top .logo:not(.logo-big)::after{content:""!important;display:block!important;position:absolute;inset:0;pointer-events:none;background:inherit;background-size:contain;filter:brightness(2.1) saturate(.7);
+  -webkit-mask:linear-gradient(100deg,transparent 35%,#000 50%,transparent 65%) no-repeat;mask:linear-gradient(100deg,transparent 35%,#000 50%,transparent 65%) no-repeat;-webkit-mask-size:300% 100%;mask-size:300% 100%;-webkit-mask-position:130% 0;mask-position:130% 0;animation:mfGlintS 5.6s ease-in-out 1.6s infinite}
+@keyframes mfGlintS{0%{-webkit-mask-position:130% 0;mask-position:130% 0}22%,100%{-webkit-mask-position:-30% 0;mask-position:-30% 0}}
+html #top .logo:not(.logo-big)::before{content:""!important;display:block!important;position:absolute;left:8%;right:8%;top:-30%;bottom:20%;pointer-events:none;
+  background:radial-gradient(circle,#FFC46B 0 1.2px,transparent 1.8px) 12% 100%/12px 12px no-repeat,radial-gradient(circle,#FF8A2A 0 1px,transparent 1.6px) 46% 100%/12px 12px no-repeat,radial-gradient(circle,#FFD58A 0 1.2px,transparent 1.8px) 84% 100%/12px 12px no-repeat;animation:mfEmberS 3.4s ease-out infinite}
+@keyframes mfEmberS{0%{opacity:0;transform:translateY(40%)}15%{opacity:1}100%{opacity:0;transform:translateY(-70%)}}
+html.mf-hid #top .logo:not(.logo-big),html.mf-hid #top .logo:not(.logo-big)::before,html.mf-hid #top .logo:not(.logo-big)::after{animation-play-state:paused!important}
+html #top .logo.mf-off,html #top .logo.mf-off::before,html #top .logo.mf-off::after{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){html #top .logo:not(.logo-big),html #top .logo:not(.logo-big)::before,html #top .logo:not(.logo-big)::after{animation:none!important}html #top .logo:not(.logo-big)::before,html #top .logo:not(.logo-big)::after{display:none!important}}
