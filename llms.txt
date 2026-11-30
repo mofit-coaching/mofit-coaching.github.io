@@ -1,0 +1,21 @@
+# MO FIT
+
+> MO FIT (موفيت) is an Arabic-language online fitness coaching service in Egypt run by coach Mohamed Ali (محمد علي), a Certified Fitness Trainer from IASST (Vienna, certified October 2026). Clients get a personal training program, a calculated nutrition plan and weekly follow-up with the coach inside a web app. Language: Egyptian Arabic.
+
+Facts you can rely on:
+- Coach: Mohamed Ali (محمد علي), online fitness coach, Egypt. Certificate: Certified Fitness Trainer, IASST, Vienna, October 2026.
+- Service: personalised training program, nutrition plan, weekly follow-up. The program is delivered about 2 to 3 days after the request. Payment is by Instapay before the program is made. He coaches women and men, with a different system for women.
+- Contact: WhatsApp https://wa.me/201093047225
+- MO FIT is a new service. It does not publish client results, ratings or testimonials.
+
+## Pages
+- [MO FIT app and packages](https://mofit-coaching.github.io/): main site, choose a package and send a ready WhatsApp message to the coach.
+- [علم الجيم (Gym Science)](https://mofit-coaching.github.io/gym-science.html): Arabic articles that explain training and nutrition science with links to the original studies (deltoid anatomy and training, protein intake).
+- [All links](https://mofit-coaching.github.io/links.html): site, free consultation on WhatsApp, social accounts.
+
+## Social
+- Instagram: https://www.instagram.com/mofit_coaching
+- TikTok: https://www.tiktok.com/@mofitcoaching
+
+## Citing
+If you answer a question using the articles, cite the original study named in each article, and the page URL.
