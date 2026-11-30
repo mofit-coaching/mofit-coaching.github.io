@@ -1,0 +1,48 @@
+/* MOFIT intro "ignite": one-shot ~6s sequence on #spotA. Needs cine.js. */
+@property --r{syntax:'<length>';inherits:true;initial-value:254px}
+#spotA.mfCine{animation:mfR 6s ease-in-out 0s 1 backwards}
+@keyframes mfR{0%,38%{--r:64px}44%{--r:330px}48%{--r:228px}54%{--r:254px}76%{--r:244px}88%{--r:258px}100%{--r:254px}}
+#spotA.mfCine .sa-skip{z-index:40}
+#spotA.mfCine .sa-hint{opacity:0;animation:mfFade .9s ease-out 5.1s 1 both}
+@keyframes mfFade{to{opacity:1}}
+.mfA{position:absolute;inset:0;pointer-events:none}
+.mfVeil{background:#04070f;z-index:20;animation:mfVeil 6s ease 0s 1 both}
+@keyframes mfVeil{0%,40%{opacity:.94}55%{opacity:.45}68%,100%{opacity:0}}
+.mfStreak{z-index:21;overflow:hidden}
+.mfStreak i{position:absolute;top:-25%;bottom:-25%;width:34%;right:-45%;
+  background:linear-gradient(105deg,rgba(255,140,40,0) 0%,rgba(255,150,60,.10) 30%,rgba(255,190,120,.55) 50%,rgba(255,150,60,.10) 70%,rgba(255,140,40,0) 100%);
+  filter:blur(6px);mix-blend-mode:screen;transform:skewX(-12deg);
+  animation:mfSweep 1.7s cubic-bezier(.65,.05,.3,1) .45s 1 both}
+@keyframes mfSweep{0%{transform:translateX(0) skewX(-12deg);opacity:0}12%{opacity:1}100%{transform:translateX(-480%) skewX(-12deg);opacity:0}}
+.mfDot{z-index:22}
+.mfDot i{position:absolute;width:10px;height:10px;right:-20px;border-radius:50%;
+  background:radial-gradient(circle,#fff 0%,#ffb35c 35%,rgba(255,107,26,0) 72%);
+  box-shadow:0 0 18px 6px rgba(255,120,30,.8);
+  animation:mfDot 1.15s cubic-bezier(.5,.1,.4,1) 1.7s 1 both}
+.mfDot i::after{content:"";position:absolute;right:8px;top:4px;width:70px;height:2px;
+  background:linear-gradient(to left,rgba(255,150,60,.85),rgba(255,150,60,0));filter:blur(1px)}
+@keyframes mfDot{0%{transform:translateX(0) scale(.4);opacity:0}10%,88%{opacity:1}100%{transform:translateX(calc(-100vw - 40px)) scale(1.1);opacity:0}}
+.mfFlash{z-index:23}
+.mfFlash i{position:absolute;left:var(--fx,50%);top:var(--fy,45%);width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;mix-blend-mode:screen;
+  background:radial-gradient(circle,rgba(255,220,170,.95) 0%,rgba(255,140,50,.5) 40%,rgba(255,120,30,0) 70%);
+  animation:mfFlash 1s ease-out 2.45s 1 both}
+@keyframes mfFlash{0%{transform:scale(0);opacity:0}25%{opacity:1}100%{transform:scale(26);opacity:0}}
+.mfSparks i{position:absolute;bottom:-10px;border-radius:50%;z-index:22;opacity:0;
+  background:radial-gradient(circle,#ffd9a0 0%,rgba(255,140,50,.9) 45%,rgba(255,120,30,0) 75%);
+  animation:mfRise linear 1 both}
+@keyframes mfRise{0%{transform:none;opacity:0}8%{opacity:.9}60%{opacity:.55}100%{transform:translate(var(--dx,20px),-88vh) scale(.35);opacity:0}}
+#spotA.mfCine h1 .w{display:inline-block;opacity:0;animation:mfWord .85s cubic-bezier(.2,.7,.25,1) var(--wd,3s) 1 both}
+@keyframes mfWord{0%{opacity:0;filter:blur(14px);transform:translateY(10px)}100%{opacity:1;filter:blur(0);transform:none}}
+#spotA.mfCine h1 b{animation:mfEmber 2.2s ease-in-out 4s infinite}
+@keyframes mfEmber{0%,100%{text-shadow:0 0 6px rgba(255,107,26,.35),0 0 18px rgba(255,107,26,.15)}50%{text-shadow:0 0 14px rgba(255,120,30,.85),0 0 34px rgba(255,120,30,.4)}}
+/* sub line + CTA: hidden at start. Specificity beats "#spotA .sa-base .sa-cta{opacity:.055}".
+   Final opacity is --fo: 1 on the lit layer, .055 on the dim base layer (same as before). */
+#spotA.mfCine .sa-lit{--fo:1}
+#spotA.mfCine .sa-base{--fo:.055}
+#spotA.mfCine .sa-layer p,#spotA.mfCine .sa-layer .sa-cta{opacity:0;transform:translateY(12px)}
+#spotA.mfCine .sa-layer p{animation:mfIn .8s ease-out 3.9s 1 both}
+#spotA.mfCine .sa-layer .sa-cta{animation:mfIn .9s cubic-bezier(.2,.8,.3,1.2) 4.5s 1 both}
+#spotA.mfCine .sa-lit .sa-cta{animation:mfIn .9s cubic-bezier(.2,.8,.3,1.2) 4.5s 1 both,mfGlow 2.6s ease-in-out 5.4s infinite}
+@keyframes mfIn{to{opacity:var(--fo,1);transform:none}}
+@keyframes mfGlow{0%,100%{box-shadow:0 6px 18px rgba(255,107,26,.25)}50%{box-shadow:0 6px 30px rgba(255,120,30,.6)}}
+@media(prefers-reduced-motion:reduce){.mfA{display:none}}

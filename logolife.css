@@ -1,0 +1,28 @@
+/* MOFIT logo "alive": heartbeat synced to the hero ECG, heat on the paint, glint, slow drips, stronger M/F/T. Needs logolife.js. */
+html .login-art .logo-big{animation:stRise .9s cubic-bezier(.2,.9,.25,1) both,mfBeat 2.8s ease-in-out .3s infinite!important;transform-origin:50% 62%}
+@keyframes mfBeat{0%,20%{scale:1}23%{scale:1.045}28%{scale:1.008}32%{scale:1.028}42%,100%{scale:1}}
+html .login-art .logo-big .mf-aura{animation:mfAuraBeat 2.8s ease-in-out .3s infinite}
+@keyframes mfAuraBeat{0%,20%{opacity:.7;transform:scale(1)}23%{opacity:1;transform:scale(1.1)}28%{opacity:.8}32%{opacity:.95;transform:scale(1.06)}45%,100%{opacity:.7;transform:scale(1)}}
+/* stronger M / F / T (same 4.8s loop as before) */
+@keyframes mfAlivem{0%,12%,86%,100%{transform:none}38%{transform:translateY(-1.5%) scale(1.022)}52%{transform:translateY(-1.1%) scale(1.015)}64%{transform:translateY(.5%)}70%{transform:translateY(-.3%)}}
+@keyframes mfAlivef{0%,20%,86%,100%{filter:brightness(1);transform:none}34%{filter:brightness(1.38);transform:rotate(-.9deg)}38%{filter:brightness(1.05)}42%{filter:brightness(1.42);transform:rotate(-.6deg)}56%{filter:brightness(1.12);transform:rotate(.8deg)}62%{filter:brightness(1.3)}72%{filter:brightness(1.02);transform:rotate(-.3deg)}}
+@keyframes mfAlivet{0%,30%,86%,100%{transform:none;filter:brightness(1)}50%{transform:translateY(-.8%) rotate(.5deg);filter:brightness(1.3)}58%{transform:translateY(.9%) rotate(-.7deg);filter:brightness(1.05)}63%{transform:translateY(-.5%) rotate(.4deg);filter:brightness(1.35)}70%{transform:translateY(.2%);filter:brightness(1.08)}}
+/* effects layer */
+.mf-fx{position:absolute;inset:0;pointer-events:none;z-index:2}
+.mf-fx>*{position:absolute;pointer-events:none}
+.mf-glint,.mf-heat{inset:0;overflow:hidden;-webkit-mask:var(--mf-art) center/100% 100% no-repeat;mask:var(--mf-art) center/100% 100% no-repeat;mix-blend-mode:screen}
+.mf-glint i{position:absolute;top:-10%;bottom:-10%;left:0;width:34%;transform:translateX(-130%) skewX(-14deg);
+  background:linear-gradient(100deg,rgba(255,235,190,0) 0%,rgba(255,235,190,.85) 50%,rgba(255,235,190,0) 100%);animation:mfGlint 5.6s ease-in-out 1.6s infinite}
+@keyframes mfGlint{0%{transform:translateX(-130%) skewX(-14deg)}22%,100%{transform:translateX(330%) skewX(-14deg)}}
+.mf-heat i{position:absolute;left:0;right:0;top:0;height:200%;opacity:.55;
+  background:repeating-linear-gradient(0deg,rgba(255,150,50,0) 0,rgba(255,170,70,.55) 11%,rgba(255,150,50,0) 22%);animation:mfHeat 3.4s linear infinite}
+@keyframes mfHeat{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+.mf-em{width:3px;height:3px;border-radius:50%;opacity:0;background:radial-gradient(circle,#fff0c4 0%,#ff9a3c 50%,rgba(255,120,30,0) 78%);box-shadow:0 0 6px 2px rgba(255,130,40,.6);
+  animation:mfEm var(--d,4s) ease-out var(--l,0s) infinite}
+@keyframes mfEm{0%{transform:translate(0,0) scale(1);opacity:0}12%{opacity:.85}50%{transform:translate(var(--sx,6px),-28px) scale(.8);opacity:.6}100%{transform:translate(calc(var(--sx,6px)*-.6),-62px) scale(.3);opacity:0}}
+.mf-dr{width:4px;height:9px;border-radius:50% 50% 55% 55%/35% 35% 65% 65%;opacity:0;
+  background:linear-gradient(180deg,#ffd27a,#ff8a1f);box-shadow:0 0 5px rgba(255,150,50,.7);animation:mfDr 5.2s ease-in var(--l,0s) infinite}
+@keyframes mfDr{0%{transform:translateY(0) scaleY(.6);opacity:0}15%{opacity:.9;transform:translateY(0) scaleY(1)}75%{opacity:.8}100%{transform:translateY(18px) scaleY(1.4);opacity:0}}
+html .login-art .logo-big .mf-fx,html .login-art .logo-big .mf-fx *{display:block!important}
+.mf-hid .mf-fx *,.mf-off *{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){html .login-art .logo-big{animation:stRise .9s both!important;scale:none}html .login-art .logo-big .mf-aura{animation:none}.mf-fx{display:none}}
