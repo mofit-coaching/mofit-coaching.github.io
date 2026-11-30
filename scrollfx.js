@@ -14,7 +14,7 @@
   function load(src){ return new Promise(function(ok,no){ var s=document.createElement("script"); s.src=src+"?v="+V; s.async=true; s.onload=ok; s.onerror=no; document.head.appendChild(s); }); }
   function libs(){
     if(loading) return loading;
-    loading=load("vendor/gsap.min.js").then(function(){ return Promise.all([load("vendor/ScrollTrigger.min.js"),load("vendor/lenis.min.js")]); });
+    loading=load("vendor/vendor/gsap.min.js").then(function(){ return Promise.all([load("vendor/vendor/ScrollTrigger.min.js"),load("vendor/vendor/lenis.min.js")]); });
     return loading;
   }
   function start(){
