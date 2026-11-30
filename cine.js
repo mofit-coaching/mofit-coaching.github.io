@@ -1,4 +1,4 @@
-/* MOFIT intro "ignite" (see cine.css). Runs once when wow-a builds #spotA and the stage loader (#llScreen) is gone. Skipped for reduced motion. */
+/* MOFIT intro "ignite" (see cine.css). Runs once when wow-a builds #spotA and the stage loader (#llScreen) has finished (or did not show). Skipped for reduced motion. */
 (function(){
 if(matchMedia("(prefers-reduced-motion:reduce)").matches) return;
 var mo;
@@ -27,6 +27,11 @@ function go(s){
   s.classList.add("mfCine");
   setTimeout(function(){L.forEach(function(e){e.remove();});},8500);
 }
-function chk(){var s=document.getElementById("spotA"); if(s&&!document.getElementById("llScreen")){go(s); if(mo) mo.disconnect(); return true;}}
-if(!chk()){ mo=new MutationObserver(chk); mo.observe(document.body,{childList:true}); setTimeout(function(){mo&&mo.disconnect();},15000); }
+var seen=0,t0=Date.now();
+function chk(){var s=document.getElementById("spotA"); if(!s) return;
+  var ll=document.getElementById("llScreen"); if(ll) seen=1;
+  if(ll||(!seen&&Date.now()-t0<3500)) return;
+  go(s); if(mo) mo.disconnect(); clearInterval(iv); return true;}
+var iv=setInterval(chk,150); mo=new MutationObserver(chk); mo.observe(document.body,{childList:true});
+setTimeout(function(){clearInterval(iv); if(mo) mo.disconnect();},15000);
 })();
