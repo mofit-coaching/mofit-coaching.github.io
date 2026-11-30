@@ -3,7 +3,7 @@
    If they differ, this copy is stale: drop the service worker and caches
    (never localStorage, so logins and data stay), then reload once. */
 (function(){
-  var BUILD="20261130-cine5";
+  var BUILD="20261130-cine6";
   window.MOFIT_BUILD=BUILD;
   function stamp(){
     if(document.getElementById("mfBuild")||!document.body) return;
