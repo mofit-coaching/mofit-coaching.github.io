@@ -18,3 +18,8 @@ function go(){document.querySelectorAll(".login-art .logo-big").forEach(function
 document.addEventListener("visibilitychange",function(){document.documentElement.classList.toggle("mf-hid",document.hidden);});
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",go); else go();
 })();
+
+(function(){var seen=new WeakSet(),io="IntersectionObserver" in window?new IntersectionObserver(function(en){en.forEach(function(x){x.target.classList.toggle("mf-off",!x.isIntersecting);});}):null;
+function sc(){document.querySelectorAll("#top .logo:not(.logo-big)").forEach(function(e){if(!seen.has(e)){seen.add(e);if(io)io.observe(e);}});}
+function st(){var t=document.getElementById("top");if(!t)return;sc();new MutationObserver(sc).observe(t,{childList:true,subtree:true});}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",st);else st();})();
