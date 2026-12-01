@@ -1187,26 +1187,43 @@
   /* side photo checks */
   function flPostureSide(lms, ar) {
     const g = i => { const p = lms[i]; return p && (p.visibility == null ? 1 : p.visibility) >= 0.4 ? { x: p.x * ar, y: p.y, v: p.visibility == null ? 1 : p.visibility } : null; };
-    const out = [];
+    const out = [], un = [];
     const useL = ((lms[7] && lms[7].visibility) || 0) + ((lms[11] && lms[11].visibility) || 0) >= ((lms[8] && lms[8].visibility) || 0) + ((lms[12] && lms[12].visibility) || 0);
     const ear = g(useL ? 7 : 8), sh = g(useL ? 11 : 12), hip = g(useL ? 23 : 24), ank = g(useL ? 27 : 28), nose = g(0);
-    if (ear && sh) {
-      const dir = nose ? Math.sign(nose.x - ear.x) || 1 : 1;
+    const heel = g(useL ? 29 : 30), toe = g(useL ? 31 : 32);
+    /* which way the person faces: nose vs ear, else toes vs heel. Never assume a side: a wrong side flips "forward" and hides rounded shoulders. */
+    let dir = 0;
+    if (nose && ear && Math.abs(nose.x - ear.x) > 0.01) dir = Math.sign(nose.x - ear.x);
+    else if (toe && heel && Math.abs(toe.x - heel.x) > 0.01) dir = Math.sign(toe.x - heel.x);
+    if (!ear || !sh) un.push("الراس والكتف لقدام");
+    else if (!dir) un.push("الراس والكتف لقدام (مش واضح الوش لأي ناحية)");
+    else {
       const cva = Math.atan2(sh.y - ear.y, Math.abs(ear.x - sh.x)) * 180 / Math.PI, fwd = (ear.x - sh.x) * dir;
-      out.push({ key: "fhead", label: "الراس لقدام", val: "زاوية الرقبة " + Math.round(cva) + "° (تقريبي)" + (fwd <= 0 ? " · الراس فوق الكتف" : ""), tone: cva >= 52 || fwd <= 0 ? "ok" : cva >= 46 ? "mid" : "bad", pts: 16 });
+      /* ear in front of shoulder = forward head. Ear BEHIND the shoulder means the shoulder sits forward of the ear: that is not "good", flag it. */
+      const back = -fwd / (Math.hypot(sh.x - ear.x, sh.y - ear.y) || 1);
+      const tone = fwd > 0 ? (cva >= 52 ? "ok" : cva >= 46 ? "mid" : "bad") : (back <= 0.08 ? "ok" : back <= 0.16 ? "mid" : "bad");
+      out.push({ key: "fhead", label: "الراس لقدام", val: "زاوية الرقبة " + Math.round(cva) + "° (تقريبي)" + (fwd <= 0 ? (tone === "ok" ? " · الراس فوق الكتف" : " · الكتف قدام الودن") : ""), tone, pts: 16 });
       if (hip) {
         const tr = Math.hypot(sh.x - hip.x, sh.y - hip.y) || 1, so = (sh.x - hip.x) * dir / tr;
         out.push({ key: "shoulder", label: "الكتف قدام الحوض", val: "إزاحة " + Math.round(so * 100) + "٪ من طول الجذع", tone: so <= 0.08 ? "ok" : so <= 0.16 ? "mid" : "bad", pts: 10 });
-      }
+        /* rounded shoulders: shoulder sits forward of the straight line from ear to hip */
+        const dy = hip.y - ear.y;
+        if (Math.abs(dy) > 0.05) {
+          const lx = ear.x + (hip.x - ear.x) * ((sh.y - ear.y) / dy), off = (sh.x - lx) * dir / (Math.hypot(hip.x - ear.x, dy) || 1);
+          out.push({ key: "round", label: "الكتف قدام خط الودن-الحوض", val: "إزاحة " + Math.round(off * 100) + "٪ (تقريبي)", tone: off <= 0.05 ? "ok" : off <= 0.1 ? "mid" : "bad", pts: 12 });
+        }
+      } else un.push("الكتف قدام الحوض");
     }
     if (hip && ank && sh) {
       const tr = Math.hypot(sh.x - hip.x, sh.y - hip.y) || 1, lean = Math.abs((sh.x - ank.x)) / tr;
       out.push({ key: "plumb", label: "الوقفة على خط الجاذبية", val: "الكتف بعيد " + Math.round(lean * 100) + "٪ عن خط الكعب", tone: flTone(lean, 0.12, 0.25), pts: 8 });
     }
+    out.unchecked = un;
     return out;
   }
   const FL_DRILLS = {
     fhead: { t: "تمارين الرقبة والضهر العلوي", s: ["تراجع الذقن (Chin Tucks): ٢×١٠ ببطء", "ملائكة الحيطة (Wall Angels): ٢×١٠", "تمدد الصدر عند الباب: ٢×٣٠ ثانية"] },
+    round: { t: "فتح الصدر وتقوية الضهر", s: ["تمدد الصدر عند الباب: ٢×٣٠ ثانية", "سحب الكتف للخلف (Band Pull-Apart): ٢×١٥", "ملائكة الحيطة: ٢×١٠"] },
     shoulder: { t: "فتح الصدر وتقوية الضهر", s: ["تمدد الصدر عند الباب: ٢×٣٠ ثانية", "سحب الكتف للخلف (Band Pull-Apart): ٢×١٥", "ملائكة الحيطة: ٢×١٠"] },
     shoulders: { t: "توازن الكتفين", s: ["تمدد جانب الرقبة: ٢×٣٠ ثانية لكل جنب", "شراغ كتف بتحكم: ٢×١٠", "شيل شنطة/دمبل في إيد واحدة وامشي ٣٠ ثانية لكل إيد"] },
     hips: { t: "توازن الحوض", s: ["جسر الأرداف (Glute Bridge): ٢×١٢", "وقفة على رجل واحدة: ٣٠ ثانية لكل رجل", "تمدد الفخذ من قدام: ٢×٣٠ ثانية"] },
@@ -1215,13 +1232,21 @@
     knees: { t: "ثبات الركبة", s: ["جسر الأرداف بشريط حول الركبة: ٢×١٢", "خطوة جانبية بشريط: ٢×١٠ لكل جنب", "سكوات بوزن الجسم قدام المراية: ٢×١٠"] },
     plumb: { t: "الوقفة المتزنة", s: ["قف ضهرك للحيطة: كعب وحوض وكتف وراس يلمسوها ٣٠ ثانية", "مشي بتحكم وانت ماسك الجسم طويل: ٢ دقيقة"] },
   };
-  function flPostureResult(front, side) {
+  function flPostureResult(front, side, hasF, hasS) {
     const checks = [].concat(front || [], side || []);
     if (!checks.length) return null;
     const lost = checks.reduce((a, c) => a + (c.tone === "ok" ? 0 : c.tone === "mid" ? Math.round(c.pts / 2) : c.pts), 0);
-    const score = Math.max(10, Math.min(100, 100 - lost));
+    /* say what was NOT checked, and never show a perfect score when part of the check is missing */
+    const missing = [];
+    if (hasF && !(front && front.length)) missing.push("صورة القدام: ما اتقاسش حاجة");
+    if (hasS && !(side && side.some(c => c.key === "fhead" || c.key === "round" || c.key === "shoulder"))) missing.push("صورة الجنب: الراس والكتف لقدام ما اتقاسوش");
+    else if (side && side.unchecked) side.unchecked.forEach(u => missing.push("صورة الجنب: " + u + " ما اتقاسش"));
+    if (!hasS) missing.push("الجنب: مفيش صورة جنب فالراس والكتف لقدام ما اتقاسوش");
+    if (!hasF) missing.push("القدام: مفيش صورة قدام فالكتفين والحوض والركبة ما اتقاسوش");
+    const raw = Math.max(10, Math.min(100, 100 - lost));
+    const score = missing.length ? Math.min(raw, 85) : raw;
     const worst = checks.filter(c => c.tone !== "ok").sort((a, b) => (b.tone === "bad") - (a.tone === "bad") || b.pts - a.pts)[0] || null;
-    return { score, checks, worst, drill: worst ? FL_DRILLS[worst.key] : null };
+    return { score, checks, worst, missing, drill: worst ? FL_DRILLS[worst.key] : null };
   }
   function flPostureHist(cid) { try { return JSON.parse(localStorage.getItem("mofit_posture_" + cid) || "[]"); } catch (_) { return []; } }
   function flPostureSaveHist(cid, r, hasF, hasS) {
@@ -1263,17 +1288,18 @@
     go.onclick = () => {
       const f = st.front && st.front.lms ? flPostureFront(st.front.lms, st.front.w / st.front.h) : null;
       const s = st.side && st.side.lms ? flPostureSide(st.side.lms, st.side.w / st.side.h) : null;
-      const r = flPostureResult(f, s);
+      const r = flPostureResult(f, s, !!f, !!s);
       if (!r) { out.innerHTML = `<div class="card"><b style="color:#B91C1C">مقدرناش نقيس القوام</b><p class="hint">مفيش جسم واضح في الصور. صوّر والجسم كامل من الراس للرجلين، إضاءة كويسة، وخلفية بسيطة.</p></div>`; return; }
       const hist = flPostureSaveHist(p.id, r, !!f, !!s);
       const prev = hist.length > 1 ? hist[hist.length - 2] : null;
       const tone = r.score >= 75 ? "ok" : r.score >= 50 ? "mid" : "bad";
-      out.innerHTML = `<div class="card"><div class="fl-hero-score">${ring(r.score, 100, { size: 110, stroke: 11, label: flN(r.score), sub: "من ١٠٠", color: tone === "ok" ? "#22C55E" : tone === "mid" ? "#FACC15" : "#F43F5E" })}
-          <div class="gv"><b>تقييم القوام</b><small class="hint">${f && s ? "من الصورتين" : f ? "من صورة القدام بس — ضيف صورة الجنب لتقييم الراس والكتف" : "من صورة الجنب بس — ضيف صورة القدام لتقييم الكتفين والحوض والركبة"}${prev ? " · المرة اللي فاتت " + flN(prev.score) : ""}</small></div></div>
+      out.innerHTML = `<div class="card"><div class="fl-hero-score">${ring(r.score, 100, { size: 110, stroke: 11, label: flN(r.score), sub: r.missing.length ? "من ١٠٠ (جزئي)" : "من ١٠٠", color: tone === "ok" ? "#22C55E" : tone === "mid" ? "#FACC15" : "#F43F5E" })}
+          <div class="gv"><b>تقييم القوام</b><small class="hint">${f && s && !r.missing.length ? "من الصورتين" : f ? "من صورة القدام بس — ضيف صورة الجنب لتقييم الراس والكتف" : "من صورة الجنب بس — ضيف صورة القدام لتقييم الكتفين والحوض والركبة"}${prev ? " · المرة اللي فاتت " + flN(prev.score) : ""}</small></div></div>
         ${r.checks.map(c => `<div class="fl-check"><span class="fl-dot ${c.tone}"></span><div class="fl-cb"><b>${flEsc(c.label)}</b><small>${flEsc(c.val)}</small></div>${c.tone === "ok" ? `<b style="color:#15803D">✓</b>` : `<b style="color:#BE123C">-${c.tone === "mid" ? Math.round(c.pts / 2) : c.pts}</b>`}</div>`).join("")}
         ${r.drill ? `<div class="fl-approx" style="margin-top:10px"><b>🧘 تمرين ٥ دقايق يوميًا: ${flEsc(r.drill.t)}</b><ul style="margin:6px 18px 0">${r.drill.s.map(x => `<li>${flEsc(x)}</li>`).join("")}</ul><small class="hint">صوّر تاني بعد أسبوعين وقارن.</small></div>` : `<div class="fl-approx" style="margin-top:10px">🎉 قوامك كويس في اللي اتقاس. حافظ على حركتك وصوّر كل شهر تتابع.</div>`}
+        ${r.missing.length ? `<div class="fl-approx" style="margin-top:10px"><b>ℹ️ التقييم جزئي، الحاجات دي ما اتقاستش:</b><ul style="margin:6px 18px 0">${r.missing.map(x => `<li>${flEsc(x)}</li>`).join("")}</ul><small class="hint">مش معنى كده إنها سليمة. صوّر جنب كامل من الراس للرجلين والوش لناحية واحدة.</small></div>` : ""}
         ${hist.length > 1 ? `<div class="hint" style="margin-top:8px">📈 آخر ${hist.length} مرات: ${hist.map(x => flN(x.score)).join(" ← ")}</div>` : ""}
-        <p class="fl-note">⚠️ ده تقدير من صورة موبايل عادية، بيقيس زوايا وإزاحات بس. بيتابع التغيير مع الوقت، مش تشخيص طبي، ومش بيقيس ميل الحوض للأمام أو الخلف. لو عندك ألم مستمر، كلّم الكوتش أو دكتور.</p></div>`;
+        <p class="fl-note">⚠️ ده تقدير من صورة موبايل عادية، بيقيس زوايا وإزاحات بس. نقطة الكتف في الصورة مفصل الكتف مش استدارة الضهر العلوي، فاستدارة الكتف بتتقاس تقريبي وممكن تفوتها. بيتابع التغيير مع الوقت، مش تشخيص طبي، ومش بيقيس ميل الحوض للأمام أو الخلف. لو عندك ألم مستمر، كلّم الكوتش أو دكتور.</p></div>`;
     };
   }
 
