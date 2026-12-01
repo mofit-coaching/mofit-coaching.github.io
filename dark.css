@@ -194,6 +194,22 @@
   .stp-need{background:rgba(249,115,22,.12)!important;border-color:rgba(249,115,22,.35)!important}
   .stp-need b{color:#FFB37A!important}
 
+  /* ---- light-card + light-text fixes (dark sweep, Dec 1) ------------- */
+  /* mood palettes (brand.css) set a LIGHT --acc-soft on body[data-mood]; it beat the dark token, so every acc-soft card turned pale with pale text */
+  html body[data-mood="fight"]{--acc-soft:rgba(225,29,46,.16);--acc-line:rgba(225,29,46,.4)}
+  html body[data-mood="recovery"]{--acc-soft:rgba(37,99,235,.18);--acc-line:rgba(96,165,250,.4)}
+  html body[data-mood="pr"]{--acc-soft:rgba(217,119,6,.18);--acc-line:rgba(251,191,36,.4)}
+  /* progress photos + form lab cards that hardcode a light fill */
+  html .pp-chip{background:var(--raise);border-color:var(--soft)}
+  html .pp-pull-item{background:var(--raise);border-color:var(--soft)}
+  html .pp-note{background:rgba(255,179,0,.1);border-color:rgba(255,179,0,.35)}
+  html .pp-note b{color:#FFD27A}
+  html .ba{background:var(--card);border-color:var(--soft)}
+  html .fl-prog.bad{background:var(--bad-soft);border-color:rgba(248,113,113,.45)}
+  html .fl-prog.bad .t{color:#FCA5A5}
+  html .fl-ghostbox{background:rgba(250,204,21,.1);border-color:rgba(250,204,21,.35)}
+  html .fl-ghostbox h4{color:#FDE68A}
+
   /* scrollbars */
   *{scrollbar-color:#33507F transparent}
 }
