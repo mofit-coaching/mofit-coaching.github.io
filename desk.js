@@ -44,7 +44,8 @@ ICON.desk='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 
 const DESK=(function(){
   const DAY=86400000;
-  const days=(t)=>{ if(!t) return 99; const d=(Date.now()-new Date(t).getTime())/DAY; return isFinite(d)?Math.max(0,d):99; };
+  /* unknown date = null (never logged), never a fake 99 days. Real last activity from coach_overview wins. */
+  const days=(t,c)=>{ if(!t&&c&&typeof S!=='undefined'){ const o=S.overview&&S.overview[c.id]; const la=o&&[o.last_set&&String(o.last_set).slice(0,10),o.last_habit,o.last_meal].filter(Boolean).sort().pop(); t=la||null; } if(!t) return null; const d=(Date.now()-new Date(t).getTime())/DAY; return isFinite(d)?Math.max(0,d):null; };
   /* one adapter: real rows in, plain numbers out. Missing fields = unknown, never invented. */
   function collect(){
     const C=(typeof S!=="undefined"&&(S.coachClients||S.clients))||[];
@@ -52,9 +53,9 @@ const DESK=(function(){
       id:c.id||c.user_id||c.email,
       name:c.name||c.full_name||c.email||"بدون اسم",
       goal:c.goal||c.target||"",
-      logGap:days(c.last_log_at||c.lastLog||c.last_log),
+      logGap:days(c.last_log_at||c.lastLog||c.last_log,c),
       seen:days(c.last_seen_at||c.lastSeen||c.last_seen),
-      adherence:num(c.adherence??c.adherence7??c.adherence_7),
+      adherence:num(c.adherence??c.adherence7??c.adherence_7)??((S.overview&&S.overview[c.id]&&S.overview[c.id].adherence7!=null)?+S.overview[c.id].adherence7*100:null),
       weightRate:num(c.weight_rate??c.rate),
       unread:num(c.unread??(typeof CHAT!=="undefined"&&CHAT.unread&&CHAT.unread[c.id])),
       checkin:days(c.last_checkin_at||c.checkin_at),
@@ -67,8 +68,9 @@ const DESK=(function(){
 
   function score(c){
     let s=0; const why=[];
-    if(c.logGap>=3){ s+=Math.min(40,18+c.logGap*4); why.push(`مفيش تسجيل من ${Math.round(c.logGap)} يوم`); }
-    if(c.checkin>=7){ s+=18; why.push(`الـcheck-in واقف ${Math.round(c.checkin)} يوم`); }
+    if(c.logGap===null){ s+=40; why.push('لسه ما سجّلش أي حاجة'); }
+    else if(c.logGap>=3){ s+=Math.min(40,18+c.logGap*4); why.push(`مفيش تسجيل من ${Math.round(c.logGap)} يوم`); }
+    if(c.checkin!==null&&c.checkin>=7){ s+=18; why.push(`الـcheck-in واقف ${Math.round(c.checkin)} يوم`); }
     if(c.adherence!=null&&c.adherence<70){ s+=22; why.push(`التزام ${Math.round(c.adherence)}٪`); }
     if(c.weightRate!=null&&c.goal&&/تنشيف|خسارة|تخسيس/.test(c.goal)&&c.weightRate>-0.1){ s+=16; why.push("الوزن واقف والهدف نزول"); }
     if(c.unread>0){ s+=10; why.push(`${c.unread} رسالة مش مقروءة`); }
@@ -79,7 +81,13 @@ const DESK=(function(){
   const bname={r:"محتاجك النهارده",a:"تحت المراقبة",g:"تمام"};
 
   function triage(el){
-    const list=collect().map(c=>({...c,...score(c)})).sort((a,b)=>b.score-a.score);
+    /* same buckets as الرادار (cockpit.js ckpRows) so both screens give the same counts */
+    let RB=null; try{ if(typeof ckpRows==='function'){ RB={}; ckpRows().forEach(r=>{ RB[r.c.id]=r; }); } }catch(_){ RB=null; }
+    const bmap={red:'r',yellow:'a',green:'g'};
+    const list=collect().map(c=>{ const sc=score(c), r=RB&&RB[c.id];
+      if(!r) return {...c,...sc};
+      const b=bmap[r.bucket]||'g', why=r.a.length?r.a.slice(0,3).map(x=>x.text):['كله تمام — مفيش إشارة خطر'];
+      return {...c,score:b==='r'?Math.max(60,sc.score):b==='a'?Math.min(59,Math.max(30,sc.score)):Math.min(29,sc.score),why}; }).sort((a,b)=>b.score-a.score);
     const red=list.filter(c=>bucket(c.score)==="r"), amb=list.filter(c=>bucket(c.score)==="a");
     const top=list.slice(0,4);
     el.innerHTML=`<div class="dsk-wrap">
