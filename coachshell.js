@@ -56,6 +56,16 @@
   render=function(){ const r=_r2.apply(this,arguments); try{ requestAnimationFrame(movePill); }catch(_){ } return r; };
   const _v2=viewInbox;
   viewInbox=async function(el){ const r=await _v2.apply(this,arguments); try{ countUp(el); }catch(_){ } return r; };
+  /* scrollable phone tab bar: keep the active tab in view, keep the pill glued to it */
+  function navFollow(){
+    const nav=document.getElementById("nav"); if(!nav||nav.scrollWidth<=nav.clientWidth+2) return;
+    const b=nav.querySelector("button.on"); if(!b) return;
+    const nr=nav.getBoundingClientRect(), br=b.getBoundingClientRect();
+    nav.scrollLeft+=(br.left+br.width/2)-(nr.left+nr.width/2);
+  }
+  const _r3=render;
+  render=function(){ const r=_r3.apply(this,arguments); try{ requestAnimationFrame(()=>{navFollow(); movePill();}); }catch(_){ } return r; };
+  document.addEventListener("DOMContentLoaded",()=>{ const n=document.getElementById("nav"); if(n) n.addEventListener("scroll",()=>{ if(pill){ pill.style.transition="none"; movePill(); void pill.offsetWidth; pill.style.transition=""; } },{passive:true}); });
   window.addEventListener("resize",()=>{ if(pill){ pill.style.transition="none"; movePill(); void pill.offsetWidth; pill.style.transition=""; } });
   document.addEventListener("DOMContentLoaded",mark);
 })();
