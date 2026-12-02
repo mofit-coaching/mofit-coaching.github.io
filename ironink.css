@@ -1,0 +1,550 @@
+
+  /* ---- tokens ------------------------------------------------------- */
+  :root{
+    color-scheme: dark;
+    --base:#060B17;
+    --card:#101B31;
+    --raise:#182642;   /* inputs, buttons, chips sitting on a card */
+    --line:#24365C;
+    --navy:#E9EEF8;    /* main text */
+    --navy2:#C2CFE4;   /* secondary text */
+    --navy3:#9AAAC8;   /* tertiary text */
+    --slate:#8B9DBF;   /* muted text */
+    --soft:#24365C;    /* borders, bar tracks */
+    --soft2:#182642;   /* quiet fills (stats, segs, skeletons) */
+    --acc-soft:rgba(249,115,22,.13);
+    --acc-line:rgba(249,115,22,.38);
+    --good:#4ADE80; --good-soft:rgba(34,197,94,.15);
+    --bad:#F87171;  --bad-soft:rgba(239,68,68,.16);
+    --sh:0 1px 2px rgba(0,0,0,.5),0 10px 26px rgba(0,0,0,.42);
+    /* design.css 60-30-10 tokens */
+    --c60:#060B17; --c60-card:#101B31; --c60-line:#24365C;
+    --c30-tint:#1C2B4C; --c30-tint-ink:#C7D3EA;
+  }
+
+  html,body{background:var(--base);color:var(--navy)}
+  body::before{display:none}
+
+  /* ---- components that used --navy as a SURFACE stay deep navy ------ */
+  .top{background:linear-gradient(135deg,#0B1424 0%,#16233C 100%)}
+  .top,.card.dark,.ex-h,.card.tip,.nav,.unitbox{background-image:var(--knurl),linear-gradient(135deg,#0B1424,#16233C)}
+  .nav{background:#0B1424;box-shadow:0 10px 30px rgba(0,0,0,.6),inset 0 0 0 1px #1B2A49}
+  .card-h .ic.dark{background:#0B1424;color:#fff}
+  .card.dark{background:linear-gradient(135deg,#0B1424,#16233C);color:#fff}
+  .stat.dark{background:#0B1424;color:#fff}
+  .btn.navy{background:#0B1424;border-color:#2A3C64;color:#fff}
+  .pill.navy{background:#0B1424;color:#fff;box-shadow:inset 0 0 0 1px #2A3C64}
+  .chip.on{background:linear-gradient(150deg,#101B31,#1C2B4C);border-color:#33507F;color:#fff}
+  .daycard.on{background:#16233C;border-color:#33507F;color:#fff}
+  .daycard.on small{color:var(--navy3)}
+  .bar.navy>i{background:#3D537F}
+  .login{background:#0B1424}
+  .ex-h{background:linear-gradient(135deg,#0B1424,#16233C)}
+  .timer{background:#0B1424}
+  .unitbox{background:#0B1424}
+  .toast{background:#101B31;box-shadow:0 10px 30px rgba(0,0,0,.6),inset 0 0 0 1px #2A3C64}
+  .wk-day{background:#0B1424}
+  .offbar{background:#0B1424}
+  .ready-cta{background:linear-gradient(135deg,#0B1424,#16233C)}
+  .pr-pop{background:#0B1424}
+  .wu-hero{background:linear-gradient(135deg,#0B1424,#16233C)}
+  .loadbars i{background:#3D537F}
+  .plan-price b{background:#0B1424}
+  .nudge-mini{background:#0B1424}
+
+  /* ---- white surfaces become elevated navy -------------------------- */
+  main>.card:not(.dark){background:linear-gradient(180deg,#101B31 0%,#0E1830 100%)}
+  .card{background:var(--card)}
+  input,select,textarea{background:#0C1526;border-color:var(--soft);color:var(--navy)}
+  .datejump-txt{background:#0C1526;border-color:var(--soft);color:var(--navy)}
+  input:focus,select:focus,textarea:focus{background:#0C1526;border-color:var(--acc);box-shadow:0 0 0 3px rgba(249,115,22,.22)}
+  input::placeholder,textarea::placeholder{color:#5E7195}
+  .btn{background:var(--raise);border-color:var(--soft);color:var(--navy);box-shadow:none}
+  .btn.danger{background:var(--raise);color:var(--bad);border-color:rgba(239,68,68,.35)}
+  .btn.ghost{color:var(--slate)}
+  .chip{background:var(--raise);border-color:var(--soft);color:var(--navy2)}
+  .seg{background:var(--soft2)}
+  .seg button{color:var(--slate)}
+  .seg button.on{background:#2A3C64;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+  .daycard{background:var(--raise);border-color:var(--soft)}
+  .daycard small{color:var(--slate)}
+  .daycard.rest{background:var(--soft2)}
+  .ex,.meal{background:var(--card);box-shadow:var(--sh)}
+  .item{border-bottom-color:#1B2A49}
+  .item.plan{background:transparent}
+  .item:hover{background:var(--soft2)}
+  .food-r:hover{background:var(--soft2)}
+  .food-r:active,.client:active,.alert-row:active{background:var(--soft2)}
+  .sheet-card{background:linear-gradient(180deg,#121E38,#0D1730)}
+  .sheet-bg{background:rgba(2,6,16,.6)}
+  .tick{background:var(--raise);border-color:var(--soft)}
+  .stepper button{background:var(--raise);border-color:var(--soft);color:var(--navy)}
+  .fail{background:var(--raise);border-color:var(--soft)}
+  .coachbar{background:linear-gradient(180deg,#14213C,#101B31);border-color:var(--acc-line)}
+  .edit-ex{background:var(--raise);border-color:var(--soft)}
+  .wk-slot{background:var(--raise);border-color:var(--soft)}
+  .wk-slot:not(.rest){border-color:#33507F;box-shadow:none}
+  .rep-head{background:var(--card)}
+  .rep-head .logo{color:var(--navy)!important}
+  .vchip{background:var(--raise);border-color:var(--soft);color:var(--navy2)}
+  .mode{background:var(--raise);border-color:var(--soft);color:var(--navy2)}
+  .rpe button{background:var(--raise);border-color:var(--soft);color:var(--navy)}
+  .pdur-chip{background:var(--raise);border-color:var(--soft);color:var(--navy3)}
+  .card.miss{background:linear-gradient(180deg,var(--card),var(--acc-soft))}
+  .plan{background:linear-gradient(160deg,#121E38,#0E1830);border-color:var(--soft);color:var(--navy);box-shadow:0 14px 30px -18px rgba(0,0,0,.6)}
+  .plan.hot{border-color:var(--acc);background:linear-gradient(180deg,var(--acc-soft),#101B31 70%)}
+  .wu-i{background:var(--raise);border-color:var(--soft)}
+  .onb-ic{background:radial-gradient(circle at 30% 25%,#2A3C64,var(--acc-soft));box-shadow:inset 0 0 0 1.5px var(--acc-line)}
+
+  /* color-mix tints that were mixed on white now mix on the card navy */
+  .wu-tag.act{background:color-mix(in srgb,var(--mc) 22%,#101B31);color:color-mix(in srgb,var(--mc) 55%,#fff)}
+  .wu-i.on{border-color:color-mix(in srgb,var(--mc) 60%,#24365C);background:color-mix(in srgb,var(--mc) 12%,#101B31)}
+  .wu-c{border-color:color-mix(in srgb,var(--mc) 60%,#33507F)}
+
+  /* ---- light accent tints become dark glass tints -------------------- */
+  .card-h .ic.acc{background:linear-gradient(145deg,rgba(249,115,22,.22),rgba(249,115,22,.1));box-shadow:inset 0 0 0 1px rgba(249,115,22,.3)}
+  .meal-h .ic{background:linear-gradient(145deg,rgba(249,115,22,.22),rgba(249,115,22,.1))}
+  .food-r .fi{color:#FFB37A;background:linear-gradient(160deg,rgba(249,115,22,.22),rgba(249,115,22,.1))}
+  .stat.acc{background:linear-gradient(180deg,rgba(249,115,22,.2),rgba(249,115,22,.1))!important;border-color:rgba(249,115,22,.3)}
+  .stat.acc .v{color:#FFB37A}
+  .grid4>.stat:nth-child(4n){background:linear-gradient(180deg,rgba(244,63,142,.16),rgba(244,63,142,.08));border-color:rgba(244,63,142,.28)}
+  .pill.acc-soft{background:rgba(249,115,22,.16);color:#FFB37A;box-shadow:inset 0 0 0 1px rgba(249,115,22,.3)}
+  .badge.got{background:linear-gradient(160deg,rgba(249,115,22,.28),rgba(249,115,22,.14))}
+  .del-warn{background:linear-gradient(180deg,rgba(239,68,68,.18),rgba(239,68,68,.1));border-color:rgba(239,68,68,.4);color:#FDA4A4}
+  .empty .big{background:radial-gradient(circle at 30% 25%,#2A3C64,#3A2A18);box-shadow:0 14px 30px -12px rgba(255,107,26,.4),0 0 0 8px rgba(255,107,26,.08),0 0 0 18px rgba(255,107,26,.05)}
+  .card-h .ic:has(.ico){background:var(--soft2)!important;box-shadow:inset 0 0 0 1px var(--soft)!important}
+  .onb-ic:has(.ico[data-g=train]){background:radial-gradient(circle at 30% 25%,#2A3C64,#4A2A12)}
+  .onb-ic:has(.ico[data-g=habit]){background:radial-gradient(circle at 30% 25%,#2A3C64,#123A33)}
+  .onb-ic:has(.ico[data-g=prog]){background:radial-gradient(circle at 30% 25%,#2A3C64,#26204A)}
+
+  /* ---- design.css token-driven rules --------------------------------- */
+  .pill.acc{background:#16233C;color:#fff;box-shadow:inset 0 0 0 1px #33507F}
+  .chip.cur{border-color:var(--acc2);color:var(--acc2)}
+  .chip.on.cur{background:var(--acc-ink);border-color:var(--acc-ink);color:#fff}
+  .mode.on{background:var(--c30-tint);border-color:#4A648F;color:#E9EEF8}
+  .pp-chip.on{background:var(--c30-tint);border-color:#4A648F;color:#E9EEF8}
+  html td.cur,html th.cur{background:var(--c30-tint)}
+  html th.cur{color:#E9EEF8}
+  html input:focus,html select:focus,html textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(249,115,22,.22)}
+  .vchip.warn{background:var(--c30-tint);border-color:#33507F}
+  .warm{background:var(--c30-tint);border-color:#33507F}
+  main>.card .card-h .ic:not(.dark):not(.acc){color:var(--c30-tint-ink)!important;background:var(--c30-tint)!important;box-shadow:none!important}
+
+  /* ---- tables, bars, misc -------------------------------------------- */
+  .bar{background:#1B2A49}
+  .pill{background:var(--soft2);color:var(--navy3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+  .client-del{background:rgba(239,68,68,.16);color:#F87171}
+  .client-del:hover{background:rgba(239,68,68,.28)}
+  .stat{background:var(--soft2)}
+  html .grid2>.stat,html .grid3>.stat,html .grid4>.stat{background:var(--soft2)!important;border-color:rgba(255,255,255,.06)!important}
+  .badge{background:var(--soft2)}
+  .card-h .ic:has(.ico[data-g]){background:var(--c30-tint)!important;box-shadow:inset 0 0 0 1px var(--soft)!important}
+  .ic:has(.ico[data-g]){background:var(--c30-tint);box-shadow:inset 0 0 0 1px var(--soft)}
+  .meal-f{background:var(--soft2)}
+  .meal-h{border-bottom-color:#1B2A49}
+  .set input,.set select{background:#0C1526;color:var(--navy)}
+  .set .no{background:var(--soft2);color:var(--navy2)}
+  .sheet-grab{background:#33507F}
+  html .es-art{background:linear-gradient(160deg,#2A3C64,#3A2A18)}
+  text[fill="#0F172A"]{fill:#E9EEF8}
+  .stat .l,.stat .s{color:var(--slate)}
+  .hint,.muted{color:var(--slate)}
+  label.f{color:var(--slate)}
+  .card-h h2 small{color:var(--slate)}
+  table{color:var(--navy2)}
+  th{color:var(--slate)}
+  td,th{border-color:var(--soft)}
+  .stack{background:#1B2A49}
+  .legend span{color:var(--slate)}
+  .nav button{color:#7C8FB3}
+  .nav button.on{color:#fff}
+  .ibtn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);color:#fff}
+
+  /* tstep keyframes mixed on white -> mix on navy card */
+  @keyframes tstep{0%,22%{background:color-mix(in srgb,var(--mc,#FF6B1A) 45%,#101B31);transform:translateY(-3px)}30%,100%{background:#1B2A49;transform:none}}
+
+  /* ---- JS-injected surfaces (chat messenger sheet, health sync) ------ */
+  html #sheet.msgr .sheet-bg{background:rgba(2,6,16,.6)}
+  html #sheet.msgr .sheet-card{background:var(--base)}
+  html #sheet.msgr .chat-h{background:var(--card);border-bottom-color:var(--soft)}
+  html #sheet.msgr .chat-l{background:var(--base)}
+  html #sheet.msgr .chat-f{background:var(--card);border-top-color:var(--soft)}
+  html #sheet.msgr .msg.them{background:var(--raise);color:var(--navy)}
+  html #sheet.msgr .msearch input{background:var(--raise);color:var(--navy);box-shadow:inset 0 0 0 1px var(--soft)}
+  html #sheet.msgr .mrow{background:var(--card)}
+  html #sheet.msgr .mrow.unread .mb small{color:var(--navy2)}
+  html #sheet.msgr input,html #sheet.msgr textarea{background:var(--raise);color:var(--navy)}
+  html .gh-btn{background:var(--raise);border-color:var(--soft);color:var(--navy)}
+  html .gh-hero-btn{background:#E9EEF8;color:#0B1424}
+  /* iPhone steps shortcut card was hardcoded light: white card, light text on white in dark mode */
+  html .gh-box.off{border-color:var(--soft);background:var(--raise)}
+  html .gh-box.on{background:var(--good-soft)}
+  html .gh-strip{background:var(--good-soft)}
+  html .gh-row b{color:#86EFAC}
+  html .gh-sync{color:var(--good)}
+  html .gh-re{background:var(--raise);color:var(--good)}
+  html .gh-auto,html .gh-run{border-top-color:var(--soft)}
+
+  /* steps board "needs activation" box was a light orange tint */
+  .stp-need{background:rgba(249,115,22,.12)!important;border-color:rgba(249,115,22,.35)!important}
+  .stp-need b{color:#FFB37A!important}
+
+  /* ---- light-card + light-text fixes (dark sweep, Dec 1) ------------- */
+  /* mood palettes (brand.css) set a LIGHT --acc-soft on body[data-mood]; it beat the dark token, so every acc-soft card turned pale with pale text */
+  html body[data-mood="fight"]{--acc-soft:rgba(225,29,46,.16);--acc-line:rgba(225,29,46,.4)}
+  html body[data-mood="recovery"]{--acc-soft:rgba(37,99,235,.18);--acc-line:rgba(96,165,250,.4)}
+  html body[data-mood="pr"]{--acc-soft:rgba(217,119,6,.18);--acc-line:rgba(251,191,36,.4)}
+  /* progress photos + form lab cards that hardcode a light fill */
+  html .pp-chip{background:var(--raise);border-color:var(--soft)}
+  html .pp-pull-item{background:var(--raise);border-color:var(--soft)}
+  html .pp-note{background:rgba(255,179,0,.1);border-color:rgba(255,179,0,.35)}
+  html .pp-note b{color:#FFD27A}
+  html .ba{background:var(--card);border-color:var(--soft)}
+  html .fl-prog.bad{background:var(--bad-soft);border-color:rgba(248,113,113,.45)}
+  html .fl-prog.bad .t{color:#FCA5A5}
+  html .fl-ghostbox{background:rgba(250,204,21,.1);border-color:rgba(250,204,21,.35)}
+  html .fl-ghostbox h4{color:#FDE68A}
+
+  /* scrollbars */
+  *{scrollbar-color:#33507F transparent}
+/* shared tokens: use these in ii-<screen>.css */
+html.ii.ii-dark{--ii-bg:#0B0E14;--ii-card:#151A24;--ii-card2:#1E2532;--ii-text:#F4F1EA;--ii-mute:#8C97A8;--ii-line:rgba(244,241,234,.10);--ii-plate:#2a3142;--ii-accent:#FF6B1A;--ii-accent2:#FFB347}
+html.ii.ii-light{--ii-bg:#F3EEE3;--ii-card:#FFFDF8;--ii-card2:#EDE6D6;--ii-text:#14110D;--ii-mute:#6B6458;--ii-line:rgba(20,17,13,.14);--ii-plate:#d9d1bf;--ii-accent:#E85A0C;--ii-accent2:#FF9A3C}
+/* MO FIT  Iron & Ink  (additive theme, in-app only, loaded last). Remove the <link> + <script> to revert. */
+html.ii{--base:#0B0E14;--card:#151A24;--raise:#1E2532;--line:rgba(244,241,234,.09);--soft:rgba(244,241,234,.10);--soft2:#1E2532;--navy:#F4F1EA;--navy2:#D9D5CC;--navy3:#AEB4BF;--slate:#8C97A8;
+ --ii-ink:#0B0E14;--ii-iron:#151A24;--ii-iron2:#1E2532;--ii-acc:#FF6B1A;--ii-acc2:#FFB347;--ii-chalk:#F4F1EA;
+ --ii-ease:cubic-bezier(.34,1.45,.5,1)}
+html.ii body{background:#0B0E14!important}
+/* light system: one work-light top right, cold fill bottom left, chalk grain */
+html.ii body::before{display:block!important;content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(460px 380px at 96% -4%,rgba(255,107,26,.30),transparent 62%),radial-gradient(380px 320px at -10% 100%,rgba(70,92,200,.20),transparent 64%)}
+html.ii body::after{content:"";position:fixed;inset:0;z-index:0;opacity:.07;mix-blend-mode:screen;pointer-events:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")}
+html.ii #appView,html.ii main{position:relative;z-index:1}
+/* forged plate cards: square inner corner, cut top-right corner, bevel + real shadow */
+html.ii .card{position:relative;border-radius:4px 4px 4px 4px;background:linear-gradient(160deg,#222a3a,#141923 62%)!important;color:var(--navy);box-shadow:inset 0 1px 0 rgba(255,200,150,.22),inset 0 0 0 1px rgba(244,241,234,.07),0 16px 22px -14px rgba(0,0,0,.75),0 2px 0 rgba(255,150,70,.08)!important;overflow:hidden}
+html.ii .card::before{content:"";position:absolute;top:0;right:0;width:18px;height:18px;z-index:3;pointer-events:none;background:linear-gradient(225deg,#0B0E14 50%,rgba(255,170,100,.55) 50%,rgba(255,170,100,.55) 56%,transparent 56%)}
+html.ii .card.dark,html.ii .card.tip,html.ii .card.hero{background:linear-gradient(160deg,#4a2108,#1a0f0a 64%)!important}
+html.ii .card .card-h .ic{background:radial-gradient(circle at 30% 25%,rgba(255,150,70,.25),rgba(255,255,255,.04))!important;box-shadow:inset 0 0 0 1px rgba(255,170,90,.2);color:#FFB347;border-radius:12px}
+/* header */
+html.ii .top{background:linear-gradient(160deg,#1b2231,#0f131b)!important;border-radius:0 0 18px 18px;box-shadow:0 18px 26px -16px rgba(0,0,0,.8),inset 0 -1px 0 rgba(255,150,70,.35)}
+/* barbell nav: bar line + active tab becomes an orange plate that breathes */
+html.ii body .nav{background:linear-gradient(#0000,rgba(11,14,20,.95) 38%)!important;background-image:linear-gradient(#0000,rgba(11,14,20,.95) 38%)!important;box-shadow:none!important;border:0!important;border-radius:0!important;left:0!important;right:0!important;bottom:0!important;max-width:none!important;padding:26px 6px calc(10px + env(safe-area-inset-bottom))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.ii body .nav::before{content:"";position:absolute;left:14px;right:14px;bottom:calc(46px + env(safe-area-inset-bottom));height:2px;background:linear-gradient(90deg,#0000,rgba(255,255,255,.3),#0000);pointer-events:none}
+html.ii body .nav button{position:relative;z-index:2;color:#8C97A8!important;background:none!important;box-shadow:none!important}
+html.ii body .nav button.on{color:#F4F1EA!important;background:none!important;box-shadow:none!important;filter:none!important}
+html.ii body .nav button.on::before{content:""!important;display:block!important;position:absolute!important;top:-5px!important;left:50%!important;margin-left:-23px!important;width:46px!important;height:46px!important;right:auto!important;bottom:auto!important;border-radius:50%!important;background:radial-gradient(circle at 50% 35%,#ff8a35,#d9480a 70%)!important;box-shadow:0 0 0 3px #0B0E14,0 0 0 4px rgba(255,107,26,.6),0 10px 24px -4px rgba(255,107,26,.8)!important;z-index:-1!important;filter:none!important;opacity:1!important;animation:iiPlate 3s ease-in-out infinite}
+html.ii body .nav button.on::after{display:none!important}
+html.ii body .nav button.on svg{color:#1b0d00!important;margin-top:-4px}
+html.ii body .nav button.on span{margin-top:14px;font-weight:800}
+@keyframes iiPlate{50%{transform:scale(1.07)}}
+html.ii main{padding-bottom:calc(120px + env(safe-area-inset-bottom))!important}
+/* hand-drawn icons (two layers: chalk + offset orange shadow) */
+html.ii svg .ii-a{stroke:#FF6B1A;opacity:.55;transform:translate(.9px,.8px)}
+html.ii svg .ii-a,html.ii svg .ii-b{fill:none;stroke-linecap:round;stroke-linejoin:round;filter:url(#iiRough);stroke-dasharray:1;stroke-dashoffset:1;animation:iiDraw .9s .2s ease forwards}
+@keyframes iiDraw{to{stroke-dashoffset:0}}
+html.ii .nav button.on svg .ii-a{stroke:#fff;opacity:.35}
+/* buttons */
+html.ii #appView .btn.primary{background:linear-gradient(135deg,#FFB347,#FF6B1A)!important;color:#1b0d00!important;border:0!important;border-radius:4px;box-shadow:0 10px 30px -8px rgba(255,107,26,.7)!important;font-weight:800;transition:transform .12s var(--ii-ease)}
+html.ii #appView .btn:active{transform:translateY(2px) scale(.98)}
+html.ii #appView .btn{border-radius:4px}
+/* numerals */
+html.ii .num,html.ii .big-num,html.ii .stat b{font-family:Anton,Outfit,sans-serif!important;letter-spacing:.01em}
+/* progress bars: orange fill */
+html.ii .bar i{background:linear-gradient(90deg,#FF6B1A,#FFB347)!important}
+/* card lift entrance */
+html.ii main>.card{animation:iiLift .7s var(--ii-ease) both}
+html.ii main>.card:nth-child(2){animation-delay:.07s}html.ii main>.card:nth-child(3){animation-delay:.14s}html.ii main>.card:nth-child(4){animation-delay:.21s}
+@keyframes iiLift{0%{transform:translateY(30px) scale(.97);opacity:0}60%{transform:translateY(-4px)}80%{transform:translateY(2px)}100%{transform:none;opacity:1}}
+/* reduced effects: user setting OR low-power */
+@media (prefers-reduced-motion:reduce){html.ii *{animation-duration:.01ms!important;animation-iteration-count:1!important}html.ii body::before{opacity:.7}}
+html.ii-lite body::after{display:none}html.ii-lite .ii-fx{display:none!important}html.ii-lite svg .ii-a{filter:none}
+
+/* rings / charts drawn with light-theme inline colours */
+html.ii svg circle[stroke="#E2E8F0"],html.ii svg circle[stroke="#e2e8f0"]{stroke:rgba(255,255,255,.08)!important}
+html.ii svg text[fill="#0F172A"]{fill:#F4F1EA!important}
+html.ii svg circle[stroke="#F97316"]{stroke:#FF8A2A!important;filter:drop-shadow(0 0 5px rgba(255,120,30,.6))}
+/* ring fixes */
+html.ii body svg circle[stroke="#E2E8F0"],html.ii body svg circle[stroke="#e2e8f0"]{stroke:rgba(255,255,255,.09)!important}
+html.ii body svg text[fill="#0F172A"]{fill:#F4F1EA!important;font-family:Anton,Impact,sans-serif!important;font-weight:400!important}
+html.ii body svg text[fill="#64748B"]{fill:#8C97A8!important}
+/* nav overflow: 8 tabs scroll sideways instead of clipping */
+html.ii body .nav{overflow-x:auto!important;scrollbar-width:none}
+html.ii body .nav::-webkit-scrollbar{display:none}
+html.ii body .nav button{flex:1 0 auto;min-width:54px}
+/* LIGHT theme: paper & ink. Overrides the dark core; dark.css base is switched off in JS. */
+html.ii.ii-light{--base:#F3EEE3;--card:#FFFDF8;--raise:#EDE6D6;--line:rgba(20,17,13,.14);--soft:rgba(20,17,13,.07);--soft2:#EDE6D6;--navy:#14110D;--navy2:#2b261e;--navy3:#4a443a;--slate:#6B6458;--ii-ink:#14110D;--ii-chalk:#14110D}
+html.ii.ii-light body{background:#F3EEE3!important;color:#14110D}
+html.ii.ii-light body::before{background:radial-gradient(460px 380px at 96% -4%,rgba(255,150,60,.28),transparent 62%),radial-gradient(380px 300px at -6% 104%,rgba(20,17,13,.06),transparent 60%)!important}
+html.ii.ii-light body::after{mix-blend-mode:multiply;opacity:.10}
+html.ii.ii-light .card{background:linear-gradient(160deg,#FFFFFF,#F6F0E2 70%)!important;color:#14110D;box-shadow:inset 0 0 0 1.5px rgba(20,17,13,.85),3px 4px 0 rgba(20,17,13,.85),0 14px 24px -14px rgba(20,17,13,.35)!important}
+html.ii.ii-light .card::before{background:linear-gradient(225deg,#F3EEE3 50%,#14110D 50%,#14110D 56%,transparent 56%)!important}
+html.ii.ii-light .card.dark,html.ii.ii-light .card.tip,html.ii.ii-light .card.hero{background:linear-gradient(160deg,#4a2108,#1a0f0a 64%)!important;color:#F4F1EA}
+html.ii.ii-light .card .card-h .ic{background:rgba(255,107,26,.14)!important;color:#C2410C;box-shadow:inset 0 0 0 1px rgba(194,65,12,.3)}
+html.ii.ii-light .top{background:linear-gradient(160deg,#FFFDF8,#EDE6D6)!important;color:#14110D;box-shadow:0 3px 0 #14110D,0 16px 24px -16px rgba(20,17,13,.4)}
+html.ii.ii-light body .nav{background:linear-gradient(#0000,rgba(243,238,227,.96) 38%)!important;background-image:linear-gradient(#0000,rgba(243,238,227,.96) 38%)!important}
+html.ii.ii-light body .nav::before{background:linear-gradient(90deg,#0000,#14110D,#0000)}
+html.ii.ii-light body .nav button{color:#6B6458!important}
+html.ii.ii-light body .nav button.on{color:#14110D!important}
+html.ii.ii-light body .nav button.on::before{box-shadow:0 0 0 3px #F3EEE3,0 0 0 4px #14110D,0 10px 24px -4px rgba(255,107,26,.6)!important}
+html.ii.ii-light svg .ii-a{stroke:#E85A0C}
+html.ii.ii-light .nav button.on svg .ii-a{stroke:#fff}
+html.ii.ii-light body svg circle[stroke="#E2E8F0"],html.ii.ii-light body svg circle[stroke="#e2e8f0"]{stroke:rgba(20,17,13,.12)!important}
+html.ii.ii-light body svg text[fill="#0F172A"]{fill:#14110D!important}
+html.ii.ii-light body svg text[fill="#64748B"]{fill:#6B6458!important}
+html.ii.ii-light svg circle[stroke="#F97316"]{filter:none}
+html.ii.ii-light #appView .btn.primary{box-shadow:3px 4px 0 #14110D!important;border:1.5px solid #14110D!important}
+html.ii.ii-light .top h1,html.ii.ii-light .top h2,html.ii.ii-light .top .sub,html.ii.ii-light .top .name,html.ii.ii-light .top small,html.ii.ii-light .top div:not([class*=av]):not(.pill):not(.chip){color:#14110D!important}
+html.ii.ii-light .top h1{-webkit-text-fill-color:#14110D!important;background:none!important;text-shadow:none!important;opacity:1!important;filter:none!important}
+html.ii.ii-light .top .sub,html.ii.ii-light .top h1+div{-webkit-text-fill-color:#4a443a!important;opacity:1!important}
+html.ii.ii-light .top svg text{fill:#14110D!important;-webkit-text-fill-color:#14110D}
+html.ii.ii-light .card.hero,html.ii.ii-light .card.dark,html.ii.ii-light .card.tip{--ii-chalk:#F4F1EA;--ii-text:#F4F1EA;--ii-mute:#AEB4BF;--iix:#F4F1EA}
+html.ii.ii-light .card.hero svg text,html.ii.ii-light .card.dark svg text{fill:#F4F1EA!important}
+html.ii.ii-light body .card.hero svg circle[stroke="#E2E8F0"],html.ii.ii-light body .card.dark svg circle[stroke="#E2E8F0"]{stroke:rgba(255,255,255,.09)!important}
+html.ii.ii-light body .card.hero svg text,html.ii.ii-light body .card.dark svg text{fill:#F4F1EA!important}
+html.ii.ii-light .card.hero{--ii-card:#151A24;--ii-card2:#1E2532;--ii-line:rgba(244,241,234,.10);--ii-plate:#2a3142;--ii-bg:#0B0E14}
+html.ii.ii-light .ii-food,html.ii.ii-light .ii-home,html.ii.ii-light .ii-train,html.ii.ii-light .ii-habits,html.ii.ii-light .ii-body,html.ii.ii-light .ii-form{--ii-card:#151A24;--ii-card2:#1E2532;--ii-line:rgba(244,241,234,.14);--ii-text:#F4F1EA;--ii-chalk:#F4F1EA;--iix:#F4F1EA;--ii-mute:#AEB4BF}
+/* coach home top bar in light */
+html.ii.ii-light .top .top-row,html.ii.ii-light .top .logo,html.ii.ii-light .top .hello h1,html.ii.ii-light .top .hello p{color:#14110D!important;-webkit-text-fill-color:#14110D}
+html.ii.ii-light .top .pill.glass{background:#14110D!important;color:#F4F1EA!important;-webkit-text-fill-color:#F4F1EA}
+html.ii.ii-light .top .ibtn{background:#FFFDF8!important;color:#14110D!important;border:1.5px solid #14110D!important}
+/* Iron & Ink — AI chat (المساعد): signal stage inside the chat card. Additive.
+   Theme-aware: html.ii vars with dark fallbacks. */
+html.ii .ii-ai-stage{margin:0 auto 8px;direction:ltr;max-width:560px}
+html.ii .ii-ai-stage svg{display:block;width:100%;height:auto;overflow:visible}
+html.ii .ii-ai-wire{fill:none;stroke:var(--ii-line,rgba(255,180,90,.35));stroke-width:1.6;stroke-linecap:round}
+html.ii .ii-ai-pulse{fill:none;stroke:var(--ii-accent2,#FFB347);stroke-width:2;stroke-linecap:round;stroke-dasharray:26 300;animation:iiAiRun 2.6s linear infinite}
+@keyframes iiAiRun{to{stroke-dashoffset:-326}}
+html.ii .ii-ai-core{fill:var(--ii-bg,#10151d);stroke:var(--ii-line,rgba(255,180,90,.5))}
+html.ii .ii-ai-spark{fill:none;stroke:var(--ii-accent2,#FFB347);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(255,120,30,.8))}
+html.ii .ii-ai-orbit{transform-origin:170px 32px;animation:iiAiSpin 7s linear infinite}
+html.ii .ii-ai-orbit circle{fill:var(--ii-accent,#FF6B1A)}
+@keyframes iiAiSpin{to{transform:rotate(360deg)}}
+html.ii .ii-ai-shock{fill:none;stroke:var(--ii-accent2,#FFB347);stroke-width:1.6;transform-box:fill-box;transform-origin:center;animation:iiAiShock 2.4s ease-out infinite;opacity:0}
+@keyframes iiAiShock{0%{opacity:.8;transform:scale(.45)}100%{opacity:0;transform:scale(1.9)}}
+html.ii .ii-ai-think{font:700 11px 'IBM Plex Sans Arabic',sans-serif;fill:var(--ii-accent2,#FFB347);opacity:0;transition:opacity .3s}
+html.ii .ii-ai-stage.live .ii-ai-think{opacity:1}
+html.ii .ii-ai-stage.live .ii-ai-shock{animation-duration:.9s}
+html.ii .ii-ai-stage.live .ii-ai-pulse{animation-duration:1s}
+/* chalk frame on the assistant bubbles */
+html.ii .aich-m.ai{box-shadow:0 0 0 1px rgba(255,179,71,.18),0 8px 18px -10px rgba(0,0,0,.7)}
+@media (prefers-reduced-motion:reduce){html.ii .ii-ai-pulse,html.ii .ii-ai-orbit,html.ii .ii-ai-shock{animation:none}}
+html.ii-lite .ii-ai-pulse,html.ii-lite .ii-ai-orbit,html.ii-lite .ii-ai-shock{animation:none}
+
+/* MO FIT Iron & Ink: Progress body scanner on the Digital Twin card. Additive. */
+#main .ii-scanhost{position:relative}
+#main .ii-scan{position:absolute;left:0;right:0;top:0;height:198px;pointer-events:none;z-index:2;overflow:hidden;border-radius:6px}
+#main .ii-scan .ii-br{position:absolute;width:16px;height:16px;border:0 solid #FFB347;opacity:.9}
+#main .ii-scan .ii-br.a{top:2px;left:2px;border-top-width:2px;border-left-width:2px}
+#main .ii-scan .ii-br.b{top:2px;right:2px;border-top-width:2px;border-right-width:2px}
+#main .ii-scan .ii-br.c{bottom:2px;left:2px;border-bottom-width:2px;border-left-width:2px}
+#main .ii-scan .ii-br.d{bottom:2px;right:2px;border-bottom-width:2px;border-right-width:2px}
+#main .ii-scan .ii-grid{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,179,71,.07) 0 1px,transparent 1px 12px);opacity:.8}
+#main .ii-scan .ii-laser{position:absolute;left:0;right:0;top:0;height:2px;background:#FFE2B0;box-shadow:0 0 10px 2px rgba(255,138,42,.9);transform:translateY(0)}
+#main .ii-scan .ii-laser::after{content:"";position:absolute;left:0;right:0;top:-26px;height:26px;background:linear-gradient(180deg,transparent,rgba(255,138,42,.28))}
+#main .ii-scan .ii-pt{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#FFB347;box-shadow:0 0 8px 2px rgba(255,138,42,.85);opacity:0}
+#main .ii-scan .ii-tk{position:absolute;height:1px;background:linear-gradient(90deg,#FFB347,transparent);opacity:0}
+html.ii #main .ii-scan .ii-laser{animation:iiLaser 4.8s ease-in-out infinite}
+html.ii #main .ii-scan .ii-pt{animation:iiPt 4.8s ease-out infinite;animation-delay:var(--w,0s)}
+html.ii #main .ii-scan .ii-tk{animation:iiPt 4.8s ease-out infinite;animation-delay:var(--w,0s)}
+@keyframes iiLaser{0%{transform:translateY(2px)}45%{transform:translateY(194px)}55%{transform:translateY(194px)}100%{transform:translateY(2px)}}
+@keyframes iiPt{0%,3%{opacity:0;transform:scale(.4)}8%{opacity:1;transform:scale(1.5)}16%,70%{opacity:.9;transform:scale(1)}90%,100%{opacity:0}}
+/* fallback: static brackets only */
+html.ii-lite #main .ii-scan .ii-fx{display:none!important}
+@media (prefers-reduced-motion:reduce){#main .ii-scan .ii-fx{display:none!important}}
+html.ii-light #main .ii-scan .ii-br{border-color:var(--ii-accent,#E85A0C)}
+html.ii-light #main .ii-scan .ii-grid{background:repeating-linear-gradient(0deg,rgba(232,90,12,.10) 0 1px,transparent 1px 12px)}
+html.ii-light #main .ii-scan .ii-laser{background:var(--ii-accent,#E85A0C);box-shadow:0 0 8px 1px rgba(232,90,12,.6)}
+html.ii-light #main .ii-scan .ii-pt{background:var(--ii-accent,#E85A0C);box-shadow:0 0 6px 1px rgba(232,90,12,.6)}
+
+/* MO FIT Iron & Ink: Food signature (macro plate). Additive. */
+.ii-food{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0 10px;direction:rtl}
+.ii-food .iif-plate{flex:none;width:150px;height:150px;position:relative;direction:ltr}
+.ii-food svg{display:block;width:100%;height:100%;overflow:visible}
+.ii-food .iif-arc{transition:none;animation:iifFill 1.5s .3s cubic-bezier(.3,1.15,.4,1) forwards}
+@keyframes iifFill{to{stroke-dashoffset:var(--k)}}
+.ii-food .iif-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;color:#F4F1EA;line-height:1.1}
+.ii-food .iif-mid b{font:400 1.2rem Anton,Changa,sans-serif;letter-spacing:.3px}
+.ii-food .iif-mid small{font:600 .6rem 'IBM Plex Sans Arabic',inherit;color:#8C97A8}
+.ii-food .iif-leg{flex:1 1 0;max-width:260px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ii-food .iif-leg div{display:flex;align-items:center;gap:8px;font:600 .82rem 'IBM Plex Sans Arabic',inherit;color:#F4F1EA}
+.ii-food .iif-leg i{width:10px;height:10px;border-radius:3px;flex:none}
+.ii-food .iif-leg em{margin-inline-start:auto;font:400 .95rem Anton,Changa,sans-serif;font-style:normal;color:#FFB347;direction:ltr}
+.ii-food .iif-rim{animation:iifSpin 40s linear infinite;transform-origin:50% 50%;transform-box:fill-box}
+@keyframes iifSpin{to{transform:rotate(360deg)}}
+#fTot.ii-has>div:not(.ii-food)>svg{display:none!important}
+html.ii-lite .ii-food .iif-rim{animation:none}
+@media (prefers-reduced-motion:reduce){.ii-food .iif-arc{animation:none;stroke-dashoffset:var(--k)}.ii-food .iif-rim{animation:none}}
+.ii-food .iif-dish{fill:#1a202c;stroke:rgba(255,255,255,.18);stroke-width:1.6}
+.ii-food .iif-trk{stroke:rgba(255,255,255,.08)}
+
+/* MO FIT Iron & Ink: Form Lab score gauge + joint-angle figure inside the hero card. Additive. */
+/* --iix = main text colour (--ii-text) */
+/* the Form Lab hero card is dark in both themes, so the gauge keeps chalk colours */
+#main .ii-fgauge{--iix:#F4F1EA;--iim:#AEB4BF}
+#main .ii-fgauge{max-width:460px;margin-inline:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px dashed rgba(244,241,234,.14);position:relative;z-index:1}
+#main .ii-fgauge .ii-g,#main .ii-fgauge .ii-a{min-width:0;text-align:center}
+#main .ii-fgauge svg{display:block;width:100%;height:auto;max-height:118px;overflow:visible}
+#main .ii-fgauge .ii-cap{margin-top:2px;font-size:.7rem;font-weight:800;color:var(--iim,#AEB4BF);line-height:1.3}
+#main .ii-fgauge .ii-trk{fill:none;stroke:rgba(244,241,234,.14);stroke-width:11;stroke-linecap:round}
+#main .ii-fgauge .ii-arc{fill:none;stroke:url(#iiGg);stroke-width:11;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
+#main .ii-fgauge .ii-tick{stroke:rgba(244,241,234,.35);stroke-width:1.5;stroke-linecap:round}
+#main .ii-fgauge .ii-nd{transform-origin:70px 76px;transform:rotate(var(--iir0,-90deg))}
+#main .ii-fgauge .ii-num{font:400 28px 'Anton','Changa',sans-serif;fill:var(--iix,#F4F1EA);direction:ltr}
+#main .ii-fgauge .ii-unit{font:700 9px 'IBM Plex Sans Arabic',sans-serif;fill:var(--iim,#AEB4BF)}
+#main .ii-fgauge .ii-body{fill:none;stroke:var(--iix,#F4F1EA);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#main .ii-fgauge .ii-ang{fill:none;stroke:#FFB347;stroke-width:2;stroke-linecap:round}
+#main .ii-fgauge .ii-jt{fill:#FF6B1A}
+#main .ii-fgauge .ii-bar{stroke:var(--iim,#AEB4BF);stroke-width:4;stroke-linecap:round}
+#main .ii-fgauge.on .ii-arc{animation:iiGArc 1.5s .2s cubic-bezier(.3,1.2,.4,1) forwards}
+#main .ii-fgauge.on .ii-nd{animation:iiGNd 1.5s .2s cubic-bezier(.3,1.4,.5,1) forwards}
+#main .ii-fgauge .ii-pulse{animation:none}
+html.ii #main .ii-fgauge .ii-jt.ii-fx{animation:iiJ 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+html.ii #main .ii-fgauge .ii-bodyg.ii-fx{animation:iiSq 3.2s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes iiGArc{to{stroke-dashoffset:var(--iik,1)}}
+@keyframes iiGNd{to{transform:rotate(var(--iir,-90deg))}}
+@keyframes iiJ{50%{transform:scale(1.7);opacity:.6}}
+@keyframes iiSq{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+/* score sheet: soft glow on the existing ring number only */
+html.ii .fl-hero-score .ii-sc{filter:drop-shadow(0 0 8px rgba(255,138,42,.55))}
+html.ii-lite #main .ii-fx{animation:none!important}
+html.ii-lite #main .ii-fgauge.on .ii-arc,html.ii-lite #main .ii-fgauge.on .ii-nd{animation-duration:.01s;animation-delay:0s}
+@media (prefers-reduced-motion:reduce){#main .ii-fx{animation:none!important}#main .ii-fgauge.on .ii-arc,#main .ii-fgauge.on .ii-nd{animation-duration:.01s;animation-delay:0s}}
+
+/* MO FIT Iron & Ink: Habits streak flame. Additive. Remove ii-habits.js/css to revert. */
+/* --iix = main text colour (--ii-text) */
+#main{--iix:var(--ii-text,#F4F1EA)}
+#main .ii-streak{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:11px;border-top:1px dashed var(--ii-line,rgba(244,241,234,.14));min-width:0}
+#main .ii-flame{position:relative;flex:none;width:54px;height:64px}
+#main .ii-flame svg{display:block;width:54px;height:64px;overflow:visible}
+#main .ii-flame .ii-fl-body{transform-origin:50% 100%}
+#main .ii-streak.on .ii-flame .ii-fl-body{filter:drop-shadow(0 0 6px rgba(255,107,26,.8))}
+#main .ii-streak.off .ii-fl-body{filter:grayscale(1) brightness(.55);opacity:.7}
+#main .ii-streak.off .ii-fl-in{display:none}
+#main .ii-fl-t{min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.25}
+#main .ii-fl-n{display:flex;align-items:baseline;gap:6px}
+#main .ii-fl-n b{font:400 1.9rem/1 'Anton','Changa',sans-serif;color:var(--iix,#F4F1EA);letter-spacing:.02em;direction:ltr;display:inline-block}
+#main .ii-streak.on .ii-fl-n b{color:#FFD58A;text-shadow:0 0 14px rgba(255,107,26,.55)}
+#main .ii-fl-n span{font-weight:800;font-size:.78rem;color:var(--ii-accent,#FF6B1A)}
+#main .ii-fl-t small{font-size:.7rem;font-weight:700;color:var(--ii-mute,#8C97A8)}
+/* ember dots (decorative) */
+#main .ii-flame .ii-em{position:absolute;bottom:20px;left:50%;width:3px;height:3px;border-radius:50%;background:#FFB347;box-shadow:0 0 6px 1px rgba(255,140,40,.9);opacity:0;pointer-events:none}
+html.ii #main .ii-streak.on .ii-fl-body{animation:iiFlick 1.1s ease-in-out infinite alternate}
+html.ii #main .ii-streak.on .ii-em{animation:iiRise var(--d,2.6s) linear infinite;animation-delay:var(--w,0s)}
+@keyframes iiFlick{0%{transform:scale(1,1) skewX(0)}50%{transform:scale(1.04,1.09) skewX(-2deg)}100%{transform:scale(.97,1.04) skewX(2deg)}}
+@keyframes iiRise{0%{transform:translate(0,0);opacity:0}15%{opacity:.9}100%{transform:translate(var(--x,0),-46px);opacity:0}}
+/* fallback: no heavy effects */
+html.ii-lite #main .ii-fx,html.ii-lite #main .ii-em{display:none!important}
+html.ii-lite #main .ii-streak.on .ii-fl-body{animation:none;filter:none}
+@media (prefers-reduced-motion:reduce){#main .ii-fx,#main .ii-em{display:none!important}#main .ii-streak.on .ii-fl-body{animation:none!important}}
+html.ii-light #main .ii-streak.on .ii-fl-n b{color:var(--ii-accent,#E85A0C);text-shadow:none}
+html.ii-light #main .ii-streak.on .ii-flame .ii-fl-body{filter:none}
+
+/* hero (Home) and #fTot (Food) stay dark cards in both themes, so their text and dish use fixed light-on-dark colours */
+/* MO FIT Iron & Ink: Home signature (barbell of the day). Additive. */
+.ii-home{position:relative;margin:2px 0 8px;direction:ltr}
+.ii-home svg{display:block;width:100%;max-width:460px;margin:0 auto;height:auto;overflow:visible}
+.ii-home .iih-bar{fill:url(#iihSt)}
+.ii-home .iih-pl{transform-box:fill-box;transform-origin:center;opacity:0;animation:iihSlam .6s cubic-bezier(.3,1.5,.5,1) forwards}
+@keyframes iihSlam{0%{opacity:0;transform:translateX(var(--sx,40px)) scale(1.08)}100%{opacity:1;transform:none}}
+.ii-home .iih-pl.on rect{fill:url(#iihOp);stroke:rgba(255,255,255,.45)}
+.ii-home .iih-pl.off rect{fill:rgba(255,179,71,.06);stroke:#FFB347;stroke-dasharray:4 4;stroke-width:1.4}
+.ii-home .iih-pulse{stroke-dasharray:60 340;animation:iihRun 2.6s linear infinite;filter:drop-shadow(0 0 5px rgba(255,120,30,.8))}
+@keyframes iihRun{to{stroke-dashoffset:-400}}
+.ii-home .iih-shock{fill:none;stroke:#FFB347;stroke-width:2;transform-box:fill-box;transform-origin:center;opacity:0;animation:iihShock 2.4s 1.4s ease-out infinite}
+@keyframes iihShock{0%{opacity:.8;transform:scale(.4)}100%{opacity:0;transform:scale(2.4)}}
+.ii-home .iih-leg{display:flex;justify-content:space-between;gap:6px;margin-top:6px;direction:rtl}
+.ii-home .iih-leg span{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;font:600 .74rem 'IBM Plex Sans Arabic',inherit;color:#F4F1EA;opacity:.85;white-space:nowrap}
+.ii-home .iih-leg i{width:9px;height:9px;border-radius:2px;border:1.4px dashed #FFB347;flex:none}
+.ii-home .iih-leg span.on i{background:#FF8A2A;border:1.4px solid rgba(255,255,255,.5)}
+.ii-home .iih-cap{margin:6px 0 0;text-align:center;direction:rtl;font:700 .86rem 'IBM Plex Sans Arabic',inherit;color:#FFB347}
+.ii-home .iih-cap b{font-family:Anton,Changa,sans-serif;font-size:1.05rem;letter-spacing:.5px}
+html.ii-lite .ii-home .iih-pulse,html.ii-lite .ii-home .iih-shock{animation:none;opacity:0}
+@media (prefers-reduced-motion:reduce){.ii-home .iih-pl{animation:none;opacity:1}.ii-home .iih-pulse,.ii-home .iih-shock{animation:none}.ii-home .iih-shock{opacity:0}}
+
+/* Iron & Ink — public Prices (#plansPane): spinning plate medallions + forged touch. Additive.
+   Theme-aware: html.ii vars with dark fallbacks; the plate illustration itself stays metal/orange/gold. */
+html.ii .pq-card{border-radius:10px}
+html.ii .ii-plate{flex:none;width:52px;height:52px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55))}
+html.ii .pq-h{display:flex;align-items:center;gap:12px}
+html.ii .ii-plate svg{display:block;width:100%;height:100%;overflow:visible}
+html.ii .ii-plate-disk{transform-origin:50px 50px;animation:iiPlateSpin 14s linear infinite}
+@keyframes iiPlateSpin{to{transform:rotate(360deg)}}
+html.ii .ii-plate text{font-family:Anton,Outfit,sans-serif}
+/* forged cut corner. The pre-login prices page keeps its own dark design in both ii themes, so the notch pins to the .pq backdrop tone, not a theme var */
+html.ii .ii-notch{position:absolute;top:0;right:0;width:20px;height:20px;pointer-events:none;z-index:2;
+  background:linear-gradient(225deg,#101a2e 50%,rgba(255,170,100,.55) 50%,rgba(255,170,100,.55) 56%,transparent 56%);
+  border-radius:0 10px 0 0}
+/* VIP plate glows gold, hot tier glows orange */
+html.ii .t-v .ii-plate{filter:drop-shadow(0 0 10px rgba(229,169,59,.55))}
+html.ii .t-s .ii-plate{filter:drop-shadow(0 0 10px rgba(255,107,26,.6))}
+@media (prefers-reduced-motion:reduce){html.ii .ii-plate-disk{animation:none}}
+html.ii-lite .ii-plate-disk{animation:none}
+
+/* Iron & Ink — Coach Radar (الرادار) signature stage. Additive; scoped to the cockpit card.
+   Theme-aware: uses html.ii vars with dark fallbacks until base v0.2 lands. */
+html.ii .ii-radar-stage{position:relative;margin:2px auto 10px;direction:ltr;max-width:560px}
+html.ii .ii-radar-stage svg{display:block;width:100%;height:auto;overflow:visible}
+html.ii .ii-radar-face{fill:var(--ii-bg,#10151d);stroke:var(--ii-line,rgba(255,180,90,.35))}
+html.ii .ii-radar-ring{fill:none;stroke:var(--ii-line,rgba(255,255,255,.12))}
+html.ii .ii-radar-cross{stroke:var(--ii-line,rgba(255,255,255,.1))}
+html.ii .ii-sweep-stop{stop-color:var(--ii-accent,#FF8A2A)}
+html.ii .ii-radar-sweep{transform-origin:100px 102px;animation:iiRadarSpin 3.6s linear infinite}
+@keyframes iiRadarSpin{to{transform:rotate(360deg)}}
+html.ii .ii-radar-blip{transform-box:fill-box;transform-origin:center}
+/* status colours are semantic, same in both themes */
+html.ii .ii-b-red{fill:#ff4d4d}
+html.ii .ii-b-yellow{fill:#FFB347}
+html.ii .ii-b-green{fill:#3ddc84}
+html.ii .ii-b-new{fill:var(--ii-text,#F4F1EA)}
+html.ii .ii-radar-blip.hot{animation:iiRadarBlip 1.6s ease-in-out infinite}
+html.ii .ii-radar-blip.new{animation:iiRadarNew 1.1s ease-in-out infinite}
+@keyframes iiRadarBlip{50%{opacity:.25;transform:scale(1.7)}}
+@keyframes iiRadarNew{50%{opacity:.15}}
+html.ii .ii-radar-txt{font:600 11px 'IBM Plex Sans Arabic',sans-serif;fill:var(--ii-text,#F4F1EA)}
+html.ii .ii-radar-h{font:800 12px Changa,'IBM Plex Sans Arabic',sans-serif;fill:var(--ii-accent2,#FFB347)}
+html.ii .ii-radar-dim{font:600 10.5px 'IBM Plex Sans Arabic',sans-serif;fill:var(--ii-mute,#8C97A8)}
+html.ii .ii-radar-empty{font:600 12px 'IBM Plex Sans Arabic',sans-serif;fill:var(--ii-mute,#8C97A8)}
+/* reduced effects */
+@media (prefers-reduced-motion:reduce){html.ii .ii-radar-sweep,html.ii .ii-radar-blip.hot,html.ii .ii-radar-blip.new{animation:none}}
+html.ii-lite .ii-radar-sweep{display:none}
+html.ii-lite .ii-radar-blip.hot,html.ii-lite .ii-radar-blip.new{animation:none}
+
+/* Iron & Ink — public Sign-up (#signupPane): the bar loads plates as the form fills. Additive.
+   Theme-aware: html.ii vars with dark fallbacks. */
+html.ii .ii-su-stage{margin:0 0 10px;direction:ltr}
+html.ii .ii-su-stage svg{display:block;width:100%;height:auto;overflow:visible}
+html.ii .ii-su-barstop{stop-color:#7d8798}
+html.ii .ii-su-plate{fill:none;stroke:#FFB347;stroke-width:1.6;stroke-dasharray:4 3;opacity:.75}
+html.ii .ii-su-platestop{stop-color:#E5500A}
+html.ii .ii-su-platestop2{stop-color:#FFC878}
+html.ii .ii-su-plate.on{fill:url(#iiSuOp);stroke:none;opacity:1;stroke-dasharray:0;
+  transform-box:fill-box;transform-origin:center;animation:iiSuSlam .55s cubic-bezier(.3,1.6,.5,1)}
+@keyframes iiSuSlam{0%{opacity:0;transform:translateX(-30px) scale(1.12)}100%{opacity:1;transform:none}}
+html.ii .ii-su-cap{font:600 11px 'IBM Plex Sans Arabic',sans-serif;color:#8C97A8;text-align:center;margin-top:2px}
+html.ii .ii-su-cap b{color:#FFB347;font-weight:800}
+/* pinned to the dark login-page palette: this page is dark in both ii themes */
+html.ii #signupPane input,html.ii #signupPane select{border-bottom:2px solid rgba(255,107,26,.55)!important}
+html.ii #signupPane input:focus,html.ii #signupPane select:focus{border-bottom-color:#FFB347!important}
+@media (prefers-reduced-motion:reduce){html.ii .ii-su-plate.on{animation:none}}
+html.ii-lite .ii-su-plate.on{animation:none}
+
+.ii-theme-btn{position:absolute;top:calc(8px + env(safe-area-inset-top));left:96px;z-index:6;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--ii-line,rgba(255,255,255,.2));background:var(--ii-card,#151A24);color:var(--ii-accent,#FF6B1A);cursor:pointer;transition:transform .25s var(--ii-ease,ease)}
+.ii-theme-btn:active{transform:rotate(40deg) scale(.9)}
+html.ii.ii-light .ii-theme-btn{border-color:#14110D;box-shadow:2px 2px 0 #14110D}
+.ii-theme-toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:60;padding:8px 16px;border-radius:4px;background:var(--ii-card,#151A24);color:var(--ii-text,#F4F1EA);border:1.5px solid var(--ii-accent,#FF6B1A);font:700 13px Cairo,sans-serif;animation:iiToast .35s var(--ii-ease,ease) both}
+.ii-theme-toast.out{opacity:0;transition:opacity .4s}
+@keyframes iiToast{from{transform:translate(-50%,-12px);opacity:0}}
+
+/* MO FIT Iron & Ink: Train signature (plate loader). Additive. */
+.ii-train{position:relative;margin:10px 0 6px;padding:8px 6px 8px;border-radius:14px;background:var(--ii-card,rgba(255,255,255,.03));box-shadow:inset 0 0 0 1px var(--ii-line,rgba(255,170,90,.14));direction:ltr}
+.ii-train svg{display:block;width:100%;max-width:420px;margin:0 auto;height:auto;overflow:visible}
+.ii-train .iit-bar{fill:url(#iitSt)}
+.ii-train .iit-pl{transform-box:fill-box;transform-origin:center;opacity:0;animation:iitSlam .5s cubic-bezier(.3,1.5,.5,1) forwards}
+@keyframes iitSlam{0%{opacity:0;transform:translateX(var(--sx,40px)) scale(1.08)}100%{opacity:1;transform:none}}
+.ii-train .iit-pl rect{stroke:rgba(255,255,255,.4)}
+.ii-train .iit-shock{fill:none;stroke:#FFB347;stroke-width:2;transform-box:fill-box;transform-origin:center;opacity:0;animation:iitShock 2.2s ease-out infinite}
+@keyframes iitShock{0%{opacity:.8;transform:scale(.4)}100%{opacity:0;transform:scale(2.4)}}
+.ii-train .iit-cap{margin:4px 0 0;text-align:center;font:600 .8rem 'IBM Plex Sans Arabic',inherit;color:var(--ii-text,#F4F1EA);direction:rtl;line-height:1.5}
+.ii-train .iit-cap bdi{direction:ltr;unicode-bidi:isolate;font-family:Anton,Outfit,sans-serif;color:var(--ii-accent2,#FFB347);letter-spacing:.4px}
+.ii-train .iit-cap small{display:block;opacity:.65;font-size:.72rem}
+html.ii-lite .ii-train .iit-shock{animation:none;opacity:0}
+@media (prefers-reduced-motion:reduce){.ii-train .iit-pl{animation:none;opacity:1}.ii-train .iit-shock{animation:none;opacity:0}}
