@@ -61,6 +61,7 @@ var cache={};
 function T(key,draw){ var c=cache[key]; if(!c||c._w!==W||c._h!==H){ c=sample(draw,SHAPE_N); c._w=W; c._h=H; cache[key]=c; } return c; }
 
 function currentShape(){
+  if(document.getElementById("llScreen")) return ["dumbbell",dumbbell];
   var app=document.getElementById("appView");
   if(app && !app.classList.contains("hidden")){
     var tb=""; try{ tb=(typeof S!=="undefined"&&S&&S.tab)||""; }catch(e){}
@@ -86,10 +87,15 @@ function frame(t){
   last=t;
   px+=(fx-px)*.08; py+=(fy-py)*.08;
   streak*=0.94;
-  /* he asked for no dissolving particles inside the app: pfx is a login-screen guest only */
+  /* particles: login page guest only - plus one ~2.8s burst as the Phase loader opens over the app */
   var _app=document.getElementById('appView'), _in=_app&&!_app.classList.contains('hidden');
-  cv.classList.toggle('pfx-off',!!_in);
-  if(_in) return;
+  var _ll=document.getElementById('llScreen'), _burst=false;
+  if(_ll&&_in){ if(!window._pfxLlT) window._pfxLlT=performance.now(); _burst=(performance.now()-window._pfxLlT)<2800; }
+  if(!_ll) window._pfxLlT=0;
+  var _hide=_in&&!_burst;
+  cv.classList.toggle('pfx-off',_hide);
+  cv.style.zIndex=_burst?"10001":"";
+  if(_hide) return;
   var sh=currentShape(); if(sh[0]!==lastKey){ lastKey=sh[0]; streak=1; } var cur=T(sh[0],sh[1]), st=streak;
   var inApp=!!(document.getElementById('appView')&&!document.getElementById('appView').classList.contains('hidden')), sc=sh[0]==='i-train'?.55:.7;
   ctx.clearRect(0,0,W,H);
