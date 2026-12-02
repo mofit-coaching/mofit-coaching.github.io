@@ -1,0 +1,61 @@
+/* MO FIT chat pop (compact Messenger-style tab). Additive. Overrides the full-screen chat only. Remove the 2 tags in index.html to go back. */
+html.ii{--cp-me1:#FF9A3C;--cp-me2:#E85A0C;--cp-them:var(--raise,#1E2532);--cp-txt:var(--navy,#F4F1EA);--cp-mut:var(--slate,#8C97A8);--cp-bd:var(--vt-bd,rgba(111,240,180,.22));--cp-ink:var(--vt-ink,#6FF0B4);--cp-surf:var(--card,#151A24);--cp-in:var(--raise,#1E2532)}
+html.ii.ii-light{--cp-them:#EDE6D6;--cp-surf:#FFFDF8;--cp-in:#EDE6D6;--cp-me1:#FF9A3C;--cp-me2:#E85A0C}
+html.ii #sheet.msgr{pointer-events:none}
+html.ii #sheet.msgr .sheet-bg{background:rgba(5,7,12,.45)!important;backdrop-filter:none!important;pointer-events:auto}
+html.ii.ii-light #sheet.msgr .sheet-bg{background:rgba(20,17,13,.28)!important}
+html.ii #sheet.msgr .sheet-card{inset:auto 8px 8px 8px;bottom:calc(8px + var(--cp-kb,0px) + env(safe-area-inset-bottom));top:auto;height:min(74vh,600px,calc(100dvh - var(--cp-kb,0px) - 20px));max-height:calc(100dvh - var(--cp-kb,0px) - 20px);width:auto;max-width:none;margin:0 auto;border-radius:24px;background:var(--cp-surf)!important;border:1px solid var(--cp-bd);box-shadow:0 24px 60px -12px rgba(0,0,0,.6);pointer-events:auto;transform-origin:bottom left;animation:cpPop .34s cubic-bezier(.2,1.2,.3,1) both}
+@keyframes cpPop{from{opacity:0;transform:translateY(18px) scale(.82)}}
+html.ii #sheet.msgr .chat{max-width:none;margin:0;direction:rtl;background:transparent}
+html.ii #sheet.msgr .chat-h{padding:10px 12px;gap:10px;background:transparent;border-bottom:1px solid var(--cp-bd);color:var(--cp-txt)}
+html.ii #sheet.msgr .mav{width:38px;height:38px;position:relative;box-shadow:0 0 0 2px var(--cp-surf),0 0 0 3.5px var(--cp-ink)}
+html.ii #sheet.msgr .chat-h .mt b{font-size:15px;color:var(--cp-txt)}
+html.ii #sheet.msgr .chat-h .mt small{font-size:11.5px;color:var(--cp-mut);opacity:1}
+html.ii #sheet.msgr .chat-h .btn{padding:6px 12px;font-size:12px;border-radius:99px;min-height:0}
+html.ii #sheet.msgr .mback{color:var(--cp-me1);width:34px;height:34px}
+.cp-min{width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:var(--cp-mut);display:grid;place-items:center;cursor:pointer;flex:none}
+.cp-min:hover,.cp-min:active{background:var(--cp-them);color:var(--cp-txt)}
+html.ii #sheet.msgr .chat-l{background:transparent;padding:12px 12px 4px;gap:6px}
+html.ii #sheet.msgr .msg{max-width:80%;font-size:14.5px;line-height:1.55;padding:8px 13px;border-radius:19px}
+html.ii #sheet.msgr .msg.me{background:linear-gradient(135deg,var(--cp-me1),var(--cp-me2));color:#fff}
+html.ii #sheet.msgr .msg.them{background:var(--cp-them);color:var(--cp-txt)}
+html.ii #sheet.msgr .msg small{font-size:10px;opacity:.65}
+html.ii #sheet.msgr .chat-day{color:var(--cp-mut);opacity:1;font-size:11px}
+html.ii #sheet.msgr .chat-q{padding:6px 12px 2px}
+html.ii #sheet.msgr .qr{border-color:var(--cp-bd);background:transparent;color:var(--cp-txt);font-size:12.5px;padding:5px 11px}
+html.ii #sheet.msgr .chat-f{background:transparent;border-top:1px solid var(--cp-bd);padding:8px 10px 10px}
+html.ii #sheet.msgr .chat-f input#chatI{background:var(--cp-in);color:var(--cp-txt);font-size:14.5px;padding:10px 15px}
+html.ii #sheet.msgr .chat-f input#chatI::placeholder{color:var(--cp-mut)}
+html.ii #sheet.msgr .chat-f input#chatI,html.ii #sheet.msgr .chat-f input#chatI:focus{outline:none!important;border:0!important;box-shadow:none!important}
+html.ii #sheet.msgr .chat-f input#chatI:focus{box-shadow:0 0 0 2px var(--cp-bd)!important}
+html.ii #sheet.msgr .msg .cimg{width:210px;max-width:100%;border-radius:14px}
+html.ii #sheet.msgr .msg.media{padding:6px}
+html.ii #sheet.msgr .msg.media small{padding:0 6px}
+html.ii #sheet.msgr .cvoice{min-width:170px}
+html.ii #sheet.msgr .cplay{background:rgba(255,255,255,.28);color:#fff}
+html.ii #sheet.msgr .msg.them .cplay{background:var(--cp-me2);color:#fff}
+html.ii #sheet.msgr #chatSend{background:linear-gradient(135deg,var(--cp-me1),var(--cp-me2));width:40px;height:40px}
+html.ii #sheet.msgr #chatSend:active{animation:cpSend .3s ease}
+@keyframes cpSend{50%{transform:scale(.86) rotate(-12deg)}}
+.cp-typing{align-self:flex-start;display:flex;gap:4px;padding:11px 14px;border-radius:19px;background:var(--cp-them)}
+.cp-typing i{width:6px;height:6px;border-radius:50%;background:var(--cp-mut);animation:cpDot 1.1s infinite ease-in-out}
+.cp-typing i:nth-child(2){animation-delay:.15s}.cp-typing i:nth-child(3){animation-delay:.3s}
+@keyframes cpDot{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}
+/* minimized bubble */
+.cp-bub{position:fixed;z-index:61;bottom:calc(18px + env(safe-area-inset-bottom));left:16px;width:58px;height:58px;border-radius:50%;border:0;padding:0;display:none;place-items:center;cursor:pointer;background:linear-gradient(135deg,var(--cp-me1),var(--cp-me2));color:#fff;font:800 1.2rem Outfit,system-ui,sans-serif;box-shadow:0 10px 26px -6px rgba(232,90,12,.7),0 0 0 3px var(--cp-surf)}
+.cp-bub .bdg2{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;border-radius:10px;background:#E5342B;color:#fff;font:800 11px/20px system-ui;text-align:center;padding:0 5px}
+html.ii #sheet.msgr.cp-mini{display:none}
+html.ii.cp-minimized .cp-bub{display:grid;animation:cpPop .3s cubic-bezier(.2,1.3,.3,1) both}
+/* coach conversation list: readable in dark and light */
+html.ii .mrow{background:var(--cp-surf);color:var(--cp-txt);border:1px solid var(--cp-bd)}
+html.ii .mrow:active{background:var(--cp-them)}
+html.ii .mrow.unread .mb small{color:var(--cp-txt)}
+html.ii .msearch{background:transparent}
+html.ii .msearch input{background:var(--cp-surf);color:var(--cp-txt);border:1px solid var(--cp-bd);box-shadow:none}
+html.ii .msearch input::placeholder{color:var(--cp-mut)}
+@media(min-width:700px){
+ html.ii #sheet.msgr .sheet-bg{background:transparent!important;pointer-events:none}
+ html.ii #sheet.msgr .sheet-card{inset:auto auto 20px 20px;width:372px;height:min(560px,calc(100dvh - 40px));max-height:none;margin:0}
+}
+@media(max-width:699px){.cp-bub{bottom:calc(92px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){html.ii #sheet.msgr .sheet-card,.cp-typing i,html.ii.cp-minimized .cp-bub{animation:none}}
