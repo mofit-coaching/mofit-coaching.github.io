@@ -247,7 +247,7 @@ async function viewChats(el){
   const last={}; (data||[]).forEach(m=>{ if(!last[m.client_id]) last[m.client_id]=m; });
   const C=(S.coachClients||[]).slice().sort((a,b)=>{ const x=last[a.id],y=last[b.id]; if(x&&y) return new Date(y.created_at)-new Date(x.created_at); if(x) return -1; if(y) return 1; return String(a.full_name||"").localeCompare(String(b.full_name||""),"ar"); });
   const draw=()=>{ const q=($("#mq").value||"").trim().toLowerCase(); const R=C.filter(c=>!q||String(c.full_name||c.email||"").toLowerCase().includes(q));
-    $("#mrows").innerHTML=R.length?R.map(c=>{ const m=last[c.id], un=CHAT.unread[c.id]||0; const pv=!m?"ابدأ محادثة":(m.sender_role==="coach"?"أنت: ":"")+(m.kind==="image"?"📷 صورة":m.kind==="voice"?"🎤 رسالة صوتية":m.body);
+    $("#mrows").innerHTML=R.length?R.map(c=>{ const m=last[c.id], un=CHAT.unread[c.id]||0; const pv=!m?"ابدأ محادثة":(m.sender_role==="coach"?"أنت: ":"")+(m.kind==="image"?"📷 صورة":m.kind==="voice"?"🎤 رسالة صوتية":(/^\s*https?:\/\/meet\.jit\.si\/\S*\s*$/.test(m.body||"")?"📹 مكالمة فيديو":m.body));
       return `<button type="button" class="mrow ${un?"unread":""} ${m?"":"none"}" data-id="${esc(c.id)}"><span class="av mav">${initials(c)}</span><span class="mb"><b>${esc(c.full_name||c.email||"عميل")}</b><small>${esc(pv)}</small></span><span class="mm">${m?`<em>${chatWhen(m.created_at)}</em>`:""}${un?`<i class="mdot">${un>9?"9+":un}</i>`:""}</span></button>`; }).join(""):emptyBox("🔎","مفيش نتايج","جرّب اسم تاني.","","es-sm"); };
   draw(); $("#mq").oninput=draw;
   $("#mrows").onclick=e=>{ const b=e.target.closest("[data-id]"); if(!b) return; const c=C.find(x=>x.id===b.dataset.id); openChat(b.dataset.id,c?.full_name||c?.email||"العميل"); };

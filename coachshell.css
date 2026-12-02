@@ -41,3 +41,10 @@ body.coach-shell .inb:nth-child(2){animation-delay:.1s}body.coach-shell .inb:nth
 body.coach-shell .inbst .stat{transition:transform .25s,box-shadow .25s}
 body.coach-shell .inbst .stat:hover{transform:translateY(-3px);box-shadow:0 18px 34px -16px rgba(11,18,32,.45)}
 @media(prefers-reduced-motion:reduce){#csPill{transition:none}body.coach-shell .inbst .stat,body.coach-shell .inb{animation:none}}
+/* phones: 8+ tabs (coach) cannot fit one row without labels running together. Same order, icons and look; the bar scrolls sideways instead. */
+@media(max-width:899px){
+  #nav:has(button:nth-child(8)){overflow-x:auto;overflow-y:hidden;justify-content:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  #nav:has(button:nth-child(8))::-webkit-scrollbar{display:none}
+  #nav:has(button:nth-child(8)) button{flex:0 0 auto;min-width:62px;padding-inline:6px;white-space:nowrap}
+  #nav:has(button:nth-child(8)) button span{font-size:.72rem;white-space:nowrap}
+}
