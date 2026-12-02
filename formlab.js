@@ -1232,18 +1232,20 @@
     knees: { t: "ثبات الركبة", s: ["جسر الأرداف بشريط حول الركبة: ٢×١٢", "خطوة جانبية بشريط: ٢×١٠ لكل جنب", "سكوات بوزن الجسم قدام المراية: ٢×١٠"] },
     plumb: { t: "الوقفة المتزنة", s: ["قف ضهرك للحيطة: كعب وحوض وكتف وراس يلمسوها ٣٠ ثانية", "مشي بتحكم وانت ماسك الجسم طويل: ٢ دقيقة"] },
   };
+  /* every check we expect from each photo. A check that is not in the result is listed as NOT measured; it is never silently skipped. */
+  const FL_EXPECT_FRONT = { shoulders: "استواء الكتفين", hips: "استواء الحوض", head: "الراس فوق الكتفين", headtilt: "ميل الراس", knees: "استقامة الركبتين" };
+  const FL_EXPECT_SIDE = { fhead: "الراس لقدام", shoulder: "الكتف قدام الحوض", round: "الكتف قدام خط الودن-الحوض", plumb: "الوقفة على خط الجاذبية" };
+  /* front/side: check arrays or null; hasF/hasS: a photo was given (even if no body was found in it) */
   function flPostureResult(front, side, hasF, hasS) {
     const checks = [].concat(front || [], side || []);
     if (!checks.length) return null;
     const lost = checks.reduce((a, c) => a + (c.tone === "ok" ? 0 : c.tone === "mid" ? Math.round(c.pts / 2) : c.pts), 0);
-    /* say what was NOT checked, and never show a perfect score when part of the check is missing */
+    const have = new Set(checks.map(c => c.key));
     const missing = [];
-    if (hasF && !(front && front.length)) missing.push("صورة القدام: ما اتقاسش حاجة");
-    if (hasS && !(side && side.some(c => c.key === "fhead" || c.key === "round" || c.key === "shoulder"))) missing.push("صورة الجنب: الراس والكتف لقدام ما اتقاسوش");
-    else if (side && side.unchecked) side.unchecked.forEach(u => missing.push("صورة الجنب: " + u + " ما اتقاسش"));
-    if (!hasS) missing.push("الجنب: مفيش صورة جنب فالراس والكتف لقدام ما اتقاسوش");
-    if (!hasF) missing.push("القدام: مفيش صورة قدام فالكتفين والحوض والركبة ما اتقاسوش");
+    Object.keys(FL_EXPECT_FRONT).forEach(k => { if (!have.has(k)) missing.push((hasF ? "صورة القدام" : "مفيش صورة قدام") + ": " + FL_EXPECT_FRONT[k]); });
+    Object.keys(FL_EXPECT_SIDE).forEach(k => { if (!have.has(k)) missing.push((hasS ? "صورة الجنب" : "مفيش صورة جنب") + ": " + FL_EXPECT_SIDE[k]); });
     const raw = Math.max(10, Math.min(100, 100 - lost));
+    /* never 100 / "normal" when any expected check is missing */
     const score = missing.length ? Math.min(raw, 85) : raw;
     const worst = checks.filter(c => c.tone !== "ok").sort((a, b) => (b.tone === "bad") - (a.tone === "bad") || b.pts - a.pts)[0] || null;
     return { score, checks, worst, missing, drill: worst ? FL_DRILLS[worst.key] : null };
@@ -1288,13 +1290,13 @@
     go.onclick = () => {
       const f = st.front && st.front.lms ? flPostureFront(st.front.lms, st.front.w / st.front.h) : null;
       const s = st.side && st.side.lms ? flPostureSide(st.side.lms, st.side.w / st.side.h) : null;
-      const r = flPostureResult(f, s, !!f, !!s);
+      const r = flPostureResult(f, s, !!st.front, !!st.side);
       if (!r) { out.innerHTML = `<div class="card"><b style="color:#B91C1C">مقدرناش نقيس القوام</b><p class="hint">مفيش جسم واضح في الصور. صوّر والجسم كامل من الراس للرجلين، إضاءة كويسة، وخلفية بسيطة.</p></div>`; return; }
       const hist = flPostureSaveHist(p.id, r, !!f, !!s);
       const prev = hist.length > 1 ? hist[hist.length - 2] : null;
       const tone = r.score >= 75 ? "ok" : r.score >= 50 ? "mid" : "bad";
       out.innerHTML = `<div class="card"><div class="fl-hero-score">${ring(r.score, 100, { size: 110, stroke: 11, label: flN(r.score), sub: r.missing.length ? "من ١٠٠ (جزئي)" : "من ١٠٠", color: tone === "ok" ? "#22C55E" : tone === "mid" ? "#FACC15" : "#F43F5E" })}
-          <div class="gv"><b>تقييم القوام</b><small class="hint">${f && s && !r.missing.length ? "من الصورتين" : f ? "من صورة القدام بس — ضيف صورة الجنب لتقييم الراس والكتف" : "من صورة الجنب بس — ضيف صورة القدام لتقييم الكتفين والحوض والركبة"}${prev ? " · المرة اللي فاتت " + flN(prev.score) : ""}</small></div></div>
+          <div class="gv"><b>تقييم القوام</b><small class="hint">${!r.missing.length ? "من الصورتين" : f ? "من صورة القدام بس — ضيف صورة الجنب لتقييم الراس والكتف" : "من صورة الجنب بس — ضيف صورة القدام لتقييم الكتفين والحوض والركبة"}${prev ? " · المرة اللي فاتت " + flN(prev.score) : ""}</small></div></div>
         ${r.checks.map(c => `<div class="fl-check"><span class="fl-dot ${c.tone}"></span><div class="fl-cb"><b>${flEsc(c.label)}</b><small>${flEsc(c.val)}</small></div>${c.tone === "ok" ? `<b style="color:#15803D">✓</b>` : `<b style="color:#BE123C">-${c.tone === "mid" ? Math.round(c.pts / 2) : c.pts}</b>`}</div>`).join("")}
         ${r.drill ? `<div class="fl-approx" style="margin-top:10px"><b>🧘 تمرين ٥ دقايق يوميًا: ${flEsc(r.drill.t)}</b><ul style="margin:6px 18px 0">${r.drill.s.map(x => `<li>${flEsc(x)}</li>`).join("")}</ul><small class="hint">صوّر تاني بعد أسبوعين وقارن.</small></div>` : `<div class="fl-approx" style="margin-top:10px">🎉 قوامك كويس في اللي اتقاس. حافظ على حركتك وصوّر كل شهر تتابع.</div>`}
         ${r.missing.length ? `<div class="fl-approx" style="margin-top:10px"><b>ℹ️ التقييم جزئي، الحاجات دي ما اتقاستش:</b><ul style="margin:6px 18px 0">${r.missing.map(x => `<li>${flEsc(x)}</li>`).join("")}</ul><small class="hint">مش معنى كده إنها سليمة. صوّر جنب كامل من الراس للرجلين والوش لناحية واحدة.</small></div>` : ""}
