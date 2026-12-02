@@ -86,6 +86,10 @@ function frame(t){
   last=t;
   px+=(fx-px)*.08; py+=(fy-py)*.08;
   streak*=0.94;
+  /* he asked for no dissolving particles inside the app: pfx is a login-screen guest only */
+  var _app=document.getElementById('appView'), _in=_app&&!_app.classList.contains('hidden');
+  cv.classList.toggle('pfx-off',!!_in);
+  if(_in) return;
   var sh=currentShape(); if(sh[0]!==lastKey){ lastKey=sh[0]; streak=1; } var cur=T(sh[0],sh[1]), st=streak;
   var inApp=!!(document.getElementById('appView')&&!document.getElementById('appView').classList.contains('hidden')), sc=sh[0]==='i-train'?.55:.7;
   ctx.clearRect(0,0,W,H);
