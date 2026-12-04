@@ -101,7 +101,7 @@ function render(host,rows){
   const cur=logs[logs.length-1];
   const dd=k=>(base&&cur&&base[k]&&cur[k]&&base!==cur)?(+cur[k]-+base[k]):0;
   host.innerHTML=`<div class="bb-card">
-    <div class="bb-h"><div class="ic">📐</div><div><span class="bb-eye">BODY BLUEPRINT</span><h2>مخطط جسمك<small>بيترسم من قياساتك المسجلة بس${cur.log_date?" · آخر قياس "+"<bdi dir=\"ltr\">"+esc(cur.log_date)+"</bdi>:""}</small></h2></div></div>
+    <div class="bb-h"><div class="ic">📐</div><div><span class="bb-eye">BODY BLUEPRINT</span><h2>مخطط جسمك<small>بيترسم من قياساتك المسجلة بس${cur.log_date?" · آخر قياس "+"<bdi dir=\"ltr\">"+esc(cur.log_date)+"</bdi>":""}</small></h2></div></div>
     <div class="bb-grid">
       ${figureSVG(cur)}
       <div class="bb-dims">
