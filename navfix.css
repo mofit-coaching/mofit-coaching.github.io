@@ -1,0 +1,46 @@
+/* navfix: opaque blurred bottom bar, clean tab strip edges, centred coach inbox on desktop. */
+
+/* 1. Bottom bar: solid + blur instead of a transparent fade (phones; client bar on desktop too). */
+@media(max-width:899px){
+  html.ii body .nav{
+    background:rgba(11,14,20,.96)!important;background-image:none!important;
+    -webkit-backdrop-filter:blur(18px) saturate(1.3)!important;backdrop-filter:blur(18px) saturate(1.3)!important;
+    border-top:1px solid rgba(244,241,234,.10)!important;
+    box-shadow:0 -10px 24px -12px rgba(0,0,0,.65)!important}
+  html.ii.ii-light body .nav{
+    background:rgba(243,238,227,.97)!important;background-image:none!important;
+    border-top:1px solid rgba(20,17,13,.14)!important;
+    box-shadow:0 -10px 24px -14px rgba(20,17,13,.28)!important}
+}
+@media(min-width:900px){
+  html.ii body:not(.coach-shell) .nav{
+    background:rgba(11,14,20,.96)!important;background-image:none!important;
+    -webkit-backdrop-filter:blur(18px) saturate(1.3)!important;backdrop-filter:blur(18px) saturate(1.3)!important;
+    border-top:1px solid rgba(244,241,234,.10)!important}
+  html.ii.ii-light body:not(.coach-shell) .nav{
+    background:rgba(243,238,227,.97)!important;background-image:none!important;
+    border-top:1px solid rgba(20,17,13,.14)!important}
+}
+
+/* 2. Scrolling tab strip (coach, 8+ tabs): equal padding both ends, tabs snap whole, a half tab peeks as the scroll hint. */
+@media(max-width:899px){
+  html.ii body .nav:has(button:nth-child(8)){
+    padding-inline:14px!important;scroll-padding-inline:14px;
+    scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+  html.ii body .nav:has(button:nth-child(8)) button{
+    flex:0 0 calc((100vw - 28px)/5.4)!important;min-width:0!important;
+    padding-inline:2px!important;scroll-snap-align:start}
+  html.ii body .nav:has(button:nth-child(8)) button span{font-size:.7rem}
+}
+
+/* 4. Desktop coach inbox: the content wrapper sat in one grid column (right of centre). Centre it. */
+@media(min-width:900px){
+  body.coach-shell #main.inb-grid{display:block}
+  body.coach-shell #main.inb-grid>div:only-child{max-width:780px;margin-inline:auto}
+}
+
+/* partly visible tab in the scrolling strip (set by navfix.js) */
+@media(max-width:899px){
+  html.ii body .nav:has(button:nth-child(8)) button{transition:opacity .2s}
+  html.ii body .nav:has(button:nth-child(8)) button.nf-cut{opacity:.35}
+}
