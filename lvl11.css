@@ -73,6 +73,7 @@ body{font-family:var(--l11-ar)}
   /* the coach desk keeps its own side rail; the disc belongs to the client bar */
   body.coach-shell #l11disc{display:none}
   body.coach-shell #nav{--l11x:0%}
+  body.coach-shell #nav button.on svg{opacity:1}
 }
 @keyframes l11beat{
   0%   {transform:translateY(0)    scale(1,1)}
