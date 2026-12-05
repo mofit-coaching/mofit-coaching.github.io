@@ -9,6 +9,7 @@
     home: 'M8 32L32 10L56 32M14 28V54H50V28M26 54V38H38V54M44 14V24',
     train: 'M12 20V44M6 25V39M52 20V44M58 25V39M12 32H52M20 27V37M44 27V37',
     food: 'M8 30H56C56 46 46 56 32 56C18 56 8 46 8 30ZM22 22C22 17 26 17 26 12M34 22C34 17 38 17 38 12M42 22C42 18 46 18 46 14',
+    supps: 'M24 46L46 24A9 9 0 0 0 33 11L11 33A9 9 0 0 0 24 46ZM22 22L36 36',
     habits: 'M32 8A24 24 0 1 0 56 32M22 32L30 40L50 16M50 8L56 14',
     body: 'M8 54H56M14 54V40M26 54V32M38 54V38M50 54V22M10 30L24 20L34 26L54 8M46 8H54V16',
     form: 'M32 12m-5 0a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M32 18V38M16 26L32 22L48 26M32 38L22 56M32 38L42 56M44 44A14 14 0 0 1 36 52',
@@ -84,6 +85,7 @@
       if (disc) { disc.remove(); disc = null; }
       return;
     }
+    if (disc && !nav.contains(disc)) disc = null;
     if (!disc) {
       disc = document.createElement('i');
       disc.id = 'l11disc';
