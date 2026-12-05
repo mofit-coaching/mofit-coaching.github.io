@@ -1,9 +1,12 @@
 /* Self-healing update + build stamp.
    BUILD is this file's own build id. build.json always holds the newest id.
-   If they differ, this copy is stale: drop the service worker and caches
-   (never localStorage, so logins and data stay), then reload once. */
+   If they differ, this copy of the file is an old cached one. The repair is to
+   ask the service worker for the newer build and reload ONCE into it.
+   It never unregisters the worker and never deletes a cache: wiping the offline
+   shell is worse than showing a stale page, and a blank screen after a theme
+   change is the worst possible moment for it. */
 (function(){
-  var BUILD="20261202-pfxphase";
+  var BUILD="20261204-navfix";
   window.MOFIT_BUILD=BUILD;
   function stamp(){
     if(document.getElementById("mfBuild")||!document.body) return;
@@ -23,14 +26,16 @@
       var tried=""; try{ tried=sessionStorage.getItem("mfHealTried")||""; }catch(_){}
       if(tried===latest) return;           /* only once per target build, no loops */
       try{ sessionStorage.setItem("mfHealTried",latest); }catch(_){}
+      /* ask for the newer worker; its own activate step retires its outdated
+         caches, so nothing here has to touch the cache storage at all. */
       if(navigator.serviceWorker){
-        var regs=await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map(function(g){ return g.unregister(); }));
+        try{
+          var regs=await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(function(g){ return g.update().catch(function(){}); }));
+        }catch(_){}
       }
-      if(window.caches){
-        var ks=await caches.keys();
-        await Promise.all(ks.map(function(k){ return caches.delete(k); }));
-      }
+      /* one reload into the newer build. The offline shell stays where it is,
+         so a slow or dropped connection still lands on the last good page. */
       location.replace(location.pathname+"?b="+latest);
     }catch(_){}
   }
