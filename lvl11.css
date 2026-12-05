@@ -42,7 +42,7 @@ body{font-family:var(--l11-ar)}
 body:not(.coach-shell) #nav{
   position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));top:auto;width:auto;
   height:var(--l11-bar);
-  margin:0 auto;padding:0;border:0;border-radius:26px;background:none;box-shadow:none;
+  margin:0 auto;padding:0 10px;border:0;border-radius:26px;background:none;box-shadow:none;
   -webkit-backdrop-filter:none;backdrop-filter:none;max-width:760px;
   display:flex;flex-direction:row;align-items:center;justify-content:space-around;gap:0;
   overflow:visible;z-index:60;direction:rtl;transform:none;
@@ -178,7 +178,7 @@ body.l11-hidden #nav::after{animation-play-state:paused}
 @media (max-width:899px){
   html.ii body:not(.coach-shell) #nav.nav{
     left:12px!important;right:12px!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;
-    max-width:760px!important;padding:0!important;border:0!important;border-radius:26px!important;
+    max-width:760px!important;padding:0 10px!important;border:0!important;border-radius:26px!important;
     overflow:visible!important;overflow-x:visible!important;
     background:none!important;background-image:none!important;box-shadow:none!important;
     -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
