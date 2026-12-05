@@ -20,7 +20,20 @@
 #spotA .sa-cta:focus-visible{outline:3px solid #FFB347;outline-offset:3px}
 #spotA .sa-vig{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 50%,transparent 40%,rgba(7,13,28,.95) 100%);pointer-events:none}
 #spotA .sa-hint{position:absolute;bottom:26px;left:0;right:0;text-align:center;font-size:13px;color:#8fa0bd;letter-spacing:.02em;pointer-events:none}
-#spotA .sa-skip{position:absolute;top:18px;inset-inline-start:20px;background:none;border:0;color:#8fa0bd;font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;z-index:2}
+/* the way out of the spotlight: a real button, not a grey link.
+   Same overlay, same story - only this control changed. */
+#spotA .sa-skip{position:absolute;left:50%;bottom:72px;transform:translateX(-50%);
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:min(280px,72vw);height:52px;padding:0 30px;margin:0;
+  border-radius:999px;border:1px solid rgba(244,233,216,.38);
+  background:#0B1220;color:#F4E9D8;
+  font-family:'Changa','IBM Plex Sans Arabic',sans-serif;font-weight:700;font-size:17px;line-height:1;
+  letter-spacing:.02em;text-decoration:none;cursor:pointer;z-index:3;
+  box-shadow:0 16px 40px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.10);
+  -webkit-tap-highlight-color:transparent}
+#spotA .sa-skip:hover{background:#131C30;border-color:rgba(244,233,216,.6)}
+#spotA .sa-skip:active{transform:translateX(-50%) scale(.985)}
+#spotA .sa-skip:focus-visible{outline:3px solid #FFB347;outline-offset:3px}
 #spotA .sa-ecg{position:absolute;top:0;left:0;right:0;height:70px;opacity:.9;pointer-events:none}
 #spotA .sa-ecg path{fill:none;stroke:#FF6B1A;stroke-width:2.5;filter:drop-shadow(0 0 8px rgba(255,107,26,.8));
   stroke-dasharray:640 640;stroke-dashoffset:1280;animation:saBeat 2.6s linear infinite}
