@@ -92,3 +92,15 @@ body{font-family:var(--l11-ar)}
 }
 /* the beat sleeps when the tab is hidden */
 body.l11-hidden #l11disc,body.l11-hidden #nav::before{animation-play-state:paused}
+
+/* ironink theme (html.ii) forces the old flush bar with !important; the client disc bar wins back its own geometry here. */
+@media (max-width:899px){
+  html.ii body:not(.coach-shell) #nav{
+    left:12px!important;right:12px!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;
+    max-width:760px!important;padding:0!important;border-radius:26px!important;
+    overflow:visible!important;overflow-x:visible!important;
+    background:none!important;background-image:none!important;border:0!important;box-shadow:none!important;
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  /* keep the chat button clear of the disc */
+  html.ii body:not(.coach-shell) #chatFab{bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
+}
