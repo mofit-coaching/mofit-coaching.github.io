@@ -1,8 +1,10 @@
 /* MOFIT level-11 identity layer
    P6 type (Alexandria + Saira Extra Condensed), logo A in the header,
-   hand-drawn icon set, and the locked nav bar: sliding orange disc, cut-out plate,
-   deep resting beat on one clock. Everything here is additive; removing this file
-   and its one <link> returns the site to the previous look. */
+   hand-drawn icon set, and the client nav bar: seated orange disc, cut-out glass
+   plate, and blue heartbeat light on the header's clock.
+   Additive: removing this file and its one <link> returns the site to the previous look.
+
+   v=lvl11-20261205e  (bar re-exported from the approved preview) */
 
 /* P6 type is loaded from Google Fonts (link in index.html): Alexandria + Saira Extra Condensed,
    subset per script, display=swap. Self-hosting is a later swap of six woff2 files. */
@@ -12,6 +14,9 @@
   --l11-num:"Saira Extra Condensed","Outfit",system-ui,sans-serif;
   --l11-disc:54px;
   --l11-bar:58px;
+  /* the heartbeat: one clock for the header line, the disc and the bar light */
+  --l11-beat:3.4s;
+  --l11-blue:96,128,255;
 }
 
 /* P6 type: Alexandria carries Arabic, Saira carries Latin labels and numerals */
@@ -25,82 +30,166 @@ body{font-family:var(--l11-ar)}
   filter:drop-shadow(0 0 10px rgba(255,107,26,.42))}
 @media (max-width:400px){.top-row .logo img.l11-logo{height:23px}}
 
-/* ---------- locked nav: sliding disc, cut-out plate, deep resting beat ---------- */
-  body:not(.coach-shell) #nav{
-    position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));top:auto;width:auto;height:var(--l11-bar);
-    margin:0;padding:0;border:0;border-radius:26px;background:none;box-shadow:none;
-    -webkit-backdrop-filter:none;backdrop-filter:none;max-width:none;
-    display:flex;flex-direction:row;align-items:center;justify-content:space-around;gap:0;
-    overflow:visible;z-index:60;direction:rtl;transform:none;max-width:760px;margin:0 auto;
-  }
-  body:not(.coach-shell) #nav::before{
-    content:"";position:absolute;inset:0;border-radius:26px;pointer-events:none;
-    background:linear-gradient(#10152a,#06080f);
-    border:1px solid rgba(255,255,255,.094);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 16px 34px rgba(0,0,0,.82);
-    -webkit-mask:radial-gradient(circle 30px at var(--l11x,50%) -6px,transparent 0 29px,#000 30.5px);
-    mask:radial-gradient(circle 30px at var(--l11x,50%) -6px,transparent 0 29px,#000 30.5px);
-    animation:l11rim 2.5s cubic-bezier(.4,0,.6,1) infinite;
-  }
-  body:not(.coach-shell) #nav button{
-    flex:1 1 0;min-width:0;height:var(--l11-bar);margin:0;padding:0;border:0;border-radius:0;
-    background:none;box-shadow:none;display:flex;flex-direction:column;align-items:center;
-    justify-content:flex-start;padding-top:10px;gap:1px;color:#d7deee;font-size:10px;line-height:1;position:relative;
-    overflow:visible;
-  }
-  body:not(.coach-shell) #nav button:hover{background:none;color:#eaf0fb}
-  body:not(.coach-shell) #nav button svg{width:25px;height:25px;display:block;transition:opacity .12s linear;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}
-  body:not(.coach-shell) #nav button span{display:none}
-  body:not(.coach-shell) #nav button.on{color:#ffa24a;background:none;box-shadow:none}
-  body:not(.coach-shell) #nav button.on svg{opacity:0}
-  body:not(.coach-shell) #nav button.on{padding-top:6px}
-  body:not(.coach-shell) #nav button.on span{
-    display:block;position:absolute;left:0;right:0;bottom:9px;text-align:center;line-height:1;
-    font-family:var(--l11-ar);font-weight:700;font-size:10px;
-    letter-spacing:0;color:#ffa24a;white-space:nowrap;
-  }
-  #l11disc{
-    position:absolute;left:var(--l11x,50%);top:-33px;width:var(--l11-disc);height:var(--l11-disc);
-    margin-left:calc(var(--l11-disc) / -2);border-radius:50%;z-index:2;pointer-events:none;
-    display:grid;place-items:center;color:#fff;
-    background:radial-gradient(circle at 35% 25%,#ffb36a,#e8590c 62%,#8a2f00);
-    box-shadow:0 0 0 4px #07080e,0 0 30px rgba(255,122,26,.55),inset 0 2px 0 rgba(255,255,255,.55);
-    animation:l11beat 2.5s cubic-bezier(.4,0,.6,1) infinite;
-    will-change:transform;
-  }
-  #l11disc svg{width:26px;height:26px;display:block;transform:translateZ(0)}
-  #l11disc.l11fly{animation:none}
-  /* the coach desk keeps its own bar and rail; the disc bar is for the client only */
-  body.coach-shell #l11disc{display:none}
+/* =====================================================================
+   CLIENT NAV BAR
+   plate -> body:not(.coach-shell) #nav
+   glass surface + blue rim -> ::before
+   travelling light packet -> ::after   (pure CSS, survives innerHTML rewrites)
+   Everything here is CSS-only on the existing markup. The one JS piece is
+   the disc node (#l11disc), which lvl11.js re-creates after every re-render.
+   ===================================================================== */
+
+body:not(.coach-shell) #nav{
+  position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));top:auto;width:auto;
+  height:var(--l11-bar);
+  margin:0 auto;padding:0;border:0;border-radius:26px;background:none;box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;max-width:760px;
+  display:flex;flex-direction:row;align-items:center;justify-content:space-around;gap:0;
+  overflow:visible;z-index:60;direction:rtl;transform:none;
 }
+
+/* the glass plate, its blue rim, and the hole the disc sits in */
+body:not(.coach-shell) #nav::before{
+  content:"";position:absolute;inset:0;width:auto;height:auto;border-radius:26px;pointer-events:none;z-index:0;
+  background:linear-gradient(#10152a,#06080f);
+  border:1px solid rgba(255,255,255,.094);
+  -webkit-mask:radial-gradient(circle 31px at var(--l11x,50%) -3px,transparent 0 30px,#000 31.5px);
+  mask:radial-gradient(circle 31px at var(--l11x,50%) -3px,transparent 0 30px,#000 31.5px);
+  animation:l11rim var(--l11-beat) cubic-bezier(.4,0,.6,1) infinite;
+}
+
+/* the light packet: one streak with a long tail, travelling the bar on the beat */
+body:not(.coach-shell) #nav::after{
+  content:"";position:absolute;inset:0;width:auto;height:auto;border-radius:26px;pointer-events:none;z-index:0;
+  background-image:
+    radial-gradient(30px 1px at 63.67% 50%,rgba(246,250,255,.95),rgba(206,226,255,.45) 55%,rgba(206,226,255,0) 100%),
+    radial-gradient(61px 6.5px at 63.67% 50%,rgba(228,240,255,.95),rgba(146,180,255,.66) 38%,rgba(72,108,255,.28) 70%,rgba(72,108,255,0) 92%),
+    radial-gradient(56px 1.1px at 63.67% 1.6px,rgba(242,247,255,.9),rgba(150,180,255,.45) 45%,rgba(150,180,255,0) 100%),
+    radial-gradient(59px 12px at 63.67% 50%,rgba(84,120,255,.22),rgba(74,104,255,.06) 55%,rgba(74,104,255,0) 80%),
+    linear-gradient(90deg,rgba(52,88,255,0) 0%,rgba(52,88,255,.05) 18%,rgba(66,102,255,.14) 40%,rgba(88,124,255,.26) 60%,rgba(140,174,255,.36) 70%,rgba(190,212,255,.40) 78%,rgba(120,156,255,.22) 85%,rgba(84,118,255,.10) 91%,rgba(74,104,255,.03) 96%,rgba(74,104,255,0) 100%);
+  background-repeat:no-repeat;
+  background-size:300px 100%;
+  background-position:calc(-0.16 * min(100vw - 24px,760px) - 191px) 0;
+  animation:l11travel var(--l11-beat) cubic-bezier(.42,0,.58,1) infinite,
+            l11flare var(--l11-beat) linear infinite;
+}
+
+body:not(.coach-shell) #nav button{
+  flex:1 1 0;min-width:0;height:var(--l11-bar);margin:0;padding:0;border:0;border-radius:0;
+  background:none;box-shadow:none;display:flex;flex-direction:column;align-items:center;
+  justify-content:flex-start;padding-top:10px;gap:1px;color:#d7deee;font-size:10px;line-height:1;
+  position:relative;z-index:1;overflow:visible;
+}
+body:not(.coach-shell) #nav button:hover{background:none;color:#eaf0fb}
+body:not(.coach-shell) #nav button svg{width:25px;height:25px;display:block;transition:opacity .12s linear;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}
+body:not(.coach-shell) #nav button span{display:none}
+body:not(.coach-shell) #nav button.on{color:#ffa24a;background:none;box-shadow:none}
+body:not(.coach-shell) #nav button.on svg{opacity:0}
+/* the active label: seated clear of the disc, cream on the dark plate, halo so it
+   reads even where the disc's glow reaches it */
+body:not(.coach-shell) #nav button.on span{
+  display:block;position:absolute;left:0;right:0;top:37px;bottom:auto;margin:0;padding:0;text-align:center;
+  line-height:1;font-family:var(--l11-ar);font-weight:700;font-size:10.5px;letter-spacing:0;
+  color:#ffdcb8;text-shadow:0 1px 2px rgba(0,0,0,.8);white-space:nowrap;
+}
+/* if the disc node is missing (a re-render that has not been repainted yet),
+   the active tab still shows its icon instead of an empty seat */
+body:not(.coach-shell) #nav:not(:has(#l11disc)) button.on svg{opacity:1}
+
+/* the disc, seated in the plate: 24px of it sits inside the bar, the rest breaks above */
+#l11disc{
+  position:absolute;left:var(--l11x,50%);top:-30px;width:var(--l11-disc);height:var(--l11-disc);
+  margin-left:calc(var(--l11-disc) / -2);border-radius:50%;z-index:2;pointer-events:none;
+  display:grid;place-items:center;color:#fff;
+  background:radial-gradient(circle at 35% 25%,#ffb36a,#e8590c 62%,#8a2f00);
+  box-shadow:0 0 0 4px #07080e,0 0 30px rgba(255,122,26,.55),inset 0 2px 0 rgba(255,255,255,.55);
+  animation:l11beat var(--l11-beat) cubic-bezier(.4,0,.6,1) infinite;
+  will-change:transform;
+}
+#l11disc svg{width:26px;height:26px;display:block;transform:translateZ(0)}
+#l11disc.l11fly{animation:none}
+body.coach-shell #l11disc{display:none}
+
+/* ---- the beat: header line, disc, rim and packet on one 3.4s clock ----
+   the header ECG draws over 0-55% of the cycle and its spike lands near 24%,
+   so the packet travels 0-55% and the light flares at 24%. */
 @keyframes l11beat{
-  0%   {transform:translateY(0)    scale(1,1)}
-  7%   {transform:translateY(2.2px) scale(1.06,.94)}
-  13%  {transform:translateY(-1.2px) scale(.985,1.015)}
-  22%  {transform:translateY(.4px)  scale(1.005,.995)}
-  34%,100% {transform:translateY(0) scale(1,1)}
+  0%,22%  {transform:translateY(0) scale(1,1)}
+  24%     {transform:translateY(2.2px) scale(1.06,.94)}
+  29%     {transform:translateY(-1.2px) scale(.985,1.015)}
+  36%     {transform:translateY(.4px) scale(1.005,.995)}
+  46%,100%{transform:translateY(0) scale(1,1)}
 }
 @keyframes l11rim{
-  0%   {box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 16px 34px rgba(0,0,0,.82),0 -2px 10px rgba(255,122,26,.10)}
-  7%   {box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 16px 34px rgba(0,0,0,.82),0 -2px 30px rgba(255,122,26,.42)}
-  22%  {box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 16px 34px rgba(0,0,0,.82),0 -2px 14px rgba(255,122,26,.16)}
-  34%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 16px 34px rgba(0,0,0,.82),0 -2px 10px rgba(255,122,26,.10)}
+  0%{
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 16px 34px rgba(0,0,0,.82),
+      0 0 0 1px rgba(140,172,255,.20),0 0 12px rgba(var(--l11-blue),.10),0 0 34px rgba(74,100,255,.05),
+      0 -2px 9px rgba(255,122,26,.07)}
+  21%{
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 16px 34px rgba(0,0,0,.82),
+      0 0 0 1px rgba(146,178,255,.34),0 0 14px rgba(var(--l11-blue),.18),0 0 38px rgba(74,100,255,.10),
+      0 -2px 12px rgba(255,122,26,.12)}
+  24%{
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 16px 34px rgba(0,0,0,.82),
+      0 0 0 1px rgba(152,184,255,.62),0 0 18px rgba(var(--l11-blue),.44),0 0 48px rgba(74,100,255,.28),
+      0 -2px 26px rgba(255,122,26,.32)}
+  32%{
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 16px 34px rgba(0,0,0,.82),
+      0 0 0 1px rgba(146,178,255,.30),0 0 14px rgba(var(--l11-blue),.16),0 0 36px rgba(74,100,255,.09),
+      0 -2px 14px rgba(255,122,26,.14)}
+  44%,100%{
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 16px 34px rgba(0,0,0,.82),
+      0 0 0 1px rgba(140,172,255,.20),0 0 12px rgba(var(--l11-blue),.10),0 0 34px rgba(74,100,255,.05),
+      0 -2px 9px rgba(255,122,26,.07)}
 }
+@keyframes l11travel{
+  0%      {background-position:calc(-0.16 * min(100vw - 24px,760px) - 191px) 0}
+  55%     {background-position:calc(1.16 * min(100vw - 24px,760px) - 191px) 0}
+  55.01%  {background-position:calc(-0.16 * min(100vw - 24px,760px) - 191px) 0}
+  100%    {background-position:calc(-0.16 * min(100vw - 24px,760px) - 191px) 0}
+}
+@keyframes l11flare{
+  0%     {opacity:.45}
+  18%    {opacity:.52}
+  22%    {opacity:.74}
+  24.5%  {opacity:1}
+  30%    {opacity:.86}
+  38%    {opacity:.62}
+  55%,100%{opacity:.45}
+}
+
 @media (prefers-reduced-motion:reduce){
-  #l11disc,body #nav::before{animation:none !important}
-  #l11disc{transform:none}
+  body:not(.coach-shell) #nav::after{animation:none;opacity:0}
+  body:not(.coach-shell) #nav::before{animation:none}
+  #l11disc{animation:none}
 }
 /* the beat sleeps when the tab is hidden */
-body.l11-hidden #l11disc,body.l11-hidden #nav::before{animation-play-state:paused}
+body.l11-hidden #l11disc,
+body.l11-hidden #nav::before,
+body.l11-hidden #nav::after{animation-play-state:paused}
 
-/* ironink theme (html.ii) forces the old flush bar with !important; the client disc bar wins back its own geometry here. */
+/* =====================================================================
+   ironink.css (html.ii) and navfix.css force the old flush bar with
+   !important. This block is the only place in this file that uses
+   !important, and it exists only to win those declarations back.
+   If ironink's .nav block is ever scoped or removed, delete this block.
+   ===================================================================== */
 @media (max-width:899px){
-  html.ii body:not(.coach-shell) #nav{
+  html.ii body:not(.coach-shell) #nav.nav{
     left:12px!important;right:12px!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;
-    max-width:760px!important;padding:0!important;border-radius:26px!important;
+    max-width:760px!important;padding:0!important;border:0!important;border-radius:26px!important;
     overflow:visible!important;overflow-x:visible!important;
-    background:none!important;background-image:none!important;border:0!important;box-shadow:none!important;
+    background:none!important;background-image:none!important;box-shadow:none!important;
     -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  /* ironink paints its own orange plate behind the active icon; that is what the
+     label was sitting on. The disc is the only active marker now. */
+  html.ii body:not(.coach-shell) #nav.nav button.on::before{
+    content:none!important;display:none!important;background:none!important;box-shadow:none!important;
+    animation:none!important}
+  html.ii body:not(.coach-shell) #nav.nav button{color:#d7deee!important;background:none!important;box-shadow:none!important}
+  html.ii body:not(.coach-shell) #nav.nav button.on{color:#ffa24a!important}
+  html.ii body:not(.coach-shell) #nav.nav button.on span{color:#ffdcb8!important}
   /* keep the chat button clear of the disc */
   html.ii body:not(.coach-shell) #chatFab{bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
 }
