@@ -26,14 +26,14 @@ body{font-family:var(--l11-ar)}
 @media (max-width:400px){.top-row .logo img.l11-logo{height:23px}}
 
 /* ---------- locked nav: sliding disc, cut-out plate, deep resting beat ---------- */
-  body #nav{
+  body:not(.coach-shell) #nav{
     position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));top:auto;width:auto;height:var(--l11-bar);
     margin:0;padding:0;border:0;border-radius:26px;background:none;box-shadow:none;
     -webkit-backdrop-filter:none;backdrop-filter:none;max-width:none;
     display:flex;flex-direction:row;align-items:center;justify-content:space-around;gap:0;
     overflow:visible;z-index:60;direction:rtl;transform:none;max-width:760px;margin:0 auto;
   }
-  body #nav::before{
+  body:not(.coach-shell) #nav::before{
     content:"";position:absolute;inset:0;border-radius:26px;pointer-events:none;
     background:linear-gradient(#10152a,#06080f);
     border:1px solid rgba(255,255,255,.094);
@@ -42,19 +42,19 @@ body{font-family:var(--l11-ar)}
     mask:radial-gradient(circle 30px at var(--l11x,50%) -6px,transparent 0 29px,#000 30.5px);
     animation:l11rim 2.5s cubic-bezier(.4,0,.6,1) infinite;
   }
-  body #nav button{
+  body:not(.coach-shell) #nav button{
     flex:1 1 0;min-width:0;height:var(--l11-bar);margin:0;padding:0;border:0;border-radius:0;
     background:none;box-shadow:none;display:flex;flex-direction:column;align-items:center;
     justify-content:flex-start;padding-top:10px;gap:1px;color:#d7deee;font-size:10px;line-height:1;position:relative;
     overflow:visible;
   }
-  body #nav button:hover{background:none;color:#eaf0fb}
-  body #nav button svg{width:25px;height:25px;display:block;transition:opacity .12s linear;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}
-  body #nav button span{display:none}
-  body #nav button.on{color:#ffa24a;background:none;box-shadow:none}
-  body #nav button.on svg{opacity:0}
-  body #nav button.on{padding-top:6px}
-  body #nav button.on span{
+  body:not(.coach-shell) #nav button:hover{background:none;color:#eaf0fb}
+  body:not(.coach-shell) #nav button svg{width:25px;height:25px;display:block;transition:opacity .12s linear;filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))}
+  body:not(.coach-shell) #nav button span{display:none}
+  body:not(.coach-shell) #nav button.on{color:#ffa24a;background:none;box-shadow:none}
+  body:not(.coach-shell) #nav button.on svg{opacity:0}
+  body:not(.coach-shell) #nav button.on{padding-top:6px}
+  body:not(.coach-shell) #nav button.on span{
     display:block;position:absolute;left:0;right:0;bottom:9px;text-align:center;line-height:1;
     font-family:var(--l11-ar);font-weight:700;font-size:10px;
     letter-spacing:0;color:#ffa24a;white-space:nowrap;
@@ -70,10 +70,8 @@ body{font-family:var(--l11-ar)}
   }
   #l11disc svg{width:26px;height:26px;display:block;transform:translateZ(0)}
   #l11disc.l11fly{animation:none}
-  /* the coach desk keeps its own side rail; the disc belongs to the client bar */
+  /* the coach desk keeps its own bar and rail; the disc bar is for the client only */
   body.coach-shell #l11disc{display:none}
-  body.coach-shell #nav{--l11x:0%}
-  body.coach-shell #nav button.on svg{opacity:1}
 }
 @keyframes l11beat{
   0%   {transform:translateY(0)    scale(1,1)}
