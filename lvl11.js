@@ -58,14 +58,20 @@
     });
   }
 
+  function centerPx(i, list) {
+    if (!list[i]) return 0;
+    var r = list[i].getBoundingClientRect(), nr = nav.getBoundingClientRect();
+    return (r.left - nr.left) + r.width / 2;
+  }
+
   function activeIndex(list) {
     for (var i = 0; i < list.length; i++) if (list[i].classList.contains('on')) return i;
     return 0;
   }
 
   function place(i, list) {
-    var n = list.length || 1;
-    nav.style.setProperty('--l11x', (((n - i - 0.5) / n) * 100).toFixed(3) + '%');
+    var w = nav.getBoundingClientRect().width || 1;
+    nav.style.setProperty('--l11x', ((centerPx(i, list) / w) * 100).toFixed(3) + '%');
     if (disc) {
       var tb = tabOf(list[i]);
       if (disc.getAttribute('data-tab') !== tb) {
@@ -99,13 +105,13 @@
   function slide(to, from, list) {
     var n = list.length;
     if (!disc || n < 2 || from === to) return;
-    var w = nav.clientWidth, slot = w / n;
-    var xf = w - (from + 0.5) * slot, xt = w - (to + 0.5) * slot;
+    var w = nav.getBoundingClientRect().width || 1;
+    var xf = centerPx(from, list), xt = centerPx(to, list);
     var oldIcon = svg(ICONS[tabOf(list[from])] || ICONS.home, 3.4);
     var newIcon = svg(ICONS[tabOf(list[to])] || ICONS.home, 3.4);
     disc.innerHTML = oldIcon;
     disc.classList.add('l11fly');
-    nav.style.setProperty('--l11x', (((n - to - 0.5) / n) * 100).toFixed(3) + '%');
+    nav.style.setProperty('--l11x', ((xt / w) * 100).toFixed(3) + '%');
     disc.style.left = xf + 'px';
     var t0 = performance.now(), D = 430, swapped = false;
     busy = true;
