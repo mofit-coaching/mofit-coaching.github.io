@@ -25,7 +25,7 @@
       seenLL=1;
       if(ll.classList.contains('out')) return appShown();
       var cs=getComputedStyle(ll);
-      if(cs.display==='none'||cs.visibility==='hidden'||ll.offsetParent===null) return appShown();
+      if(cs.display==='none'||cs.visibility==='hidden'||!ll.getBoundingClientRect().height) return appShown();
       return false;
     }
     return seenLL?appShown():false;
