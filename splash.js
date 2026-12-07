@@ -11,10 +11,24 @@
     requestAnimationFrame(function(){ el.getAnimations({subtree:true}).forEach(function(a){a.pause();a.currentTime=+q[1];}); });
     return;
   }
-  var done=0, mo=null, iv=0, cap=0;
-  function ready(){
+  var done=0, mo=null, iv=0, cap=0, seenLL=0;
+  function appShown(){
     var l=document.getElementById('loginView'), a=document.getElementById('appView');
     return !!((l&&!l.classList.contains('hidden'))||(a&&!a.classList.contains('hidden')));
+  }
+  /* the stage loader (#llScreen, levelloading.js) is what actually covers the screen while
+     the app boots, so the splash owns that beat and hands over when the loader clears.
+     A loader that never appears falls through to the 2.4s ceiling. */
+  function ready(){
+    var ll=document.getElementById('llScreen');
+    if(ll){
+      seenLL=1;
+      if(ll.classList.contains('out')) return appShown();
+      var cs=getComputedStyle(ll);
+      if(cs.display==='none'||cs.visibility==='hidden'||ll.offsetParent===null) return appShown();
+      return false;
+    }
+    return seenLL?appShown():false;
   }
   function off(){ ev.forEach(function(n){ removeEventListener(n,hide,true); }); }
   function hide(){
