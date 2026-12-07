@@ -1,0 +1,39 @@
+/* MO FIT opening screen: the app's boot layer (#boot), rebuilt in CSS.
+   Beat matches mofit-splash-1080x1920.mp4 - halo ignites, doll rises and settles, MO FIT wordmark snaps on.
+   Transform and opacity only, so it stays on the compositor. #boot carries its own CSS-only exit
+   (inline in index.html) so a failed script or image can never trap the app behind it. */
+#boot{overflow:hidden;contain:paint;pointer-events:none}
+#boot .mfs-bd{position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(58% 40% at 50% 21%,rgba(255,124,34,.30),rgba(255,96,12,0) 72%),
+    radial-gradient(90% 46% at 50% 104%,rgba(120,44,6,.34),rgba(120,44,6,0) 72%),
+    #05070c}
+#boot .mfs-stage{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;pointer-events:none}
+#boot .mfs-art{position:relative;aspect-ratio:9/16;height:100%;min-width:100%;transform:translateZ(0);pointer-events:none}
+/* wide viewports: show the whole frame instead of cropping it */
+@media (min-aspect-ratio:9/16){#boot .mfs-art{min-width:0;max-width:100%}}
+#boot .mfs-halo{position:absolute;left:49.7%;top:20.83%;width:67.2%;aspect-ratio:1;border-radius:50%;
+  transform:translate(-50%,-50%) scale(.12);opacity:0;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,132,48,.95) 0%,rgba(255,120,36,.52) 44%,rgba(150,40,0,.16) 70%,rgba(150,40,0,0) 100%);
+  filter:blur(6px);will-change:transform,opacity}
+#boot .mfs-base{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
+  opacity:0;pointer-events:none;will-change:transform,opacity}
+#boot .mfs-wm{position:absolute;left:33.889%;top:38.333%;width:32.037%;height:auto;display:block;
+  opacity:0;pointer-events:none;transform-origin:50% 50%;will-change:transform,opacity}
+@media (prefers-reduced-motion:no-preference){
+  #boot .mfs-halo{animation:mfsHalo .44s cubic-bezier(.2,.7,.3,1) 0s 1 both,
+                           mfsHaloOut .42s ease .95s 1 both}
+  #boot .mfs-base{animation:mfsRise 1.15s cubic-bezier(.38,0,.24,1.02) .3s 1 both}
+  #boot .mfs-wm{animation:mfsSnap .2s cubic-bezier(.2,.85,.3,1) 1.62s 1 both}
+}
+@keyframes mfsHalo{from{opacity:0;transform:translate(-50%,-50%) scale(.12)}
+                   to{opacity:.9;transform:translate(-50%,-50%) scale(1)}}
+@keyframes mfsHaloOut{from{opacity:.9}to{opacity:0}}
+@keyframes mfsRise{from{opacity:0;transform:translateY(1.4%) scale(1.015)}
+                   to{opacity:1;transform:none}}
+@keyframes mfsSnap{0%{opacity:0;transform:scale(1.07)}30%{opacity:1}100%{opacity:1;transform:scale(1)}}
+/* reduced motion: the settled art, held only until the app is usable */
+@media (prefers-reduced-motion:reduce){
+  #boot .mfs-base,#boot .mfs-wm{opacity:1;transform:none}
+  #boot .mfs-halo{opacity:0}
+}

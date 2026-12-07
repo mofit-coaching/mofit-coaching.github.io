@@ -23,7 +23,12 @@
 {"@type":"Person","@id":"https://mofit-coaching.github.io/#coach","name":"محمد علي","alternateName":"Mohamed Ali","jobTitle":"كوتش لياقة بدنية أونلاين","worksFor":{"@id":"https://mofit-coaching.github.io/#business"},"nationality":{"@type":"Country","name":"Egypt"},"knowsAbout":["تدريب القوة","بناء العضلات","التغذية الرياضية","اللياقة البدنية"],"hasCredential":{"@type":"EducationalOccupationalCredential","credentialCategory":"certificate","name":"Certified Fitness Trainer","recognizedBy":{"@type":"Organization","name":"IASST (Vienna)"}},"sameAs":["https://www.instagram.com/mofit_coaching","https://www.tiktok.com/@mofitcoaching"]}
 ]}
 </script>
-<style>html{background:#0A1020}#boot{position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:radial-gradient(500px 360px at 80% 10%,rgba(255,107,26,.45),transparent 62%),radial-gradient(420px 320px at 0% 90%,rgba(91,108,255,.3),transparent 62%),#0A1020;animation:bootout .5s ease 1.35s forwards}#boot .bx{text-align:center;position:relative;direction:ltr}#boot .plates{display:flex;justify-content:center;align-items:center;gap:5px;height:74px}#boot .plate{width:11px;border-radius:4px;background:linear-gradient(90deg,#2A3554,#4A587F 50%,#2A3554);border:1px solid #4A587F;opacity:0}#boot .p1{height:74px}#boot .p2{height:58px}#boot .p3{height:44px}#boot .pl{animation:bslaml .38s cubic-bezier(.2,1.4,.3,1) .05s forwards;transform:translateX(-150px) rotate(-30deg)}#boot .pr{animation:bslamr .38s cubic-bezier(.2,1.4,.3,1) .05s forwards;transform:translateX(150px) rotate(30deg)}#boot .bbar{width:190px;height:6px;border-radius:4px;margin:0 auto;background:linear-gradient(#8B96B3,#E8EDF8 50%,#8B96B3);transform:scaleX(0);animation:bbarx .3s cubic-bezier(.2,1.3,.3,1) .4s forwards}#boot b{display:block;font:400 2.6rem/1 Anton,Outfit,system-ui,sans-serif;letter-spacing:.14em;color:#fff;text-align:center;margin-top:12px;perspective:520px}#boot b span{display:inline-block;opacity:0;transform:rotateX(90deg) translateY(18px);animation:btflip .3s cubic-bezier(.2,1.4,.3,1) forwards}#boot b span:nth-child(1){animation-delay:.55s}#boot b span:nth-child(2){animation-delay:.62s}#boot b span:nth-child(3){opacity:1;transform:none;animation:none;width:.35em}#boot b span:nth-child(4){animation-delay:.72s}#boot b span:nth-child(5){animation-delay:.79s}#boot b span:nth-child(6){animation-delay:.86s}#boot b i{font-style:normal;color:#FF6B1A;text-shadow:0 0 22px rgba(255,107,26,.55)}#boot .becg{width:200px;height:40px;margin:8px auto 0;display:block}#boot .becg path{stroke:#FF6B1A;stroke-width:2.2;fill:none;filter:drop-shadow(0 0 6px rgba(255,107,26,.9));stroke-dasharray:420;stroke-dashoffset:420;animation:btecg .55s ease .95s forwards}#boot .shock{position:absolute;left:50%;top:34%;width:90px;height:90px;border-radius:50%;border:2px solid rgba(255,107,26,.8);opacity:0;transform:translate(-50%,-50%);animation:btshock .55s ease-out .45s forwards}@keyframes bslaml{to{transform:none;opacity:1}}@keyframes bslamr{to{transform:none;opacity:1}}@keyframes bbarx{to{transform:scaleX(1)}}@keyframes btflip{to{opacity:1;transform:none}}@keyframes btecg{to{stroke-dashoffset:0}}@keyframes btshock{0%{opacity:.9;transform:translate(-50%,-50%) scale(.3)}100%{opacity:0;transform:translate(-50%,-50%) scale(3.4)}}@keyframes bootout{to{opacity:0;visibility:hidden}}.login-art .logo-big .wm-t .wm-f{margin-left:.16em}.login-art .st-word span:nth-child(3){margin-left:.18em}@media(prefers-reduced-motion:reduce){#boot{animation-duration:.01s;animation-delay:.3s}#boot *{animation:none!important;opacity:1!important;transform:none!important}}</style>
+<style>html{background:#0A1020}
+/* opening screen: covers the boot, never takes a tap, and clears itself in CSS if the script or image never arrives */
+#boot{position:fixed;inset:0;z-index:10050;background:#05070c;pointer-events:none;animation:bootout .4s ease 2.1s forwards}
+#boot.gone{animation:none;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .28s ease,visibility 0s .28s}
+@keyframes bootout{to{opacity:0;visibility:hidden}}
+.login-art .logo-big .wm-t .wm-f{margin-left:.16em}.login-art .st-word span:nth-child(3){margin-left:.18em}</style>
 <meta name="description" content="MO FIT: كوتشينج لياقة بدنية أونلاين في مصر مع الكوتش محمد علي (مدرب لياقة معتمد IASST فيينا). برنامج تمرين مخصص ونظام غذائي ومتابعة أسبوعية، وكل ده في تطبيق واحد.">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="author" content="محمد علي">
@@ -71,6 +76,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;700&family=Saira+Extra+Condensed:wght@600;700&display=swap">
 <link rel="stylesheet" href="lvl11.css?v=lvl11-20261205g">
 <script defer src="lvl11.js?v=lvl11-20261205f"></script>
+<link rel="preload" as="image" href="splash-base-900.webp" imagesrcset="splash-base-900.webp 900w, splash-base-1080.webp 1080w" imagesizes="(min-aspect-ratio: 9/16) 56.25vh, 100vw">
+<link rel="stylesheet" href="splash.css?v=splash1">
 </head>
 <body>
 <script src="selfheal.js?v=20261205i"></script>
@@ -98,7 +105,17 @@
 <link rel="stylesheet" href="wow-e.css?v=wowe20261129a">
 <script defer src="wow-e.js?v=wowe20261129a"></script>
 <noscript><p style="padding:24px;text-align:center;font-family:sans-serif">Mofit محتاج JavaScript عشان يشتغل.</p></noscript>
-<div id="boot" aria-hidden="true"><div class="bx"><div class="shock"></div><div class="plates"><span class="plate p3 pl"></span><span class="plate p2 pl"></span><span class="plate p1 pl"></span><span style="width:52px"></span><span class="plate p1 pr"></span><span class="plate p2 pr"></span><span class="plate p3 pr"></span></div><div class="bbar"></div><b><span>M</span><span>O</span><span></span><span><i>F</i></span><span><i>I</i></span><span><i>T</i></span></b><svg class="becg" viewBox="0 0 200 40"><path d="M0 20 H62 l8-13 10 26 7-17 5 4 H200" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+<!-- MO FIT opening screen: CSS only, skippable, clears itself if the script never runs -->
+<div id="boot" aria-hidden="true">
+<div class="mfs-bd"></div>
+<div class="mfs-stage"><div class="mfs-art">
+<div class="mfs-halo"></div>
+<img class="mfs-base" src="splash-base-900.webp" srcset="splash-base-900.webp 900w, splash-base-1080.webp 1080w" sizes="(min-aspect-ratio: 9/16) 56.25vh, 100vw" width="1080" height="1920" alt="" decoding="async" fetchpriority="high" onerror="document.getElementById('boot').classList.add('gone')">
+<img class="mfs-wm" src="splash-wm.webp" width="346" height="72" alt="" decoding="async">
+</div></div>
+</div>
+<script>/* backstop: if splash.js itself never loads, drop the opening screen by 1.2s */setTimeout(function(){if(!window.__mfsLive){var b=document.getElementById('boot');if(b)b.classList.add('gone');}},900);</script>
+<script src="splash.js?v=splash1"></script>
 <section id="loginView" class="login hidden">
   <div class="login-art"><svg class="hero-svg" viewBox="0 0 320 130" aria-hidden="true"><defs><linearGradient id="hg" x1="0" x2="1"><stop offset="0" stop-color="#FF6B1A"/><stop offset="1" stop-color="#FFB347"/></linearGradient></defs><circle class="hs-o hs-o1" cx="160" cy="65" r="52" fill="none" stroke="rgba(255,255,255,.14)" stroke-dasharray="4 8"/><circle class="hs-o hs-o2" cx="160" cy="65" r="62" fill="none" stroke="rgba(255,107,26,.35)" stroke-dasharray="2 14"/><path class="hs-pulse" d="M10 65 H110 L124 30 L142 100 L158 48 L170 65 H310" fill="none" stroke="url(#hg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g class="hs-db"><rect x="136" y="55" width="48" height="10" rx="5" fill="#fff" opacity=".0"/></g><circle class="hs-dot" cx="160" cy="65" r="4" fill="#FFB347"/></svg><h1 class="logo-big">MO<b>FIT</b></h1><p>برنامجك · تغذيتك · تطورك — في مكان واحد</p></div>
   <div class="login-card">
