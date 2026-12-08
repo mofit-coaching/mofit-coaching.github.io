@@ -39,7 +39,7 @@ const CSS=`
 `;
 const style=document.createElement("style"); style.textContent=CSS; document.head.appendChild(style);
 
-const dShort=v=>{ try{ return new Intl.DateTimeFormat("ar-EG",{day:"numeric",month:"short"}).format(new Date(v+"T00:00:00")); }catch(e){ return v||""; } };
+const dShort=v=>{ try{ return new Intl.DateTimeFormat("ar-EG",{day:"numeric",month:"short",year:"numeric"}).format(new Date(v+"T00:00:00")); }catch(e){ return v||""; } };
 const lastAct=(c,o)=>[o?.last_set&&o.last_set.slice(0,10),o?.last_habit,o?.last_meal].filter(Boolean).sort().pop()||null;
 const relDay=iso=>{ if(!iso) return "—"; const n=daysBetween(iso,today()); if(n<=0) return "النهارده"; if(n===1) return "امبارح"; if(n===2) return "من يومين"; if(n<=10) return `من ${n} أيام`; return `من ${n} يوم`; };
 
