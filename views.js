@@ -25,8 +25,8 @@ async function boot(){
   S.me=me; $("#loginView").classList.add("hidden"); $("#appView").classList.remove("hidden");
   if(me.role==="assistant"){ S.assistant=true; renderAssistantHome(); return; }
   if(!$("#main").children.length) $("#main").innerHTML=skelCards();
-  await vidsP; flushQueue();
-  if(me.role==="coach"){ S.tab="clients"; await Promise.all([loadClients(),loadCoachTemplates(),loadDietTemplates()]); }
+  if(me.role==="coach") vidsP.catch(()=>{}); else await vidsP; flushQueue();
+  if(me.role==="coach"){ S.tab="clients"; await loadClients(); render(); Promise.all([loadCoachTemplates(),loadDietTemplates()]).catch(()=>{}); return; }
   else { await openClient(me); const qt=new URLSearchParams(location.search).get("tab"); if(qt==="supps"&&S.supps?.length){ S.tab="supps"; } else if(qt==="train"||qt==="food"){ S.tab=qt; if(qt==="food") S.date=today(); } }
   if(document.readyState==="loading") await new Promise(r=>document.addEventListener("DOMContentLoaded",r,{once:true}));
   render();

@@ -3,7 +3,7 @@
    ====================================================================== */
 async function loadClients(){
   const [{ data }, { data:ov }] = await Promise.all([ sb.from("profiles").select("*").eq("role","client").order("created_at",{ascending:false}), sb.rpc("coach_overview") ]);
-  S.coachClients=(data||[]).filter(function(c){var n=String(c.full_name||''),e=String(c.email||''),i=String(c.id||'');return !/^test/i.test(i)&&!/^test/i.test(e)&&n.indexOf('عميل تجريبي')<0;}); S.overview=Object.fromEntries((ov||[]).map(o=>[o.client_id,o])); await loadHealth(); await loadEvents();
+  S.coachClients=(data||[]).filter(function(c){var n=String(c.full_name||''),e=String(c.email||''),i=String(c.id||'');return !/^test/i.test(i)&&!/^test/i.test(e)&&n.indexOf('عميل تجريبي')<0;}); S.overview=Object.fromEntries((ov||[]).map(o=>[o.client_id,o])); await Promise.all([loadHealth(),loadEvents()]);
 }
 function profileFields(p={}){
   return `<div class="grid2">
