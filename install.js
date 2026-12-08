@@ -116,3 +116,6 @@
   }
   setTimeout(show,test?800:20000);
 })();
+
+/* desktop: the library's own close button works there, so ours is phone-only */
+(function(){var st=document.createElement('style');st.textContent='@media(min-width:900px){button[aria-label="إغلاق"]{display:none!important}}';document.head.appendChild(st);})();
