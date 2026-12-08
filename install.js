@@ -32,7 +32,7 @@
     /* one row: icon, MOFIT, install button. No drag handle, no hostname line, no paragraph. */
     ".touch-header{display:none!important}"+
     ".hostname{display:none!important}"+
-    ".install-dialog{padding-bottom:0!important;padding-top:8px!important;max-height:96px!important;height:auto!important}"+
+    ".install-dialog.mobile{padding-bottom:0!important;padding-top:8px!important;max-height:96px!important;height:auto!important}"+
     "pwa-bottom-sheet{padding-bottom:0!important;max-height:96px!important}"+
     ".dialog-body{gap:10px!important;padding:10px 12px!important;align-items:center!important;padding-right:56px!important}"+
     ".dialog-body .about{padding:0!important;gap:2px!important}"+
