@@ -221,3 +221,11 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px soli
 [aria-invalid="true"],input:user-invalid,textarea:user-invalid{border-color:var(--bad,#EF4444)!important}
 .cb:active,.an-chip:active,.bc-x:active,.ml-mdel:active{transform:scale(.92)}
 @media (hover:hover){.cb:hover,.an-chip:hover,.chip:hover,.seg button:hover{filter:brightness(1.06)}}
+
+/* light theme fixes: the dark "طلبات" card stayed navy, and the orange card's sublabel was orange on orange */
+html.ii-light .grid2>.stat.dark,html.ii-light .grid3>.stat.dark,html.ii-light .grid4>.stat.dark{background:linear-gradient(180deg,#F7F6F2,#F0EFEA)!important;border-color:rgba(11,18,32,.06)!important}
+html.ii-light .stat.dark .v,html.ii-light .stat.dark .num{color:#0B1220!important}
+html.ii-light .stat.dark .l{color:#3C4557!important}
+html.ii-light .stat.dark .s{color:#5B6472!important}
+html.ii-light .stat.acc .l,html.ii-light .stat.acc .s{color:rgba(255,255,255,.94)!important}
+html.ii-light .stat.acc .v,html.ii-light .stat.acc .num{color:#fff!important}
