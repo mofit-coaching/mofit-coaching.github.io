@@ -71,7 +71,7 @@ async function viewInbox(el){
   const pend=C.filter(c=>!c.active).length, subs=C.filter(c=>{ const s=subStatus(c); return s&&s.cls!=="good"; }).length, un=Object.values(CHAT.unread).reduce((a,b)=>a+b,0);
   el.innerHTML=`<div class="grid3 inbst" style="margin-bottom:14px"><div class="stat acc"><div class="l">💬 رسائل</div><div class="v num">${un}</div></div>
     <div class="stat"><div class="l">💳 اشتراكات</div><div class="v num">${subs}</div></div><div class="stat dark"><div class="l">🆕 طلبات</div><div class="v num">${pend}</div></div></div>
-    <div class="card"><div class="card-h"><div class="ic acc">📥</div><h2>الوارد<small>${items.length?items.length+" عميل فيهم تنبيهات"+(()=>{ try{ return " · "+ckpRows().filter(r=>r.bucket==="red").length+" محتاجك دلوقتي"; }catch(_){ return ""; } })():"كله تمام 👌 مفيش حاجة مستنية"}</small></h2></div><div id="inbL">${items.map(inboxRow).join("")}</div></div>
+    <div class="card"><div class="card-h"><div class="ic acc">📥</div><h2>الوارد<small>${items.length?items.length+" عميل في القايمة"+(()=>{ try{ return " · "+ckpRows().filter(r=>r.bucket==="red").length+" محتاجك دلوقتي"; }catch(_){ return ""; } })():"كله تمام 👌 مفيش حاجة مستنية"}</small></h2></div><div id="inbL">${items.map(inboxRow).join("")}</div></div>
     <div class="card" id="inbStp"></div>
     <div class="card" id="bcast"></div>
     <button class="btn block" id="inbAll">👥 كل العملاء</button>`;

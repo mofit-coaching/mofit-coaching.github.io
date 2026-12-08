@@ -111,11 +111,11 @@ async function viewCockpit(el){
   const SECS=[["new","🆕 طلبات جديدة"],["red","🔴 محتاجك دلوقتي"],["yellow","🟡 تحت المتابعة"],["green","🟢 على المسار"]];
   const show=r=>F==="all"||r.bucket===F;
   el.innerHTML=`<div class="grid3 inbst ckp-sum" style="margin-bottom:6px">
-      <div class="stat acc" data-f="red"><div class="l">🔴 محتاجك</div><div class="v num">${N.red}</div><div class="s">${un?un+" رسالة جديدة":"رد فوري"}</div></div>
+      <div class="stat acc" data-f="red"><div class="l">🔴 محتاجك</div><div class="v num">${N.red}</div><div class="s">${un?un+" رسالة جديدة":"بند مفتوح"}</div></div>
       <div class="stat" data-f="yellow"><div class="l">🟡 متابعة</div><div class="v num">${N.yellow}</div><div class="s">${subs} اشتراك محتاج نظرة</div></div>
       <div class="stat dark" data-f="green"><div class="l">🟢 على المسار</div><div class="v num">${N.green}</div><div class="s">من ${C.length} عميل</div></div></div>
     <div class="qr-row" id="ckpF" role="group" aria-label="فلتر الرادار" style="display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;padding-bottom:2px">
-      ${[["all","الكل ("+R.length+")"],["red","🔴 محتاجك ("+N.red+")"],["yellow","🟡 متابعة ("+N.yellow+")"],["green","🟢 مسار ("+N.green+")"],["new","🆕 طلبات ("+N.new+")"]].map(([k,l])=>`<button class="chip ${F===k?"on":""}" data-f="${k}">${l}</button>`).join("")}
+      ${[["all","كل العملاء ("+R.length+")"],["red","🔴 محتاجك ("+N.red+")"],["yellow","🟡 متابعة ("+N.yellow+")"],["green","🟢 مسار ("+N.green+")"],["new","🆕 طلبات ("+N.new+")"]].map(([k,l])=>`<button class="chip ${F===k?"on":""}" data-f="${k}">${l}</button>`).join("")}
     </div>
     <div class="card"><div class="card-h"><div class="ic acc">📡</div><h2>رادار الكوتش<small>كل عميل: اشتراكه ونشاطه وتغيّر أسبوعه والخطوة الجاية · آخر تحديث ${new Date().toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"})}</small></h2><button class="btn sm" id="ckpRe" title="تحديث البيانات">🔄</button></div>
       ${R.length?SECS.map(([b,t])=>{ const rows=R.filter(r=>r.bucket===b&&show(r)); return rows.length?`<div class="ckp-sec">${t} (${rows.length})</div>`+rows.map(r=>ckpRow(r,W)).join(""):""; }).join(""):`<p class="hint">مفيش عملاء لسه — أول ما حد يسجّل هيظهر هنا.</p>`}
