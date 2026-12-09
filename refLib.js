@@ -415,6 +415,7 @@ async function viewRefs(el) {
       try {
         out.textContent = "…";
         await refEnsureImg();
+        try { if (window.apLandmarker) apLandmarker.setOptions({ runningMode: "IMAGE", minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 }); } catch (e) {}
         const det = await apDetect(video);
         const lms = det && det.landmarks ? det.landmarks.map(p => [p.x, p.y, p.visibility == null ? 1 : p.visibility]) : null;
         if (!lms) { out.textContent = "مفيش جسم"; st[which] = null; updDiff(); return; }
