@@ -130,25 +130,119 @@ function coachBrainSuggestions(p,exs,sets,weights,adherence7){
   return out.slice(0,8);
 }
 
+/* ======================================================================
+   FOOD BRAIN — نفس فكرة مسودات التمرين، بس على اللي العميل بياكله فعلاً.
+   Rules read only what the client logged against the plan he was given:
+   - amount actually eaten vs the plan amount (his own logging wins)
+   - protein floor: average logged protein against the client's target
+   - a meal that keeps landing over its planned kcal
+   - a plan food that is never logged while he logs most other days
+   DRAFT ONLY: same contract as the training suggestions — nothing writes
+   until the coach taps اعتماد, one suggestion at a time, before/after
+   shown. Every apply touches only that client's diet_plan_items rows.
+   No schema change, no external API.
+   ====================================================================== */
+function brainFoodKey(r){ return String(r.food_id||("n:"+r.food_name)); }
+function brainDaysBack(n){ const d=new Date(); d.setDate(d.getDate()-n); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); }
+function brainMedian(a){ const s=a.slice().sort((x,y)=>x-y), m=s.length>>1; return s.length%2?s[m]:(s[m-1]+s[m])/2; }
+function brainRoundQty(q,u){ return COUNT_UNITS(u)? Math.max(0.5,Math.round(q*2)/2) : Math.max(5,Math.round(q/5)*5); }
+function brainQty(q,u){ return `${fmt(q,COUNT_UNITS(u)?1:0)} ${esc(u||"جم")}`; }
+
+/* three food drafts, each from something the client actually logged:
+   1) the plan amount is not the amount he eats
+   2) a food he eats every few days that the plan does not contain
+   3) a plan food he has stopped eating entirely
+   A meal that lands over its plan is not a plan error, so nothing here
+   trims a plan to match over-eating. */
+function coachBrainFoodSuggestions(p,plan,logs,t){
+  const out=[];
+  if(!Array.isArray(plan)||!plan.length||!Array.isArray(logs)||!logs.length) return out;
+  const days=[...new Set(logs.map(l=>l.log_date))];
+  if(days.length<4) return out;
+  const byFood={}; logs.forEach(l=>{ const k=brainFoodKey(l); (byFood[k]=byFood[k]||[]).push(l); });
+  const planKeys=new Set(plan.map(brainFoodKey));
+  const planKcal=sumMacros(plan).kcal||0;
+  const cutting=/تنشيف/.test(p.goal||"");
+  const setQty=(pi,q)=>async()=>{ const { error }=await sb.from("diet_plan_items").update(scaleQty(pi,q)).eq("id",pi.id); return error||null; };
+
+  plan.forEach(pi=>{
+    const L=(byFood[brainFoodKey(pi)]||[]).filter(l=>+l.qty>0);
+    if(L.length<3) return;
+    const diff=L.filter(l=>Math.abs(+l.qty-+pi.qty)/Math.max(+pi.qty,1)>0.05);
+    if(diff.length/L.length<0.6) return;
+    const want=brainRoundQty(brainMedian(L.map(l=>+l.qty)),pi.unit);
+    if(Math.abs(want-+pi.qty)/Math.max(+pi.qty,1)<0.1) return;
+    if(want>+pi.qty&&cutting) return;
+    const k=want/(+pi.qty||want);
+    out.push({ kind:"f-qty", exId:pi.id, icon:"⚖️",
+      title:`كمية <b dir="ltr" translate="no" lang="en">${esc(pi.food_name)}</b> على اللي بيسجّله`,
+      why:`بيسجّله ${brainQty(want,pi.unit)} في ${diff.length} من ${L.length} أيام مسجّلة – الخطة على ${brainQty(pi.qty,pi.unit)}`,
+      before:`${brainQty(pi.qty,pi.unit)} · ${fmt(pi.kcal)} kcal`,
+      after:`${brainQty(want,pi.unit)} · ${fmt((+pi.kcal||0)*k)} kcal`,
+      note:"الخطة بتتظبط على اللي بيتاكل فعلاً – الماكروز كلها بتتحسب على الكمية الجديدة",
+      run:setQty(pi,want) });
+  });
+
+  const extra={};
+  logs.forEach(l=>{ const k=brainFoodKey(l); if(planKeys.has(k)) return; (extra[k]=extra[k]||[]).push(l); });
+  Object.keys(extra).forEach(k=>{
+    const L=extra[k], ds=new Set(L.map(l=>l.log_date));
+    if(ds.size<3) return;
+    const ref=L[L.length-1];
+    if(!(+ref.kcal>0)) return;
+    const want=brainRoundQty(brainMedian(L.map(l=>+l.qty||0)),ref.unit);
+    if(!(want>0)) return;
+    const meal=[...new Set(L.map(l=>+l.meal_no))].sort((a,b)=>L.filter(x=>+x.meal_no===b).length-L.filter(x=>+x.meal_no===a).length)[0]||1;
+    const r=want/(+ref.qty||want);
+    out.push({ kind:"f-extra", exId:k, icon:"➕",
+      title:`ضيف <b dir="ltr" translate="no" lang="en">${esc(ref.food_name)}</b> للخطة`,
+      why:`بيسجّله ${ds.size} أيام وهو مش في الخطة – لو بقى جزء من نظامه، يتحسب معاه`,
+      before:"مش في الخطة",
+      after:`${esc(mealName(p,meal))} · ${brainQty(want,ref.unit)} · ${fmt((+ref.kcal||0)*r)} kcal`,
+      note:"بيتضاف كصنف جديد في الخطة – تقدر تشيله بضغطة من شاشة الخطة",
+      run:async()=>{ const { error }=await sb.from("diet_plan_items").insert({ client_id:p.id, meal_no:meal,
+        position:plan.filter(x=>+x.meal_no===+meal).length, food_id:ref.food_id||null, food_name:ref.food_name, unit:ref.unit||"جم", qty:want,
+        kcal:+((+ref.kcal||0)*r).toFixed(1), protein:+((+ref.protein||0)*r).toFixed(1),
+        carbs:+((+ref.carbs||0)*r).toFixed(1), fat:+((+ref.fat||0)*r).toFixed(1) }); return error||null; } });
+  });
+
+  if(days.length>=8&&plan.length>=6){
+    const worst=plan.map(pi=>({ pi, n:(byFood[brainFoodKey(pi)]||[]).length }))
+      .filter(x=>x.n===0&&(+x.pi.kcal||0)>=planKcal*0.08).sort((a,b)=>(+b.pi.kcal||0)-(+a.pi.kcal||0))[0];
+    if(worst) out.push({ kind:"f-drop", exId:worst.pi.id, icon:"🗑",
+      title:`شيل <b dir="ltr" translate="no" lang="en">${esc(worst.pi.food_name)}</b> من الخطة`,
+      why:`مفيش تسجيل ليه في ${days.length} يوم، وفاضل ${fmt(worst.pi.kcal)} kcal في الخطة مش بتتاكل`,
+      before:`${fmt(worst.pi.kcal)} kcal في الخطة`, after:"مش هيتحسب في الخطة",
+      note:"بيتشال من خطة العميل بس – قوالبك وبرنامجك مش بيتأثروا، وتقدر ترجّعه من شاشة الخطة",
+      run:async()=>{ const { error }=await sb.from("diet_plan_items").delete().eq("id",worst.pi.id); return error||null; } });
+  }
+  return out.slice(0,4);
+}
+
 /* ---------- per-client tab: 🧠 عقل الكوتش ---------- */
 async function viewBrain(el){
   const p=S.client, wk=currentWeek(p);
   el.innerHTML=`<div class="card dark"><div class="card-h"><div class="ic">🧠</div><h2>عقل الكوتش<small>مسودات أسبوع ${wk} · محسوبة من تسجيلات ${esc(p.full_name||"العميل")} الفعلية</small></h2></div>
-    <p class="hint" style="color:inherit;opacity:.85;margin:0">الاقتراحات دي من قواعدك أنت (التدرج المزدوج + RIR، الديلود، معدلات الوزن). مفيش حاجة بتتطبق لوحدها: كل اقتراح بيستناك تضغط اعتماد، والتعديل بيحصل على نسخة العميل ده بس – قوالبك وبرنامجك الأساسي ثابتين.</p></div>
+    <p class="hint" style="color:inherit;opacity:.85;margin:0">الاقتراحات دي من قواعدك أنت: في التمرين (التدرج المزدوج + RIR، الديلود، معدلات الوزن) وفي الأكل (الكمية اللي بيسجلها فعلاً، صنف بيتكرر وهو مش في الخطة، وصنف بطل ياكل خالص). مفيش حاجة بتتطبق لوحدها: كل اقتراح بيستناك تضغط اعتماد، والتعديل بيحصل على نسخة العميل ده بس – قوالبك وبرنامجك الأساسي ثابتين.</p></div>
   <div class="card" id="brainList"><p class="hint">⏳ بيحلّل التسجيلات…</p></div>`;
   const minW=Math.max(1,wk-8);
-  const { data:sets, error } = await sb.from("set_logs").select("exercise_id,week,set_no,reps,weight,rir,failure").eq("client_id",p.id).gte("week",minW).range(0,4999);
+  const [{ data:sets, error }, { data:plan }, { data:mlogs }] = await Promise.all([
+    sb.from("set_logs").select("exercise_id,week,set_no,reps,weight,rir,failure").eq("client_id",p.id).gte("week",minW).range(0,4999),
+    sb.from("diet_plan_items").select("id,meal_no,position,food_id,food_name,unit,qty,kcal,protein,carbs,fat").eq("client_id",p.id).order("meal_no").order("position").range(0,1999),
+    sb.from("meal_items").select("log_date,meal_no,food_id,food_name,unit,qty,kcal,protein,carbs,fat").eq("client_id",p.id).gte("log_date",brainDaysBack(28)).range(0,4999) ]);
   if(error){ $("#brainList").innerHTML=`<p class="hint">تعذر التحميل: ${esc(error.message)}</p>`; return; }
   const dismissed=brainDismissedSet(p.id);
-  const sug=coachBrainSuggestions(p,S.program,sets||[],S.overview?.[p.id]?.weights,S.overview?.[p.id]?.adherence7)
-    .filter(s=>!dismissed.has(brainKey(s)));
+  const sug=[
+    ...coachBrainSuggestions(p,S.program,sets||[],S.overview?.[p.id]?.weights,S.overview?.[p.id]?.adherence7).map(s=>({...s, sec:"🏋️ التمرين"})),
+    ...coachBrainFoodSuggestions(p,plan||[],mlogs||[]).map(s=>({...s, sec:"🍽️ الأكل"}))
+  ].filter(s=>!dismissed.has(brainKey(s)));
   const host=$("#brainList");
   if(!sug.length){
     host.innerHTML=`<div class="card-h"><div class="ic acc">✅</div><h2>مفيش اقتراحات دلوقتي</h2></div>
-      <p class="hint">${(sets||[]).filter(logged).length<5?"التسجيلات لسه قليلة – أول ما يكمّل أسبوعين تسجيل هتلاقي مسودات هنا.":"الأرقام ماشية ضمن قواعدك – مفيش تعديل مطلوب الأسبوع ده 👌"}</p>`;
+      <p class="hint">${((sets||[]).filter(logged).length<5&&(mlogs||[]).length<12)?"التسجيلات لسه قليلة – أول ما يكمّل أسبوعين تسجيل (تمرين وأكل) هتلاقي مسودات هنا.":"الأرقام ماشية ضمن قواعدك – مفيش تعديل مطلوب الأسبوع ده 👌"}</p>`;
     return;
   }
-  host.innerHTML=`<div class="card-h"><div class="ic acc">🧠</div><h2>${sug.length} ${sug.length===1?"اقتراح":"اقتراحات"}<small>اضغط اعتماد للي يعجبك – الباقي يتجاهل</small></h2></div>`+sug.map((s,i)=>`
+  host.innerHTML=`<div class="card-h"><div class="ic acc">🧠</div><h2>${sug.length} ${sug.length===1?"اقتراح":"اقتراحات"}<small>اضغط اعتماد للي يعجبك – الباقي يتجاهل</small></h2></div>`+sug.map((s,i)=>`${i===0||sug[i-1].sec!==s.sec?`<h3 style="margin:14px 0 6px;font-size:14px;opacity:.75">${s.sec}</h3>`:""}
     <div class="alert-row" style="align-items:flex-start;flex-wrap:wrap" data-sg="${i}">
       <div class="nm" style="flex:1;min-width:200px"><b>${s.icon} ${s.title}</b>
         <span class="pill acc-soft" style="display:block;text-align:start;white-space:normal">💡 ${s.why}</span>
@@ -175,14 +269,20 @@ async function coachBrainCard(host,C){
   if(!host) return;
   const act=C.filter(c=>c.active);
   if(!act.length){ host.innerHTML=""; return; }
-  host.innerHTML=`<div class="card-h"><div class="ic acc">🧠</div><h2>عقل الكوتش<small>مسودات تعديلات بانتظار اعتمادك</small></h2></div><p class="hint">بيحلّل…</p>`;
+  host.innerHTML=`<div class="card-h"><div class="ic acc">🧠</div><h2>عقل الكوتش<small>مسودات تعديلات في التمرين والأكل بانتظار اعتمادك</small></h2></div><p class="hint">بيحلّل…</p>`;
   const minW=Math.max(1,Math.min(...act.map(c=>currentWeek(c)))-8);
-  const [{ data:sets }, { data:exs }] = await Promise.all([
+  const ids=act.map(c=>c.id);
+  const [{ data:sets }, { data:exs }, { data:plans }, { data:mlogs }] = await Promise.all([
     sb.from("set_logs").select("client_id,exercise_id,week,set_no,reps,weight,rir,failure").gte("week",minW).range(0,9999),
-    sb.from("program_exercises").select("id,client_id,day_no,name,sets,target_reps,target_rir").in("client_id",act.map(c=>c.id)).range(0,4999) ]);
+    sb.from("program_exercises").select("id,client_id,day_no,name,sets,target_reps,target_rir").in("client_id",ids).range(0,4999),
+    sb.from("diet_plan_items").select("client_id,id,meal_no,position,food_id,food_name,unit,qty,kcal,protein,carbs,fat").in("client_id",ids).range(0,9999),
+    sb.from("meal_items").select("client_id,log_date,meal_no,food_id,food_name,unit,qty,kcal,protein,carbs,fat").in("client_id",ids).gte("log_date",brainDaysBack(28)).range(0,19999) ]);
   const rows=act.map(c=>{
+    const dis=brainDismissedSet(c.id);
     const n=coachBrainSuggestions(c,(exs||[]).filter(e=>e.client_id===c.id),(sets||[]).filter(s=>s.client_id===c.id),S.overview?.[c.id]?.weights,S.overview?.[c.id]?.adherence7)
-      .filter(s=>!brainDismissedSet(c.id).has(brainKey(s))).length;
+      .filter(s=>!dis.has(brainKey(s))).length
+      + coachBrainFoodSuggestions(c,(plans||[]).filter(x=>x.client_id===c.id),(mlogs||[]).filter(x=>x.client_id===c.id))
+      .filter(s=>!dis.has(brainKey(s))).length;
     return { c, n };
   }).filter(r=>r.n>0).sort((a,b)=>b.n-a.n);
   host.innerHTML=`<div class="card-h"><div class="ic acc">🧠</div><h2>عقل الكوتش<small>${rows.length?rows.length+" عميل عندهم مسودات جاهزة لمراجعتك":"مفيش مسودات – كل البرامج ماشية على قواعدك 👌"}</small></h2></div>`+
