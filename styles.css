@@ -1428,3 +1428,16 @@ input[type=url],input[placeholder*="youtu"]{direction:ltr;text-align:left}
 /* chat button never sits on the rest timer: lift it above the timer bar while the timer is showing */
 #chatFab{transition:bottom .2s ease}
 body:has(#timer:not(.hidden)) #chatFab{bottom:calc(158px + env(safe-area-inset-bottom))}
+
+/* ---------- food board: edit a quantity where it is shown ---------- */
+/* The number on the row is the control. Same row, same food, same place:
+   tap it, step it, save. Nothing is re-searched and nothing moves. */
+.qbtn{background:none;border:0;padding:2px 5px;margin:-2px 0;font:inherit;color:var(--acc,#ff6a13);font-weight:800;cursor:pointer;border-radius:8px;min-height:26px}
+.qbtn::after{content:" ✎";font-size:.72em;opacity:.7}
+.qbtn:active{background:var(--acc-soft,rgba(255,106,19,.14))}
+.item.qedit{background:var(--acc-soft,rgba(255,106,19,.10));align-items:flex-start;flex-wrap:wrap;gap:8px}
+.item.qedit .nm b{display:block;margin-bottom:2px}
+.qrow{display:flex;align-items:center;gap:6px;margin:4px 0 2px}
+.qrow button{width:36px;height:36px;border-radius:11px;border:1.5px solid var(--soft,#E5E7EB);background:var(--raise,#fff);color:inherit;font-size:1.15rem;font-weight:800;cursor:pointer;line-height:1;padding:0}
+.qrow input{width:92px;text-align:center;font-weight:800;font-size:1rem;padding:7px 6px;border-radius:11px;border:1.5px solid var(--soft,#E5E7EB);background:var(--raise,#fff);color:inherit;min-height:36px}
+.qprev{display:block;margin-top:3px;font-size:.76rem;color:var(--slate,#64748B)}
