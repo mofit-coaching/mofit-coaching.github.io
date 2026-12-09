@@ -15,14 +15,15 @@ async function viewPosing(el){
   const rows=data||[];
   let annMap={};
   if(rows.length){ const { data:anns, error:ae } = await sb.from("posing_annotations").select("checkin_id,moments").in("checkin_id",rows.map(r=>r.id)); if(!ae) (anns||[]).forEach(a=>{ annMap[a.checkin_id]=a.moments||[]; }); }
-  el.innerHTML=`${coach?"":`<div class="card"><div class="card-h"><div class="ic acc">🎬</div><h2>فيديو بوزينج جديد<small>خاص بينك وبين الكوتش بس · بيتصغّر تلقائياً قبل الرفع · أقصى حجم 50 ميجا · mp4 / mov / webm</small></h2></div>
-      <label class="f">ملاحظة (اختياري)<input id="poN" placeholder="مثلاً: البوزات الإلزامية، إضاءة الجيم"></label>
+  el.innerHTML=`<div class="card"><div class="card-h"><div class="ic acc">🎬</div><h2>${coach?"ارفع فيديو العميل":"فيديو بوزينج جديد"}<small>${coach?"فيديو من جهازك (اللي وصلك على واتساب مثلاً) بيدخل ملف العميل، وتعلّم عليه بالرسم وهو يشوفه هنا · بيتصغّر تلقائياً · أقصى حجم 50 ميجا · mp4 / mov / webm":"خاص بينك وبين الكوتش بس · بيتصغّر تلقائياً قبل الرفع · أقصى حجم 50 ميجا · mp4 / mov / webm"}</small></h2></div>
+      <label class="f">ملاحظة (اختياري)<input id="poN" placeholder="${coach?"مثلاً: فورم سكوات وصلك على واتساب":"مثلاً: البوزات الإلزامية، إضاءة الجيم"}"></label>
       <input type="file" id="poF" accept="video/mp4,video/quicktime,video/webm" style="margin:8px 0">
       <div class="prog" id="poP" style="display:none"><i style="width:0%"></i></div>
-      <button class="btn primary block" id="poGo">رفع للكوتش</button></div>`}
-    <div id="poL">${rows.length?rows.map(r=>poseCard(r,coach,annMap[r.id])).join(""):emptyBox("🎬","لسه مفيش فيديوهات",coach?"العميل لسه مارفعش فيديوهات بوزينج.":"صوّر البوزات وارفعها من فوق عشان الكوتش يراجع وقفتك.")}</div>`;
+      <button class="btn primary block" id="poGo">${coach?"ارفع وعلّق عليه":"رفع للكوتش"}</button></div>
+    <div id="poL">${rows.length?rows.map(r=>poseCard(r,coach,annMap[r.id])).join(""):emptyBox("🎬","لسه مفيش فيديوهات",coach?"مفيش فيديوهات للعميل ده لسه — ارفع واحد من فوق أو استنى هو يرفع.":"صوّر البوزات وارفعها من فوق عشان الكوتش يراجع وقفتك.")}</div>`;
   el.querySelectorAll("[data-pv]").forEach(async v=>{ const u=await poseUrl(v.dataset.pv); if(u){ v.src=u; } else v.replaceWith(Object.assign(document.createElement("p"),{className:"hint",textContent:"الفيديو مش متاح"})); });
-  if(!coach){
+  {
+    const goLabel=coach?"ارفع وعلّق عليه":"رفع للكوتش";
     $("#poGo").onclick=async()=>{
       const f0=$("#poF").files[0]; if(!f0) return toast("اختار فيديو الأول");
       let f=f0;
@@ -34,17 +35,17 @@ async function viewPosing(el){
         if(window.mlShrinkVideo) f=await mlShrinkVideo(f,x=>{ if(bar) bar.style.width=Math.round(x*100)+"%"; });
         if(bar) bar.style.width="0%";
       }
-      if(f.size>POSE_MAX){ btn.disabled=false; btn.textContent="رفع للكوتش"; $("#poP").style.display="none"; return toast("الفيديو أكبر من 50 ميجا"); }
+      if(f.size>POSE_MAX){ btn.disabled=false; btn.textContent=goLabel; $("#poP").style.display="none"; return toast("الفيديو أكبر من 50 ميجا"); }
       const ext=(f.name.split(".").pop()||"mp4").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5)||"mp4";
       const ct=f.type||(ext==="mov"?"video/quicktime":"video/mp4");
-      if(!/^video\/(mp4|quicktime|webm)$/.test(ct)){ btn.disabled=false; btn.textContent="رفع للكوتش"; $("#poP").style.display="none"; return toast("النوع ده مش مدعوم (mp4 / mov / webm)"); }
+      if(!/^video\/(mp4|quicktime|webm)$/.test(ct)){ btn.disabled=false; btn.textContent=goLabel; $("#poP").style.display="none"; return toast("النوع ده مش مدعوم (mp4 / mov / webm)"); }
       btn.textContent="جاري الرفع…";
-      const path=`${p.id}/${Date.now()}.${ext}`;
+      const path=`${p.id}/${coach?"coach-":""}${Date.now()}.${ext}`;
       const { error:ue } = await sb.storage.from("posing").upload(path,f,{contentType:ct,upsert:false});
-      if(ue){ btn.disabled=false; btn.textContent="رفع للكوتش"; $("#poP").style.display="none"; return toast("تعذر الرفع"); }
-      const { error:ie } = await sb.from("posing_checkins").insert({client_id:p.id,note:$("#poN").value.trim()||null,video_path:path});
-      if(ie){ await sb.storage.from("posing").remove([path]); btn.disabled=false; btn.textContent="رفع للكوتش"; return toast("تعذر الحفظ"); }
-      toast("✓ اترفع للكوتش"); viewPosing(el);
+      if(ue){ btn.disabled=false; btn.textContent=goLabel; $("#poP").style.display="none"; return toast("تعذر الرفع"); }
+      const { error:ie } = await sb.from("posing_checkins").insert({client_id:p.id,note:$("#poN").value.trim()||(coach?"فيديو من الكوتش":null),video_path:path});
+      if(ie){ await sb.storage.from("posing").remove([path]); btn.disabled=false; btn.textContent=goLabel; $("#poP").style.display="none"; return toast("تعذر الحفظ"); }
+      toast(coach?"✓ اترفع — افتح «تحليل» وعلّق عليه":"✓ اترفع للكوتش"); viewPosing(el);
     };
   }
   el.querySelectorAll("[data-pdel]").forEach(b=>b.onclick=async()=>{
