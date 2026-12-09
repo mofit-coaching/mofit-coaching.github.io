@@ -1091,7 +1091,7 @@ function cmpCss() {
 .cmp-root{position:fixed;inset:0;z-index:2100;background:#0B1220;color:#F1F5F9;display:flex;flex-direction:column;direction:rtl;font-family:inherit;overscroll-behavior:contain}
 .cmp-top{display:flex;align-items:center;gap:8px;padding:10px 12px}
 .cmp-top b{flex:1;font-size:1rem}
-.cmp-diff{font-weight:800;color:#FDBA74;font-variant-numeric:tabular-nums}
+.cmp-diff{font-weight:800;color:#FDBA74;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
 .cmp-pick{display:flex;gap:6px;padding:0 12px 6px;flex-wrap:wrap}
 .cmp-pick select,.cmp-pick input[type=text]{flex:1;min-width:120px;border:1px solid #2B3750;background:#162036;color:#F1F5F9;border-radius:12px;padding:8px 10px;font-family:inherit;font-size:.85rem}
 .cmp-pick button{border:1px solid #2B3750;background:#162036;color:#F1F5F9;border-radius:12px;padding:8px 12px;font-weight:700;font-family:inherit;font-size:.85rem;cursor:pointer}
@@ -1109,7 +1109,7 @@ function cmpCss() {
 .cmp-hint:empty{display:none}
 .cmp-hint b{color:#FDE68A}
 .cmp-hint button{margin-inline-start:6px;border:1px solid #2B3750;background:#162036;color:#F1F5F9;border-radius:10px;padding:4px 8px;font-family:inherit;font-size:.75rem;font-weight:700;cursor:pointer}
-@media (max-width:560px){.cmp-grid{flex-direction:column}.cmp-pane{flex:none}.cmp-wrap{max-height:34vh}}`;
+@media (max-width:560px){.cmp-grid{flex-direction:column}.cmp-pane{flex:none}.cmp-wrap{max-height:34vh}.cmp-pick{flex-direction:column;align-items:stretch}.cmp-pick select,.cmp-pick input[type=text],.cmp-pick button{width:100%}}`;
   document.head.appendChild(st);
 }
 function cmpSlug(v) { return String(v || "").trim().replace(/\s+/g, "-").slice(0, 40); }
