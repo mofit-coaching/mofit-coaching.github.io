@@ -16,6 +16,8 @@
   const GOALS = [["تنشيف",0.80],["ثبات",1.00],["تضخيم",1.10]];
   const PROTEIN_GPK = {"تنشيف":2.2,"ثبات":1.8,"تضخيم":1.8};
   const FAT_GPK     = {"تنشيف":0.8,"ثبات":0.9,"تضخيم":1.0};
+  const PROTEIN_LBM = {"تنشيف":2.6,"ثبات":2.2,"تضخيم":2.2}; /* g per kg of lean mass */
+  const PROTEIN_CAP = 200;              /* absolute grams, so a 120 kg client is not handed 264 g */
   const SALT_G = 5;                      /* WHO upper limit */
   const SODIUM_MG = 2000;                /* 5 g salt / 2.5 */
   const MICROS = [
@@ -57,8 +59,16 @@
       o.kcalF=`${r0(o.tdee)} × ${i.goalF} = ${r0(o.kcal)} (${i.goal==="تنشيف"?"−20%":i.goal==="تضخيم"?"+10%":"ثبات"})`;
     }
     if(o.kcal&&i.weight){
-      const pk=PROTEIN_GPK[i.goal]||1.8, fk=FAT_GPK[i.goal]||0.9;
-      o.pG=i.weight*pk; o.pF=`${pk} × ${r1(i.weight)} = ${r0(o.pG)} جم (${r0(o.pG*4)} kcal)`;
+      const fk=FAT_GPK[i.goal]||0.9;
+      if(o.lbm){
+        const lk=PROTEIN_LBM[i.goal]||2.2, raw=o.lbm*lk;
+        o.pG=Math.min(raw,PROTEIN_CAP);
+        o.pF=`${lk} × ${r1(o.lbm)} كجم كتلة خالية من الدهون = ${r0(raw)} جم`+(raw>PROTEIN_CAP?` · محدود بسقف ${PROTEIN_CAP} جم`:` · (${r0(o.pG*4)} kcal)`);
+      } else {
+        const pk=PROTEIN_GPK[i.goal]||1.8, raw=i.weight*pk;
+        o.pG=Math.min(raw,PROTEIN_CAP);
+        o.pF=`${pk} × ${r1(i.weight)} = ${r0(raw)} جم`+(raw>PROTEIN_CAP?` · محدود بسقف ${PROTEIN_CAP} جم`:` · (${r0(o.pG*4)} kcal)`);
+      }
       o.fG=i.weight*fk; o.fF=`${fk} × ${r1(i.weight)} = ${r0(o.fG)} جم (${r0(o.fG*9)} kcal)`;
       const left=o.kcal-o.pG*4-o.fG*9;
       o.cG=Math.max(left,0)/4;
@@ -76,7 +86,7 @@
   function fromProfile(p){
     return {
       sex:p.sex||"", age:n(p.age), height:n(p.height_cm),
-      weight:n(p.start_weight), bf:null,
+      weight:n(p.start_weight), bf:n(p.body_fat_pct),
       act:n(p.activity_factor)||1.2,
       goal:(GOALS.find(g=>g[0]===p.goal)||GOALS[1])[0],
       goalF:(GOALS.find(g=>g[0]===p.goal)||GOALS[1])[1]
@@ -169,7 +179,7 @@
 
     body.querySelector("#cxSave").onclick=async()=>{
       const i=read();
-      const patch={sex:i.sex||null,age:i.age,height_cm:i.height,start_weight:i.weight,activity_factor:i.act,goal:i.goal};
+      const patch={sex:i.sex||null,age:i.age,height_cm:i.height,start_weight:i.weight,activity_factor:i.act,goal:i.goal,body_fat_pct:i.bf};
       const { error } = await sb.from("profiles").update(patch).eq("id",p.id);
       if(error){ toast("تعذر الحفظ: "+(error.message||"")); return; }
       Object.assign(p,patch); toast("✓ اتحفظ في بيانات العميل"); closeSheet();
@@ -196,13 +206,16 @@
 
   function enhance(el){
     if(!el||!el.isConnected) return;
-    const host=el.querySelector(".card.dark");
-    if(!host||!S.client) return;
+    if(!S.client) return;
+    const cards=[].slice.call(el.querySelectorAll(".card"));
+    const host=cards.find(c=>/الأهداف المحسوبة/.test(c.innerText||""));
+    if(!host) return;
     if(el.querySelector("#cxCard")) return;
     const card=document.createElement("div");
     card.className="card dark"; card.id="cxCard";
     card.innerHTML=cardHTML(S.client);
-    host.insertAdjacentElement("afterend",card);
+    host.insertAdjacentElement("beforebegin",card);
+    host.style.display="none"; /* replaced by the calculator card above */
     card.querySelector("#cxOpen").onclick=()=>openCalc(S.client);
   }
 
