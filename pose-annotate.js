@@ -67,6 +67,7 @@ function anInjectStyles() {
 .an-chip{flex:none;border:1px solid #2B3750;background:#162036;color:#94A3B8;border-radius:999px;padding:3px 9px;font-size:.72rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap}
 .an-chip.on{background:#38BDF8;border-color:#38BDF8;color:#0B1220}
 .an-hint{flex:none;text-align:center;font-size:.75rem;color:#94A3B8;padding:0 12px calc(8px + env(safe-area-inset-bottom,0px))}
+@media (max-width:430px){.an-top{padding:8px 10px}.an-top b{font-size:.92rem}.an-trans{gap:4px;padding:6px 8px}.an-trans .an-btn{padding:7px 9px;min-width:0}.an-spd{padding:3px 7px;font-size:.7rem}.an-time{font-size:.7rem}.an-tool{padding:6px 9px;font-size:.78rem}}
 `;
   document.head.appendChild(st);
 }
@@ -655,7 +656,7 @@ async function anFreshCheck() {
 async function openAnnotateStudio(checkin, videoUrl, moments, onSaved) {
   if (await anFreshCheck()) return;
   if (AN) anClose();
-  AN = { mode: "edit", checkin, moments: (moments || []).map(m => ({ ...m, strokes: (m.strokes || []).map(s => ({ ...s })) })), curId: null, tool: "pen", color: AN_COLORS[0], dirty: false, pending: [], drawing: null, textAt: null, jointNote: null, photoShow: null, chartSel: null, showSkel: true, auto: null };
+  AN = { mode: "edit", checkin, wasEmpty: !(moments || []).length, moments: (moments || []).map(m => ({ ...m, strokes: (m.strokes || []).map(s => ({ ...s })) })), curId: null, tool: "pen", color: AN_COLORS[0], dirty: false, pending: [], drawing: null, textAt: null, jointNote: null, photoShow: null, chartSel: null, showSkel: true, auto: null };
   AN.curId = AN.moments[0]?.id || null;
   const root = AN.root = anShell("🎯 تحليل الفيديو", "حفظ التحليل");
   root.querySelector('[data-an="close"]').onclick = anClose;
@@ -955,6 +956,10 @@ AN.photoPicked = async ev => {
       }
       if (error) { btn.disabled = false; btn.textContent = "حفظ التحليل"; return toast("تعذر الحفظ، جرّب تاني"); }
       await sb.from("posing_checkins").update({ reviewed_at: new Date().toISOString() }).eq("id", AN.checkin.id);
+      if (AN.wasEmpty) {
+        const cid = AN.checkin.client_id;
+        try { await sb.from("messages").insert({ client_id: cid, sender_role: "coach", kind: "text", body: "🎯 حطيتلك تحليل بالرسم على الفيديو — افتح تبويب «بوزينج» واضغط «شوف تحليل الكوتش بالرسم»" }); } catch (_) {}
+      }
       AN.dirty = false;
       toast("✓ اتحفظ التحليل، العميل هيشوفه");
       const cb = onSaved; anClose(); if (cb) cb();
@@ -971,6 +976,7 @@ async function openAnnotateViewer(checkin, videoUrl, moments) {
   root.querySelector('[data-an="close"]').onclick = anClose;
   root.querySelector(".an-tools").remove();
   root.querySelector(".an-note").remove();
+  const autoHint = root.querySelector(".an-auto-hint"); if (autoHint) autoHint.remove();
   const hint = document.createElement("div");
   hint.className = "an-hint";
   hint.textContent = "اضغط على لقطة عشان توقف عندها";

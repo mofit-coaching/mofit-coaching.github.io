@@ -68,7 +68,8 @@ async function viewPosing(el){
 function poseCard(r,coach,ann){
   const d=new Date(r.created_at).toLocaleDateString("ar-EG",{day:"numeric",month:"long"});
   const hasAnn=ann&&ann.length;
-  return `<div class="card"><div class="card-h"><div class="ic">🎬</div><h2>${d}<small>${r.reviewed_at?"✅ الكوتش راجع":"⏳ مستني مراجعة الكوتش"}</small></h2>${coach?`<button class="btn sm" data-pan="${r.id}" title="ارسم وعلّق على الفيديو">🎯 تحليل${hasAnn?" ✓":""}</button>`:""}<button class="btn sm danger" data-pdel="${r.id}" title="حذف الفيديو من كل مكان">حذف</button></div>
+  const isForm=/^مراجعة فورم/.test(r.note||"");
+  return `<div class="card"><div class="card-h"><div class="ic">${isForm?"🏋️":"🎬"}</div><h2>${d}<small>${r.reviewed_at?"✅ الكوتش راجع":"⏳ مستني مراجعة الكوتش"}</small></h2>${coach?`<button class="btn sm" data-pan="${r.id}" title="ارسم وعلّق على الفيديو">🎯 تحليل${hasAnn?" ✓":""}</button>`:""}<button class="btn sm danger" data-pdel="${r.id}" title="حذف الفيديو من كل مكان">حذف</button></div>
     ${r.video_path?`<video data-pv="${esc(r.video_path)}" controls playsinline preload="metadata" style="width:100%;border-radius:14px;background:#000;max-height:60vh"></video>`:""}
     ${r.note?`<p class="hint">📝 ${esc(r.note)}</p>`:""}
     ${!coach&&hasAnn?`<button class="btn primary block" data-pav="${r.id}" style="margin:8px 0">🎯 شوف تحليل الكوتش بالرسم</button>`:""}
