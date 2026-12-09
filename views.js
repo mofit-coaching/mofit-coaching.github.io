@@ -330,7 +330,7 @@ async function viewTrain(el){
           failure:v("failure").classList.contains("on"), tempo:v("tempo").value.trim()||null, rest_sec:num(v("rest_sec").value), notes:[alt?"بديل: "+alt:null, v("notes").value.trim()||null].filter(Boolean).join(" · ")||null };
         if(rec.rir===0){ rec.failure=true; v("failure").classList.add("on"); }
         const wasDone=row.classList.contains("done");
-        const { data:saved, error, queued } = await dbWrite({op:"upsert",table:"set_logs",row:rec,onConflict:"exercise_id,week,set_no"});
+        const { data:saved, error, queued } = await dbWrite({op:"upsert",table:"set_logs",row:rec,onConflict:"client_id,exercise_id,week,set_no"});
         if(error){ toast("خطأ في الحفظ: "+error.message); return; }
         if(queued) toast("📴 اتحفظت على الموبايل");
         if(S.me.role!=="coach"&&S.week===wkNow) markWorkoutStart(p.id,S.day);
