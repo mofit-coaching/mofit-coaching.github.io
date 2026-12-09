@@ -25,6 +25,28 @@ function today(){ const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneO
 function addDays(iso,n){ const d=new Date(iso+"T00:00:00Z"); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
 function daysBetween(a,b){ return Math.round((new Date(b+"T00:00:00Z")-new Date(a+"T00:00:00Z"))/864e5); }
 function niceDate(iso){ if(iso===today()) return "النهارده"; if(iso===addDays(today(),-1)) return "امبارح"; return window.dayjs?dayjs(iso+"T00:00:00").format("dddd D MMMM"):new Date(iso+"T00:00:00").toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long"}); }
+/* Home offline cache: the last successful read of the home cards is kept on the
+   phone, so a client with no signal still sees their real numbers instead of
+   skeletons. Scoped to the home view only. */
+function homeCacheKey(cid,k){ return "mofit_home_"+cid+"_"+k; }
+async function homeQuery(cid,k,run,ms){
+  let r=null,err=null;
+  try{ r=await Promise.race([Promise.resolve(run()).then(x=>x,()=>null),new Promise(res=>setTimeout(()=>res(null),ms||3000))]); }catch(e){ err=e; }
+  if(r && !r.error && Array.isArray(r.data)){
+    try{ localStorage.setItem(homeCacheKey(cid,k), JSON.stringify({t:Date.now(),d:r.data})); }catch(e){}
+    return r;
+  }
+  try{
+    const raw=localStorage.getItem(homeCacheKey(cid,k));
+    if(raw){ const o=JSON.parse(raw); if(o&&Array.isArray(o.d)) return {data:o.d,error:null,cachedAt:o.t}; }
+  }catch(e){}
+  return r||{data:[],error:err};
+}
+function homeCacheNewest(cid){
+  let t=0;
+  try{ ["meals","habits","body","sets"].forEach(k=>{ const raw=localStorage.getItem(homeCacheKey(cid,k)); if(raw){ const o=JSON.parse(raw); if(o&&+o.t>t) t=+o.t; } }); }catch(e){}
+  return t||null;
+}
 function toast(msg){ document.querySelectorAll(".toast").forEach(t=>t.remove()); const t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2200); }
 function avg(a){ const x=a.filter(v=>v!==null&&v!==undefined&&!isNaN(v)); return x.length? x.reduce((s,v)=>s+ +v,0)/x.length : null; }
 function genPass(){ const c="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"; const a=new Uint32Array(10); crypto.getRandomValues(a); return [...a].map(x=>c[x%c.length]).join(""); }

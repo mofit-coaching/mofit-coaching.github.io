@@ -15,17 +15,32 @@ const PW={train:["🏋","خطة التمرين","الكوتش لسه بيجهّ�
 function planningInner(k){ const [ic,t,m]=PW[k]; return `<div class="pw-orb"><span class="pw-ring"></span><span class="pw-ring r2"></span><div class="pw-ic">${ic}</div></div><h2 class="pw-t">${m}</h2><p class="pw-s">${t} هتظهر هنا أول ما تجهز<span class="pw-dots"><i></i><i></i><i></i></span></p><p class="pw-s2">تقدر تبدأ تسجّل نومك ومياهك وخطواتك من تبويب العادات في الأثناء.</p>`; }
 function planningCard(k){ return `<div class="card plan-wait">${planningInner(k)}</div>`; }
 const progWait=()=>S.me?.role!=="coach"&&(S.progPending||!(S.program||[]).length);
+/* A phone with no usable signal leaves a fetch pending instead of failing it, so
+   anything the first screen waits on gets a ceiling; past it we use what is stored. */
+const raceMs=(p,ms)=>Promise.race([Promise.resolve(p).then(r=>r,()=>null),new Promise(r=>setTimeout(()=>r(null),ms))]);
+function storedSession(){
+  try{
+    const ref=(SUPABASE_URL||"").split("//")[1]?.split(".")[0];
+    const raw=localStorage.getItem("sb-"+ref+"-auth-token");
+    if(!raw) return null;
+    const o=JSON.parse(raw);
+    const u=o&&(o.user||(o.currentSession&&o.currentSession.user));
+    return u?{user:u}:null;
+  }catch(e){ return null; }
+}
 async function boot(){
-  const { data:{ session } } = await sb.auth.getSession();
+  let session=null;
+  const ses=await raceMs(sb.auth.getSession(),2500);
+  session=(ses&&ses.data&&ses.data.session)||storedSession();
   if(!session){ $("#loginView").classList.remove("hidden"); $("#appView").classList.add("hidden"); return; }
   const vidsP=loadVideos(); window._progPre={id:session.user.id,p:sb.from("program_exercises").select("*").eq("client_id",session.user.id).order("day_no").order("position").then(r=>r,()=>null)};
-  let me=null; try{ ({ data:me } = await sb.from("profiles").select("*").eq("id",session.user.id).single()); }catch(e){ me=null; }
+  let me=null; try{ const r=await raceMs(sb.from("profiles").select("*").eq("id",session.user.id).single(),3000); me=r?r.data:null; }catch(e){ me=null; }
   if(me) cacheSet("me",me); else { me=cacheGet("me"); if(!me||me.id!==session.user.id){ $("#loginView").classList.add("hidden"); $("#appView").classList.remove("hidden"); window.__bootN=(window.__bootN||0)+1; waitCard($("#main"),()=>boot(),Math.min(window.__bootN-1,5)); return; } }
   if(!me.active){ await sb.auth.signOut(); $("#loginView").classList.remove("hidden"); $("#loginErr").textContent=me.signup_days?"طلبك قيد المراجعة – الكوتش هيفعّل حسابك بعد تأكيد الاشتراك":"الحساب غير مفعّل – تواصل مع الكوتش"; return; }
   S.me=me; $("#loginView").classList.add("hidden"); $("#appView").classList.remove("hidden");
   if(me.role==="assistant"){ S.assistant=true; renderAssistantHome(); return; }
   if(!$("#main").children.length) $("#main").innerHTML=skelCards();
-  if(me.role==="coach") vidsP.catch(()=>{}); else await vidsP; flushQueue();
+  if(me.role==="coach") vidsP.catch(()=>{}); else { try{ await raceMs(vidsP,4000); }catch(e){} } try{ flushQueue(); }catch(e){}
   if(me.role==="coach"){ S.tab="clients"; await loadClients(); render(); Promise.all([loadCoachTemplates(),loadDietTemplates()]).catch(()=>{}); return; }
   else { await openClient(me); const qt=new URLSearchParams(location.search).get("tab"); if(qt==="supps"&&S.supps?.length){ S.tab="supps"; } else if(qt==="train"||qt==="food"){ S.tab=qt; if(qt==="food") S.date=today(); } }
   if(document.readyState==="loading") await new Promise(r=>document.addEventListener("DOMContentLoaded",r,{once:true}));
@@ -70,12 +85,17 @@ async function assistantClient(cid,c){
 async function openClient(p){
   S.client=p; S.week=currentWeek(p); S.date=today(); S.bodyWeek=null;
   const pre=window._progPre; window._progPre=null;
-  const { data, error } = (pre&&pre.id===p.id&&(await pre.p))||await sb.from("program_exercises").select("*").eq("client_id",p.id).order("day_no").order("position");
+  let data=null, error=null;
+  try{
+    const q=(pre&&pre.id===p.id&&pre.p)||sb.from("program_exercises").select("*").eq("client_id",p.id).order("day_no").order("position");
+    const r=await raceMs(q,3000);
+    if(r&&!r.error) data=r.data; else error=(r&&r.error)||new Error("timeout");
+  }catch(e){ error=e; }
   S.program=error? (cacheGet("prog_"+p.id)||[]) : (data||[]); if(!error) cacheSet("prog_"+p.id,S.program);
   S.progPending=!!p.program_pending&&S.me?.role!=="coach"; if(S.progPending) S.program=[]; S.dietPending=!!p.diet_pending&&S.me?.role!=="coach";
   const days=[...new Set(S.program.map(e=>e.day_no))];
   S.day = todayDayNo() || days[0] || 1;
-  S.supps=[]; if(S.me?.role!=="coach") await loadSupps(p);
+  S.supps=[]; if(S.me?.role!=="coach"){ try{ await raceMs(loadSupps(p),3000); }catch(e){} }
 }
 async function refreshClient(){ const { data } = await sb.from("profiles").select("*").eq("id",S.client.id).single(); const tab=S.tab, day=S.day, wk=S.week; await openClient(data); S.tab=tab; S.day=day; S.week=wk; }
 function tabs(){
@@ -158,11 +178,20 @@ async function viewHome(el){ window._ws=null;
   homeCheckinCard(p,wk);
   const id=p.id;
   const [meals,hab,body,sets]=await Promise.all([
-    sb.from("meal_items").select("kcal,protein,carbs,fat").eq("client_id",id).eq("log_date",today()),
-    sb.from("habits").select("*").eq("client_id",id).order("log_date"),
-    sb.from("body_logs").select("*").eq("client_id",id).order("week"),
-    sb.from("set_logs").select("exercise_id,week,set_no,reps,weight,rir,failure").eq("client_id",id),
+    homeQuery(id,"meals",()=>sb.from("meal_items").select("kcal,protein,carbs,fat").eq("client_id",id).eq("log_date",today())),
+    homeQuery(id,"habits",()=>sb.from("habits").select("*").eq("client_id",id).order("log_date")),
+    homeQuery(id,"body",()=>sb.from("body_logs").select("*").eq("client_id",id).order("week")),
+    homeQuery(id,"sets",()=>sb.from("set_logs").select("exercise_id,week,set_no,reps,weight,rir,failure").eq("client_id",id)),
   ]);
+  if([meals,hab,body,sets].some(r=>r&&r.cachedAt)){
+    const at=homeCacheNewest(id);
+    if(at){
+      const hd=$("#hToday"), line=document.createElement("div"), d=new Date(at), pad=n=>String(n).padStart(2,"0");
+      line.id="homeStale"; line.className="hint"; line.style.cssText="margin:2px 2px 10px;font-size:.85rem;opacity:.75";
+      line.textContent="آخر تحديث: "+d.toLocaleDateString("ar-EG",{day:"numeric",month:"long"})+" · "+pad(d.getHours())+":"+pad(d.getMinutes());
+      if(hd&&hd.parentNode) hd.parentNode.insertBefore(line,hd); else el.insertBefore(line,el.firstChild);
+    }
+  }
   const mc=$("#hMiss"); if(mc){ mc.innerHTML=missedCard(p, sets.data); const b=$("#doMissed"); if(b) b.onclick=()=>{ S.tab="train"; S.day=+b.dataset.d; S.week=+b.dataset.w; render(); }; }
   try{ const rc=$("#hRecap"); if(rc) rc.innerHTML=weekRecapHTML(sets.data||[],body.data||[],wk); }catch(e){}
   const mt=macroTotals(meals.data||[]), tot=mt.tot;
