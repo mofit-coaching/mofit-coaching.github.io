@@ -341,10 +341,10 @@ async function viewRefs(el) {
       <div class="rfx-joints">${REF_J.map((j, i) => `<button class="rfx-j${i === 0 ? " on" : ""}" data-j="${i}">${j[0]}</button>`).join("")}</div>
       <div class="rfx-pick"><select data-p="clients"></select><select data-p="clips"></select></div>
       <div class="rfx-ana"><h4>تحليل المرجع</h4>
-        ${a && a.ok ? `<div class="rfx-nums">${statTile("تكرار", a.repCount, true)}${statTile("ثانية/تكرار", a.tempo != null ? a.tempo : "—")}${statTile("مدى الحركة", a.span + "°")}${statTile("أقل زاوية", a.lo + "°")}${statTile("أعلى زاوية", a.hi + "°")}</div>
+        ${a && a.ok ? `<div class="rfx-nums">${statTile("تكرار", a.repCount, true)}${statTile("ثانية/تكرار", a.tempo != null ? a.tempo : "—")}${statTile("مدى الحركة", a.span + "°")}${statTile("أقل زاوية في التكرارات", (a.reps && a.reps.length ? Math.min.apply(null, a.reps.map(r => r.deg)) : a.lo) + "°")}${statTile("أعلى زاوية في التكرارات", (a.reps && a.reps.length ? Math.max.apply(null, a.reps.map(r => r.top)) : a.hi) + "°")}</div>
           <div class="rfx-tl" style="margin-top:10px">${(a.reps || []).map(r => `<div class="rfx-seg" style="flex:${Math.max(1, r.end - r.start).toFixed(2)}"><b>${r.deg}°</b><i>تكرار ${r.n}</i></div>`).join("")}</div>
           ${(a.warnings || []).length ? `<div class="rfx-warn">${a.warnings.map(refEsc).join("<br>")}</div>` : ""}
-          <div class="rfx-note">الزوايا من تتبع الجسم على ${a.samples} لقطة من ${a.expected} (${a.fps} لقطة/ثانية). على المستوى اللي قدام الكاميرا — زاوية تصوير مختلفة بتغيّر الفرق.${a.editedAt ? " · معدّل يدوي" : ""}${a.working && a.working.chosen ? " · المفصل مختار يدوي" : ""}</div>` : `<div class="rfx-note">مفيش تحليل رقمي للمرجع ده.</div>`}
+          <div class="rfx-note">مدى الحركة محسوب من ${a.lo}° لـ ${a.hi}° (بين ١٠٪ و٩٠٪ من اللقطات)، والزوايا اللي فوق دي زاوية المفصل عند قاع كل تكرار. الزوايا من تتبع الجسم على ${a.samples} لقطة من ${a.expected} (${a.fps} لقطة/ثانية). على المستوى اللي قدام الكاميرا — زاوية تصوير مختلفة بتغيّر الفرق.${a.editedAt ? " · معدّل يدوي" : ""}${a.working && a.working.chosen ? " · المفصل مختار يدوي" : ""}</div>` : `<div class="rfx-note">مفيش تحليل رقمي للمرجع ده.</div>`}
       </div>
       ${row.coach_note ? `<div class="rfx-note">📝 ${refEsc(row.coach_note)}</div>` : ""}
       ${row.source_name ? `<div class="rfx-src">مرجع <b>${refEsc(row.source_name)}</b>${row.source_credential ? " · " + refEsc(row.source_credential) : ""}${row.source_url ? ` · <a href="${refEsc(row.source_url)}" target="_blank" rel="noopener">المصدر</a>` : ""}</div>` : ""}
@@ -399,7 +399,8 @@ async function viewRefs(el) {
       ctx.beginPath(); ctx.moveTo(A[0] * W, A[1] * H); ctx.lineTo(B[0] * W, B[1] * H); ctx.lineTo(C[0] * W, C[1] * H); ctx.stroke();
       [A, B, C].forEach(p => { ctx.beginPath(); ctx.arc(p[0] * W, p[1] * H, Math.max(3, W * 0.009), 0, Math.PI * 2); ctx.fill(); });
       ctx.font = "800 " + Math.round(W * 0.042) + "px system-ui,sans-serif"; ctx.fillStyle = "#FDE68A";
-      ctx.fillText(deg + "°", B[0] * W + W * 0.02, B[1] * H - H * 0.02);
+      const lx = Math.min(Math.max(B[0] * W + W * 0.02, W * 0.04), W * 0.82), ly = Math.min(Math.max(B[1] * H - H * 0.02, H * 0.12), H * 0.62);
+      ctx.fillText(deg + "°", lx, ly);
       ctx.restore();
       return deg;
     };
