@@ -254,7 +254,7 @@ async function viewRefs(el) {
     const tiles = rows.map(r => {
       const a = r.analysis || {};
       return `<div class="rfx-tile" data-ex="${refEsc(r.exercise)}">${r.poster ? `<div class="rfx-shot"><img src="${refEsc(r.poster)}" alt="${refEsc(r.exercise)}">${r.poster_note ? `<span class="rfx-cap">${refEsc(r.poster_note)}</span>` : ""}</div>` : `<div class="rfx-shot empty"><span>${refEsc(String(r.exercise).slice(0, 2))}</span></div>`}<div class="body">
-        <h3>${refEsc(r.exercise)} ${r.video_path ? `<span class="rfx-tag">جاهز للمقارنة</span>` : `<span class="rfx-tag grey">لينك خارجي</span>`}</h3>
+        <h3>${refEsc(r.label || r.exercise)} ${r.video_path ? `<span class="rfx-tag">جاهز للمقارنة</span>` : `<span class="rfx-tag grey">لينك خارجي</span>`}</h3>
         <div class="sub">${a.working ? "المفصل: " + refEsc(a.working.name) : "من غير تحليل رقمي"}</div>
         <div class="rfx-nums">
           ${r.reps != null ? statTile("تكرار", r.reps, true) : statTile("تكرار", "—")}
@@ -366,7 +366,7 @@ async function viewRefs(el) {
     const refUrl = row.video_path ? await refSigned(row.video_path) : null;
 
     root.innerHTML = `<div class="rfx-stage">
-      <div class="rfx-stage-top"><button class="rfx-back" data-r="back">→ المكتبة</button><h3>${refEsc(row.exercise)}</h3></div>
+      <div class="rfx-stage-top"><button class="rfx-back" data-r="back">→ المكتبة</button><h3>${refEsc(row.label || row.exercise)}</h3></div>
       <div class="rfx-panes">
         <div class="rfx-pane"><div class="lbl"><b>المرجع</b><span class="deg" data-p="rd">—</span></div>
           <div class="rfx-wrap" data-p="rw">${refUrl ? `<video crossorigin="anonymous" data-p="rv" playsinline preload="auto" controls></video>` : `<div class="rfx-empty">المرجع ده لينك خارجي${row.source_url ? ` — <a href="${refEsc(row.source_url)}" target="_blank" rel="noopener" style="color:#FDBA74">شوفه من مصدره</a>` : ""}<br>التحليل الرقمي بيشتغل على الملفات المرفوعة بس</div>`}<canvas data-p="rc"></canvas></div></div>
