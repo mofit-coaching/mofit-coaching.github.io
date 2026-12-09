@@ -410,26 +410,29 @@ async function viewRefs(el) {
       d.textContent = (diff > 0 ? "+" : "") + diff + "°";
       d.style.color = Math.abs(diff) <= 5 ? "#22C55E" : Math.abs(diff) <= 12 ? "#FACC15" : "#F87171";
     };
+    const refBlobs = {};
+    const refLmsAt = async (url, t) => {
+      if (!refBlobs[url]) refBlobs[url] = await (await fetch(url)).blob();
+      const v = document.createElement("video");
+      v.muted = true; v.playsInline = true; v.src = URL.createObjectURL(refBlobs[url]);
+      v.style.cssText = "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
+      document.body.appendChild(v);
+      try {
+        await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = () => no(new Error("video")); setTimeout(ok, 6000); });
+        await new Promise(ok => { v.addEventListener("seeked", ok, { once: true }); try { v.currentTime = t; } catch (e) {} setTimeout(ok, 4000); });
+        const f = await apDetectFrame(v);
+        return f && f.lms ? f.lms : null;
+      } finally { try { URL.revokeObjectURL(v.src); } catch (e) {} v.remove(); }
+    };
     const detect = async (video, canvas, out, which) => {
       if (!video || !video.src || !canvas) return;
       try {
         out.textContent = "…";
-        if (video && /^https?:/i.test(video.src || "") && video.dataset.blobbed !== "1") {
-          video.dataset.blobbed = "1";
-          try {
-            const t0 = video.currentTime || 0;
-            const b = await (await fetch(video.src)).blob();
-            video.src = URL.createObjectURL(b);
-            await new Promise(ok => { video.addEventListener("loadeddata", ok, { once: true }); setTimeout(ok, 4000); });
-            try { video.currentTime = t0; } catch (e) {}
-            await new Promise(ok => { video.addEventListener("seeked", ok, { once: true }); setTimeout(ok, 3000); });
-          } catch (e) {}
-        }
-        await refEnsureImg();
-        if (typeof apDetectFrame !== "function") { out.textContent = "—"; return; }
-        const f = await apDetectFrame(video);
-        const lms = f && f.lms ? f.lms.map(p => Array.isArray(p) ? [p[0], p[1], p[2] == null ? 1 : p[2]] : [p.x, p.y, p.visibility == null ? 1 : p.visibility]) : null;
-        if (!lms) { out.textContent = "مفيش جسم"; st[which] = null; updDiff(); return; }
+        if (typeof apDetectFrame !== "function") { await refEnsureImg(); }
+        const url = video.currentSrc || video.src;
+        const lmsRaw = await refLmsAt(url, video.currentTime || 0);
+        if (!lmsRaw) { out.textContent = "مفيش جسم"; st[which] = null; updDiff(); return; }
+        const lms = lmsRaw.map(p => Array.isArray(p) ? [p[0], p[1], p[2] == null ? 1 : p[2]] : [p.x, p.y, p.visibility == null ? 1 : p.visibility]);
         fit(canvas.parentElement, video, canvas);
         const deg = draw(canvas, lms, REF_J[st.joint]);
         st[which] = deg;
