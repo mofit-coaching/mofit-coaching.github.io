@@ -430,6 +430,25 @@ function openFoodPicker(title, onPick, opts={}){
 }
 function qtyText(i){ return `${fmt(i.qty,COUNT_UNITS(i.unit)?2:0)} ${esc(i.unit||"جم")}`; }
 
+/* ---------- edit a quantity where it is shown (board rows) ---------- */
+/* Same row, new number: macros and minerals move with the quantity, the
+   food itself, its unit and the meal stay exactly where they are. */
+function scaleQty(o,v){ const k=v/(+o.qty||v||1), upd={qty:v};
+  ["kcal","protein","carbs","fat"].forEach(f=>{ upd[f]=+((+o[f]||0)*k).toFixed(1); });
+  MIN_KEYS.forEach(([key])=>{ if(o[key]!=null) upd[key]=+(o[key]*k).toFixed(key==="iron_mg"||key==="zinc_mg"?2:1); });
+  return upd; }
+/* inline editor drawn in place of the row: stepper + number, live macros */
+function qtyEditorHTML(q){ const cnt=COUNT_UNITS(q.unit);
+  return `<div class="item qedit" data-qk>
+    <div class="nm"><b>${esc(q.name)}</b>
+      <div class="qrow"><button type="button" data-qs="-1" aria-label="أقل">−</button>
+        <input data-qi inputmode="decimal" value="${q.val}" aria-label="الكمية">
+        <button type="button" data-qs="1" aria-label="أكتر">+</button>
+        <span class="muted">${esc(q.unit||"جم")}</span></div>
+      <small class="qprev"></small></div>
+    <button type="button" class="btn sm primary" data-qsav>${q.label||"حفظ"}</button>
+    <button type="button" class="btn sm ghost" data-qcan>✕</button></div>`; }
+
 async function renderFoodWeek(el){
   const p=S.client, t=targets(p);
   const dow=(new Date(S.date+"T00:00:00Z").getUTCDay()+1)%7; /* Saturday = 0 */
@@ -500,19 +519,21 @@ async function renderMeals(el,{mode}){
   drawTot();
   const wrap=$("#meals");
   for(let m=1;m<=meals;m++){
-    const box=document.createElement("div"); box.className="meal"; let edit=planMode;
+    const box=document.createElement("div"); box.className="meal"; let edit=planMode, qEdit=null;
     const draw=()=>{
       const mp=plan.filter(i=>i.meal_no===m), ml=items.filter(i=>i.meal_no===m);
-      const used=new Set(); const match=pi=>{ const x=ml.find(l=>!used.has(l.id)&&l.food_id===pi.food_id&&+l.qty===+pi.qty); if(x){used.add(x.id);} return x; };
+      const used=new Set(); const match=pi=>{ const x=ml.find(l=>!used.has(l.id)&&l.food_id===pi.food_id); if(x){used.add(x.id);} return x; };
       const planRows=mp.map(pi=>({pi, hit:planMode?null:match(pi)}));
       const extras=ml.filter(l=>!used.has(l.id));
       const sPlan=sumMacros(mp), sEat=sumMacros(ml);
       box.innerHTML=`<div class="meal-h"><div class="ic">${MEAL_ICONS[m-1]}</div><b>${esc(mealName(p,m))}<small>${planMode?`${fmt(sPlan.kcal)} kcal · ب ${fmt(sPlan.P)} · ك ${fmt(sPlan.C)} · د ${fmt(sPlan.F)}`:`أكلت ${fmt(sEat.kcal)} من ${fmt(sPlan.kcal)} kcal في الخطة`}</small></b>
           ${planMode?"":`<button class="btn sm ${edit?"navy":""}" data-edit>${edit?"تم":"✎ الخطة"}</button>`}</div>
         ${mp.length||edit?`<div class="sub">📋 خطة الكوتش</div>`:""}
-        ${planRows.map(({pi,hit})=>`<div class="item plan">${planMode||edit?"":`<button class="tick ${hit?"on":""}" data-tick="${pi.id}" title="أكلتها">✓</button>`}
-          <div class="nm">${esc(pi.food_name)}<small>${qtyText(pi)}${pi.notes?" · "+esc(pi.notes):""}</small></div><span class="kc num">${fmt(pi.kcal)}</span>${hit?"":`<button class="x" data-swap="${pi.id}" title="تبديل بصنف تاني">⇄</button>`}${edit?`<button class="x" data-pdel="${pi.id}">✕</button>`:""}</div>`).join("")}
-        ${!planMode&&extras.length?`<div class="sub">🍽 أكلت كمان</div>`+extras.map(i=>`<div class="item"><div class="nm">${esc(i.food_name)}<small>${qtyText(i)} · ب ${fmt(i.protein,1)} · ك ${fmt(i.carbs,1)} · د ${fmt(i.fat,1)}</small></div><span class="kc num">${fmt(i.kcal)}</span><button class="x" data-ledit="${i.id}" title="تعديل الكمية">✎</button><button class="x" data-ldel="${i.id}">✕</button></div>`).join(""):""}
+        ${planRows.map(({pi,hit})=>{ const shown=hit||pi;
+          if(qEdit&&qEdit.key==="p:"+pi.id) return qtyEditorHTML(qEdit);
+          return `<div class="item plan">${planMode||edit?"":`<button class="tick ${hit?"on":""}" data-tick="${pi.id}" title="أكلتها">✓</button>`}
+          <div class="nm">${esc(pi.food_name)}<small><button type="button" class="qbtn" data-qp="${pi.id}" title="عدّل الكمية">${qtyText(shown)}</button>${hit&&+hit.qty!==+pi.qty?` · الخطة ${qtyText(pi)}`:""}${pi.notes?" · "+esc(pi.notes):""}</small></div><span class="kc num">${fmt(shown.kcal)}</span>${hit?"":`<button class="x" data-swap="${pi.id}" title="تبديل بصنف تاني">⇄</button>`}${edit?`<button class="x" data-pdel="${pi.id}">✕</button>`:""}</div>`; }).join("")}
+        ${!planMode&&extras.length?`<div class="sub">🍽 أكلت كمان</div>`+extras.map(i=>qEdit&&qEdit.key==="l:"+i.id?qtyEditorHTML(qEdit):`<div class="item"><div class="nm">${esc(i.food_name)}<small><button type="button" class="qbtn" data-ql="${i.id}" title="عدّل الكمية">${qtyText(i)}</button> · ب ${fmt(i.protein,1)} · ك ${fmt(i.carbs,1)} · د ${fmt(i.fat,1)}</small></div><span class="kc num">${fmt(i.kcal)}</span><button class="x" data-ldel="${i.id}">✕</button></div>`).join(""):""}
         ${!mp.length&&!ml.length&&!edit?`<div class="item"><span class="muted">مفيش أصناف لسه</span></div>`:""}
         <div class="meal-f">${edit?`<button class="btn sm navy grow" data-padd>+ صنف للخطة</button>`:`${mp.length?`<button class="btn sm grow" data-all>✓ أكلت الوجبة كلها</button>`:""}<button class="btn sm primary grow" data-ladd>+ سجّل صنف</button>`}</div>`;
       box.querySelector("[data-edit]")&&(box.querySelector("[data-edit]").onclick=()=>{edit=!edit; draw();});
@@ -527,23 +548,31 @@ async function renderMeals(el,{mode}){
         else await logOne(pr.pi);
         draw(); drawTot(); });
       box.querySelector("[data-all]")&&(box.querySelector("[data-all]").onclick=async()=>{ for(const r of planRows) if(!r.hit) await logOne(r.pi); draw(); drawTot(); toast("✓ اتسجلت الوجبة"); });
-      box.querySelectorAll("[data-ledit]").forEach(b=>b.onclick=()=>{ const it=items.find(i=>i.id===b.dataset.ledit); if(!it||!(+it.qty>0)) return;
-        const cnt=COUNT_UNITS(it.unit), step=cnt?0.5:10;
-        openSheet(`<div class="between"><b>${esc(it.food_name)}</b><button class="btn sm ghost" data-close>✕</button></div>
-          <label class="f">${cnt?"العدد":"الكمية"} (${esc(it.unit||"جم")})</label>
-          <div class="stepper"><button data-s="-1">−</button><input id="leQty" inputmode="decimal" value="${+it.qty}"><button data-s="1">+</button></div>
-          <div class="card" style="background:var(--acc-soft);box-shadow:none;margin:10px 0" id="lePrev"></div>
-          <button class="btn primary block" id="leSave">حفظ</button>`);
-        const sc=()=>{ const nq=num($("#leQty").value)||0, k=nq/(+it.qty); return {nq,k}; };
-        const prev=()=>{ const {nq,k}=sc(); $("#lePrev").innerHTML=`<div class="between"><b>${fmt(nq,2)} ${esc(it.unit||"جم")}</b><b style="color:var(--acc)" class="num">${fmt((+it.kcal||0)*k)} kcal</b></div><div class="muted">بروتين ${fmt((+it.protein||0)*k,1)} · كارب ${fmt((+it.carbs||0)*k,1)} · دهون ${fmt((+it.fat||0)*k,1)} جم</div>`; };
-        $("#leQty").oninput=prev; prev();
-        $("#sheetBody").querySelectorAll("[data-s]").forEach(x=>x.onclick=()=>{ $("#leQty").value=Math.max(0,(num($("#leQty").value)||0)+(+x.dataset.s)*step); prev(); });
-        $("#sheetBody").querySelector("[data-close]").onclick=closeSheet;
-        $("#leSave").onclick=async()=>{ const {nq,k}=sc(); if(!(nq>0)||nq>10000) return toast("اكتب الكمية");
-          const upd={qty:nq}; ["kcal","protein","carbs","fat"].forEach(f=>{ upd[f]=+((+it[f]||0)*k).toFixed(1); });
-          MIN_KEYS.forEach(([key])=>{ if(it[key]!=null) upd[key]=+(it[key]*k).toFixed(key==="iron_mg"||key==="zinc_mg"?2:1); });
-          const { error } = await sb.from("meal_items").update(upd).eq("id",it.id); if(error) return toast(error.message);
-          Object.assign(it,upd); closeSheet(); draw(); drawTot(); toast("✓ اتعدّل"); }; });
+      const qBox=box.querySelector("[data-qk]");
+      if(qBox&&qEdit){ const q=qEdit, step=COUNT_UNITS(q.unit)?0.5:10, base=+q.qty||0;
+        const inp=qBox.querySelector("[data-qi]"), prev=qBox.querySelector(".qprev");
+        const paint=()=>{ const v=num(inp.value)||0, k=base?v/base:0;
+          prev.innerHTML=`<b class="num">${fmt((+q.kcal||0)*k)} kcal</b> · ب ${fmt((+q.protein||0)*k,1)} · ك ${fmt((+q.carbs||0)*k,1)} · د ${fmt((+q.fat||0)*k,1)}`; };
+        inp.oninput=paint; paint(); try{ inp.focus({preventScroll:true}); inp.select(); }catch(_){}
+        qBox.querySelectorAll("[data-qs]").forEach(x=>x.onclick=()=>{ inp.value=Math.max(0,(num(inp.value)||0)+(+x.dataset.qs)*step); paint(); });
+        qBox.querySelector("[data-qcan]").onclick=()=>{ qEdit=null; draw(); };
+        qBox.querySelector("[data-qsav]").onclick=async()=>{ const v=num(inp.value)||0; if(!(v>0)||v>10000) return toast("اكتب كمية صح");
+          const b=qBox.querySelector("[data-qsav]"), lbl=b.textContent; b.disabled=true; b.textContent="…";
+          const err=await q.save(v); b.disabled=false; b.textContent=lbl;
+          if(err){ toast(err.message||"مقدرتش أحفظ"); return; }
+          qEdit=null; draw(); drawTot(); toast(q.toast||"✓ اتعدّل"); };
+      }
+      const qOpen=(key,name,src,opts)=>{ qEdit=Object.assign({key,name,unit:src.unit||"جم",qty:+src.qty,val:+src.qty,kcal:src.kcal,protein:src.protein,carbs:src.carbs,fat:src.fat},opts); draw(); };
+      /* a plan row: edit what was eaten if it is logged, otherwise the plan (coach) or the log itself (client) */
+      box.querySelectorAll("[data-qp]").forEach(b=>b.onclick=()=>{ const pr=planRows.find(r=>r.pi.id===b.dataset.qp); if(!pr) return;
+        const pi=pr.pi, hit=pr.hit, src=hit||pi, coach=S.me&&S.me.role==="coach";
+        if(hit) return qOpen("p:"+pi.id,pi.food_name,src,{save:async v=>{ const upd=scaleQty(src,v); const {error}=await sb.from("meal_items").update(upd).eq("id",hit.id); if(error) return error; Object.assign(hit,upd); return null; }});
+        if(planMode||edit||coach) return qOpen("p:"+pi.id,pi.food_name,src,{save:async v=>{ const upd=scaleQty(pi,v); const {error}=await sb.from("diet_plan_items").update(upd).eq("id",pi.id); if(error) return error; Object.assign(pi,upd); return null; }});
+        qOpen("p:"+pi.id,pi.food_name,src,{label:"سجّل",toast:"✓ اتسجل بالكمية دي",save:async v=>{ const upd=scaleQty(pi,v);
+          const rec=Object.assign({id:crypto.randomUUID(),client_id:p.id,log_date:S.date,meal_no:m,food_id:pi.food_id,food_name:pi.food_name,unit:pi.unit||"جم"},upd);
+          const {data:ins,error}=await dbWrite({op:"insert",table:"meal_items",row:rec}); if(error) return error; items.push(ins||rec); return null; }}); });
+      box.querySelectorAll("[data-ql]").forEach(b=>b.onclick=()=>{ const it=items.find(i=>i.id===b.dataset.ql); if(!it) return;
+        qOpen("l:"+it.id,it.food_name,it,{save:async v=>{ const upd=scaleQty(it,v); const {error}=await sb.from("meal_items").update(upd).eq("id",it.id); if(error) return error; Object.assign(it,upd); return null; }}); });
       box.querySelectorAll("[data-ldel]").forEach(b=>b.onclick=async()=>{ const { error } = await sb.from("meal_items").delete().eq("id",b.dataset.ldel); if(error) return toast(error.message); items.splice(items.findIndex(i=>i.id===b.dataset.ldel),1); draw(); drawTot(); });
       box.querySelectorAll("[data-pdel]").forEach(b=>b.onclick=async()=>{ const { error } = await sb.from("diet_plan_items").delete().eq("id",b.dataset.pdel); if(error) return toast(error.message); plan.splice(plan.findIndex(i=>i.id===b.dataset.pdel),1); draw(); drawTot(); });
       box.querySelector("[data-ladd]")&&(box.querySelector("[data-ladd]").onclick=()=>openFoodPicker("سجّل في "+mealName(p,m), async(food,qty)=>{
