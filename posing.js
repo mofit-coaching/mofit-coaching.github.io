@@ -37,8 +37,20 @@ async function viewPosing(el){
       try{ if(!window.openRefLib) await new Promise((ok,no)=>{ const sc=document.createElement("script"); sc.src="refLib.js?v=lic2-20261209"; sc.onload=ok; sc.onerror=no; document.head.appendChild(sc); }); window.openRefLib(); }
       catch(e){ toast("تعذر فتح المكتبة، اتأكد من النت"); }
       rb.disabled=false; rb.textContent="افتح مكتبة المرجع"; }; }
+  /* Suggestions only, nothing pre-selected: the client's own program exercises first (the clip is
+     usually one of them), then the reference library. A clip is not tied to one program exercise,
+     so nothing is guessed or filled in. */
   { const dl=$("#poExList");
-    if(dl) sb.from("form_references").select("exercise").order("exercise").then(({data})=>{ dl.innerHTML=(data||[]).map(r=>`<option value="${esc(r.exercise)}"></option>`).join(""); });
+    if(dl) Promise.all([
+      sb.from("program_exercises").select("name").eq("client_id",p.id),
+      sb.from("form_references").select("exercise").order("exercise")
+    ]).then(([prog,refs])=>{
+      const seen=new Set(), names=[];
+      const add=n=>{ n=String(n||"").trim(); const k=n.toUpperCase(); if(n && !seen.has(k)){ seen.add(k); names.push(n); } };
+      (prog.data||[]).forEach(r=>add(r.name));
+      (refs.data||[]).forEach(r=>add(r.exercise));
+      dl.innerHTML=names.map(n=>`<option value="${esc(n)}"></option>`).join("");
+    }).catch(()=>{});
   }
   el.querySelectorAll("[data-pv]").forEach(async v=>{ const u=await poseUrl(v.dataset.pv); if(u){ v.src=u; } else v.replaceWith(Object.assign(document.createElement("p"),{className:"hint",textContent:"الفيديو مش متاح"})); });
   {
