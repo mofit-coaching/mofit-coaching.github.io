@@ -1202,6 +1202,17 @@ async function openCompare(clientUrl) {
   cv.addEventListener("pause", () => detect(cv, cc, q("cd"), "cDeg"));
   rv.addEventListener("seeked", () => detect(rv, rc, q("rd"), "rDeg"));
   rv.addEventListener("pause", () => detect(rv, rc, q("rd"), "rDeg"));
+  /* A viewport change (phone, rotate, panel resize) leaves both canvases at their old pixel size,
+     so the drawn angle sits off the video until the next seek. Re-fit and re-read on resize. */
+  let rzT = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(rzT);
+    rzT = setTimeout(() => {
+      [[q("cw"), cv, cc], [q("rw"), rv, rc]].forEach(([w, v, c]) => { if (v.videoWidth) fit(w, v, c); });
+      if (state.cDeg != null) detect(cv, cc, q("cd"), "cDeg");
+      if (state.rDeg != null) detect(rv, rc, q("rd"), "rDeg");
+    }, 250);
+  });
   q("joint").onchange = e => { state.joint = +e.target.value; state.cDeg = state.rDeg = null; cc.getContext("2d").clearRect(0, 0, cc.width, cc.height); rc.getContext("2d").clearRect(0, 0, rc.width, rc.height); q("cd").textContent = q("rd").textContent = "—"; updateDiff(); };
 
   const loadRefs = async () => {
