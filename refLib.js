@@ -203,7 +203,13 @@ function refCss() {
 }
 const refEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 async function refList() { const { data } = await sb.from("form_references").select("*").order("exercise"); return data || []; }
-async function refSigned(path) { const { data } = await sb.storage.from("posing").createSignedUrl(path, 3600); return data && data.signedUrl; }
+async function refSigned(path) {
+  for (let i = 0; i < 3; i++) {
+    try { const { data } = await sb.storage.from("posing").createSignedUrl(path, 3600); if (data && data.signedUrl) return data.signedUrl; } catch (e) {}
+    await new Promise(r => setTimeout(r, 700));
+  }
+  return null;
+}
 
 const REF_J = [["الركبة", 23, 25, 27], ["الركبة اليمنى", 24, 26, 28], ["الكوع", 11, 13, 15], ["الكوع اليمين", 12, 14, 16],
   ["الورك", 11, 23, 25], ["الورك اليمين", 12, 24, 26], ["الكتف", 23, 11, 13], ["الكتف اليمين", 24, 12, 14]];
@@ -374,14 +380,18 @@ async function viewRefs(el) {
 
     /* ---- stage interaction: angle overlay on both panes + difference ---- */
     const loadInto = async (video, url) => {
-      if (!video || !url) return;
-      try { const b = await (await fetch(url)).blob(); video.src = URL.createObjectURL(b); }
-      catch (e) { video.src = url; }
+      if (!video || !url) return false;
+      for (let i = 0; i < 3; i++) {
+        try { const b = await (await fetch(url)).blob(); video.src = URL.createObjectURL(b); return true; }
+        catch (e) { await new Promise(r => setTimeout(r, 800)); }
+      }
+      try { video.src = url; } catch (e) {}
+      return false;
     };
     const q = k => root.querySelector(`[data-p="${k}"]`);
     const rv = q("rv"), cv = q("cv"), rc = q("rc"), cc = q("cc");
     const st = { joint: 0, r: null, c: null };
-    if (rv && refUrl) loadInto(rv, refUrl);
+    if (rv && refUrl) loadInto(rv, refUrl).then(ok => { if (!ok && q("rd")) q("rd").textContent = "تعذر التحميل"; });
     const fit = (wrap, video, canvas) => {
       if (!wrap || !video || !canvas) return;
       if (video.videoWidth && video.videoHeight) wrap.style.aspectRatio = video.videoWidth + "/" + video.videoHeight;
@@ -499,9 +509,11 @@ async function viewRefs(el) {
     cps.onchange = async () => {
       const p = cps.value;
       if (!p) return;
+      q("cd").textContent = "…";
       const u = await refSigned(p);
-      if (!u) return toast("الفيديو مش متاح");
-      await loadInto(cv, u); const em = q("cempty"); if (em) em.remove();
+      if (!u) { q("cd").textContent = "تعذر التحميل"; return toast("الفيديو مش متاح"); }
+      const okLoad = await loadInto(cv, u); const em = q("cempty"); if (em) em.remove();
+      if (!okLoad) { q("cd").textContent = "تعذر التحميل"; return toast("الفيديو مش متاح"); }
       q("cd").textContent = "…";
     };
   };
