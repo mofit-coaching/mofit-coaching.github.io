@@ -247,7 +247,7 @@ async function viewRefs(el) {
       ${rows.length ? `<div class="rfx-grid">${tiles}</div>` : `<div class="rfx-stage"><div style="padding:6px 4px 2px">
           <div style="font-size:1.05rem;font-weight:800">المكتبة فاضية — ابدأ بتمرين واحد</div>
           <p class="rfx-note" style="font-size:.78rem">أول ما تضيف تمرين، الحتة دي بتتحول لمقارنة: فيديو المرجع جنب فيديو العميل، الزاوية مرسومة على الاتنين، والفرق بالدرجات في النص. وتحتهم تحليل المرجع: عدد التكرارات، إيقاع كل تكرار، وزوايا المفاصل عند القاع.</p>
-          <div class="rfx-row" style="margin-top:14px"><button class="rfx-btn pri" data-r="cta">➕ ضيف أول تمرين</button><span class="rfx-note" style="margin:0">هيفتحلك الرفع على طول</span></div>
+          <div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:14px"><button class="rfx-btn pri" data-r="cta">➕ ضيف أول تمرين</button><span class="rfx-note" style="margin:0">يفتحلك الرفع على طول</span></div>
           <div class="rfx-note">ضيف من «➕ ضيف مرجع» تحت.</div>
         </div></div>`}
       <details class="rfx-add"><summary>➕ ضيف مرجع</summary><div class="in">
@@ -437,14 +437,14 @@ async function viewRefs(el) {
         }
         const url = video.currentSrc || video.src;
         const lmsRaw = await refLmsAt(url, video.currentTime || 0);
-        if (!lmsRaw) { out.textContent = "مفيش جسم"; st[which] = null; updDiff(); return; }
+        if (!lmsRaw) { out.textContent = "مفيش جسم في اللقطة دي"; st[which] = null; updDiff(); return; }
         const lms = lmsRaw.map(p => Array.isArray(p) ? [p[0], p[1], p[2] == null ? 1 : p[2]] : [p.x, p.y, p.visibility == null ? 1 : p.visibility]);
         fit(canvas.parentElement, video, canvas);
         const deg = draw(canvas, lms, REF_J[st.joint]);
         st[which] = deg;
         out.textContent = deg == null ? "—" : deg + "°";
         updDiff();
-      } catch (e) { out.textContent = "—"; st[which] = null; updDiff(); }
+      } catch (e) { out.textContent = "خطأ: " + String((e && e.message) || e).slice(0, 60); st[which] = null; updDiff(); }
     };
     if (rv) {
       rv.addEventListener("loadedmetadata", () => fit(q("rw"), rv, rc));
