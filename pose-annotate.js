@@ -608,7 +608,7 @@ function anDrawTools(root) {
   t.querySelector('[data-an="photoinp"]').addEventListener("change", ev => AN.photoPicked && AN.photoPicked(ev));
   t.querySelector('[data-an="variant"]').onclick = () => AN.variantGo && AN.variantGo();
   const cmpBtn = t.querySelector('[data-an="cmp"]');
-  if (cmpBtn) cmpBtn.onclick = () => { const v = root.querySelector("video"); if (v && v.src) openCompare(v.src); };
+  if (cmpBtn) cmpBtn.onclick = () => { const v = root.querySelector("video"); if (v && v.src) openCompare(v.src, (AN && AN.checkin && AN.checkin.exercise) || ""); };
   const vb = t.querySelector('[data-an="variant"]');
   if (vb && AN.auto) vb.textContent = AN.auto.variant === "lite" ? "⚙️ خفيف" : "⚙️ عالية";
 }
@@ -1105,12 +1105,16 @@ function cmpCss() {
 .cmp-foot{display:flex;gap:6px;align-items:center;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));flex-wrap:wrap}
 .cmp-foot select{border:1px solid #2B3750;background:#162036;color:#F1F5F9;border-radius:12px;padding:8px 10px;font-family:inherit;font-size:.85rem}
 .cmp-foot span{font-size:.75rem;color:#94A3B8}
+.cmp-hint{padding:0 12px 8px;font-size:.8rem;font-weight:700;line-height:1.6;color:#FCA5A5}
+.cmp-hint:empty{display:none}
+.cmp-hint b{color:#FDE68A}
+.cmp-hint button{margin-inline-start:6px;border:1px solid #2B3750;background:#162036;color:#F1F5F9;border-radius:10px;padding:4px 8px;font-family:inherit;font-size:.75rem;font-weight:700;cursor:pointer}
 @media (max-width:560px){.cmp-grid{flex-direction:column}.cmp-pane{flex:none}.cmp-wrap{max-height:34vh}}`;
   document.head.appendChild(st);
 }
 function cmpSlug(v) { return String(v || "").trim().replace(/\s+/g, "-").slice(0, 40); }
 
-async function openCompare(clientUrl) {
+async function openCompare(clientUrl, clientEx) {
   cmpCss();
   if (document.getElementById("cmpRoot")) return;
   const root = document.createElement("div");
@@ -1119,10 +1123,13 @@ async function openCompare(clientUrl) {
     <div class="cmp-top"><button class="an-btn" data-c="close">✕</button><b>⚖️ مقارنة بمرجع</b><span class="cmp-diff" data-c="diff">—</span></div>
     <div class="cmp-pick">
       <select data-c="sel"><option value="">اختار مرجع محفوظ…</option></select>
+      <input type="text" data-c="cex" list="cmpEx" placeholder="تمرين فيديو العميل" maxlength="40" translate="no">
+      <datalist id="cmpEx"></datalist>
       <input type="text" data-c="name" placeholder="اسم التمرين للمرجع الجديد" maxlength="40">
       <button data-c="up">ارفع مرجع</button>
       <input type="file" data-c="inp" accept="video/*" style="display:none">
     </div>
+    <div class="cmp-hint" data-c="hint"></div>
     <div class="cmp-grid">
       <div class="cmp-pane"><div class="cmp-lbl">العميل</div>
         <div class="cmp-wrap" data-c="cw"><video data-c="cv" playsinline preload="auto" controls></video><canvas data-c="cc"></canvas></div>
@@ -1142,7 +1149,8 @@ async function openCompare(clientUrl) {
   if (clientUrl && !/^(blob:|data:)/.test(clientUrl)) { // signed URL would taint the canvas; swap in a blob when fetch allows
     fetch(clientUrl).then(r => (r.ok ? r.blob() : null)).then(b => { if (b) cv.src = URL.createObjectURL(b); }).catch(() => {});
   }
-  const state = { cDeg: null, rDeg: null, joint: 0 };
+  const state = { cDeg: null, rDeg: null, joint: 0, clientEx: clientEx || "", refEx: "" };
+  q("cex").value = state.clientEx;
   const close = () => { root.remove(); document.body.style.overflow = ""; };
   q("close").onclick = close;
 
@@ -1175,9 +1183,31 @@ async function openCompare(clientUrl) {
     return deg;
   };
 
+  const cmpNorm = v => String(v || "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+  /* A degree difference is only a measurement when both clips show the same movement. Comparing a
+     squat reference against a lat pulldown still produces two plausible angles and a tidy number,
+     and that number would be read as a comparison of form. It is never printed unless the two
+     exercise names match: a different exercise says so and offers the matching reference, and a
+     clip with no exercise recorded says the number is a reading of that frame, not a comparison. */
   const updateDiff = () => {
-    const d = q("diff");
-    if (state.cDeg == null || state.rDeg == null) { d.textContent = "—"; return; }
+    const d = q("diff"), hint = q("hint");
+    const c = cmpNorm(state.clientEx), r = cmpNorm(state.refEx);
+    const same = !!c && !!r && c === r;
+    if (!same) {
+      d.textContent = r ? "مش مقارنة" : "—";
+      d.style.color = "#F87171";
+      if (!r) { hint.innerHTML = ""; return; }
+      const match = c ? [...q("sel").options].find(o => cmpNorm(o.textContent) === c) : null;
+      hint.innerHTML = c
+        ? `المرجع <b>${anEsc(state.refEx)}</b> مش تمرين الفيديو (<b>${anEsc(state.clientEx)}</b>) — مفيش فرق درجات هنا.`
+          + (match ? ` <button data-c="usematch">استخدم مرجع ${anEsc(match.textContent)}</button>` : " مفيش مرجع مسجل للتمرين ده — ارفعه من فوق.")
+        : `فيديو العميل مالوش تمرين متسجل، والمرجع <b>${anEsc(state.refEx)}</b> حركة تانية. الرقم اللي تحت قراية زاوية على اللقطة، مش مقارنة. اكتب اسم التمرين فوق عشان المقارنة تشتغل.`;
+      const ub = hint.querySelector("[data-c=usematch]");
+      if (ub) ub.onclick = () => { q("sel").value = match.value; state.refEx = match.textContent; showRef(match.value); updateDiff(); };
+      return;
+    }
+    hint.innerHTML = "";
+    if (state.cDeg == null || state.rDeg == null) { d.textContent = "—"; d.style.color = "#FDBA74"; return; }
     const diff = state.cDeg - state.rDeg;
     d.textContent = `الفرق ${diff > 0 ? "+" : ""}${diff}°`;
     d.style.color = Math.abs(diff) <= 5 ? "#22C55E" : Math.abs(diff) <= 12 ? "#FACC15" : "#F87171";
@@ -1219,6 +1249,8 @@ async function openCompare(clientUrl) {
     const { data } = await sb.from("form_references").select("exercise,video_path").order("exercise");
     const sel = q("sel");
     sel.innerHTML = `<option value="">اختار مرجع محفوظ…</option>` + (data || []).map(r => `<option value="${anEsc(r.video_path)}">${anEsc(r.exercise)}</option>`).join("");
+    const dl = document.getElementById("cmpEx");
+    if (dl) dl.innerHTML = (data || []).map(r => `<option value="${anEsc(r.exercise)}"></option>`).join("");
     return data || [];
   };
   /* The reference side needs the same treatment as the client clip: a Supabase signed URL comes
@@ -1238,7 +1270,13 @@ async function openCompare(clientUrl) {
     if (data && data.signedUrl) rv.src = data.signedUrl;
     else q("rd").textContent = "تعذر تحميل المرجع";
   };
-  q("sel").onchange = e => showRef(e.target.value);
+  q("sel").onchange = e => {
+    const o = e.target.selectedOptions[0];
+    state.refEx = o && o.value ? o.textContent : "";
+    showRef(e.target.value);
+    updateDiff();
+  };
+  q("cex").oninput = e => { state.clientEx = e.target.value; updateDiff(); };
   q("up").onclick = () => q("inp").click();
   q("inp").onchange = async ev => {
     const f = ev.target.files && ev.target.files[0]; ev.target.value = "";
