@@ -1130,6 +1130,9 @@ async function openCompare(clientUrl) {
   const q = sel => root.querySelector(`[data-c="${sel}"]`);
   const cv = q("cv"), rv = q("rv"), cc = q("cc"), rc = q("rc");
   cv.src = clientUrl;
+  if (clientUrl && !/^(blob:|data:)/.test(clientUrl)) { // signed URL would taint the canvas; swap in a blob when fetch allows
+    fetch(clientUrl).then(r => (r.ok ? r.blob() : null)).then(b => { if (b) cv.src = URL.createObjectURL(b); }).catch(() => {});
+  }
   const state = { cDeg: null, rDeg: null, joint: 0 };
   const close = () => { root.remove(); document.body.style.overflow = ""; };
   q("close").onclick = close;
@@ -1198,10 +1201,22 @@ async function openCompare(clientUrl) {
     sel.innerHTML = `<option value="">اختار مرجع محفوظ…</option>` + (data || []).map(r => `<option value="${anEsc(r.video_path)}">${anEsc(r.exercise)}</option>`).join("");
     return data || [];
   };
+  /* The reference side needs the same treatment as the client clip: a Supabase signed URL comes
+     back without a CORS header, the video taints the canvas, and the pose model refuses every
+     frame — the reference angle then silently reads "تعذر التحليل" and the whole comparison is
+     one-sided. Pull the bytes through the SDK (CORS-enabled) and play them from a blob URL. */
+  let refObj = null;
   const showRef = async path => {
+    if (refObj) { try { URL.revokeObjectURL(refObj); } catch (e) {} refObj = null; }
     if (!path) { rv.removeAttribute("src"); rv.load(); q("rd").textContent = "—"; state.rDeg = null; updateDiff(); return; }
+    q("rd").textContent = "…"; state.rDeg = null; updateDiff();
+    try {
+      const dl = await sb.storage.from("posing").download(path);
+      if (dl && dl.data) { refObj = URL.createObjectURL(dl.data); rv.src = refObj; return; }
+    } catch (e) { console.warn("compare: blob download failed, using signed url", e); }
     const { data } = await sb.storage.from("posing").createSignedUrl(path, 3600);
-    if (data && data.signedUrl) { rv.src = data.signedUrl; q("rd").textContent = "…"; }
+    if (data && data.signedUrl) rv.src = data.signedUrl;
+    else q("rd").textContent = "تعذر تحميل المرجع";
   };
   q("sel").onchange = e => showRef(e.target.value);
   q("up").onclick = () => q("inp").click();
