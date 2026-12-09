@@ -124,13 +124,15 @@ function dayLabel(d){ const e=S.program.find(x=>x.day_no===d&&x.day_label); retu
 function todayDayNo(){ const days=[...new Set(S.program.map(e=>e.day_no))].sort((a,b)=>a-b); if(!days.length) return null; const start=S.client?.start_date||today(); const n=((daysBetween(start,today())%7)+7)%7+1; return days.includes(n)?n:null; }
 
 /* ---------- food units ---------- */
-/* DB values are per 100 of the unit: per 100 g/ml, or per 100 pieces (slice, egg, cup…) */
+/* Gram and millilitre foods hold their values per 100. Count units (شريحة، بيضة، سكوب، كوب…)
+   hold the value of one piece, so the quantity is the multiplier as it stands. */
+function qtyFactor(unit,qty){ const q=+qty||0; return COUNT_UNITS(unit)?q:q/100; }
 function unitInfo(f){
-  const cnt=COUNT_UNITS(f.unit), k=cnt?0.01:1;
+  const cnt=COUNT_UNITS(f.unit);
   return { cnt, base: cnt? `1 ${f.unit}` : `100 ${f.unit}`, qtyLabel: cnt? `العدد (${f.unit})` : `الكمية (${f.unit})`,
-    per:{kcal:f.kcal*k,P:f.protein*k,C:f.carbs*k,F:f.fat*k}, quick: cnt?[1,2,3,4]:[50,100,150,200], def: cnt?1:100 };
+    per:{kcal:f.kcal,P:f.protein,C:f.carbs,F:f.fat}, quick: cnt?[1,2,3,4]:[50,100,150,200], def: cnt?1:100 };
 }
-function foodCalc(f,qty){ const k=qty/100; return {kcal:+(f.kcal*k).toFixed(1),protein:+(f.protein*k).toFixed(1),carbs:+(f.carbs*k).toFixed(1),fat:+(f.fat*k).toFixed(1)}; }
+function foodCalc(f,qty){ const k=qtyFactor(f.unit,qty); return {kcal:+(f.kcal*k).toFixed(1),protein:+(f.protein*k).toFixed(1),carbs:+(f.carbs*k).toFixed(1),fat:+(f.fat*k).toFixed(1)}; }
 
 /* ---------- visual helpers ---------- */
 const ICON = {
