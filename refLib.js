@@ -149,6 +149,8 @@ function refCss() {
 .rfx-nums b.acc{color:var(--rfx-acc)}
 .rfx-tag{font-size:.64rem;font-weight:800;padding:3px 8px;border-radius:999px;background:rgba(249,115,22,.14);color:#FDBA74;border:1px solid rgba(249,115,22,.3)}
 .rfx-tag.grey{background:rgba(148,163,184,.12);color:#CBD5E1;border-color:rgba(148,163,184,.25)}
+.rfx-up{display:flex;gap:8px;margin-top:14px;align-items:center;flex-wrap:wrap}
+.rfx-up .rfx-in{flex:1;min-width:180px}
 .rfx-src{margin-top:10px;font-size:.7rem;color:var(--rfx-mut);line-height:1.6}
 .rfx-src b{color:#E2E8F0}
 .rfx-src a{color:#FDBA74;text-decoration:none}
@@ -242,22 +244,26 @@ async function viewRefs(el) {
           ${a.tempo != null ? statTile("ثانية/تكرار", a.tempo) : statTile("ثانية/تكرار", "—")}
           ${a.span != null ? statTile("مدى الحركة", a.span + "°") : statTile("مدى الحركة", "—")}
         </div>
-        ${r.source_name ? `<div class="rfx-src">مرجع <b>${refEsc(r.source_name)}</b>${r.source_credential ? " · " + refEsc(r.source_credential) : ""}${r.source_url ? ` · <a href="${refEsc(r.source_url)}" target="_blank" rel="noopener">المصدر</a>` : ""}</div>` : ""}
+        ${r.source_name ? `<div class="rfx-src">مرجع <b>${refEsc(r.source_name)}</b>${r.source_credential ? " · " + refEsc(r.source_credential) : ""}${r.source_url ? ` · <a href="${refEsc(r.source_url)}" target="_blank" rel="noopener">المصدر</a>` : ""}${r.source_license ? " · رخصة " + refEsc(r.source_license) : ""}</div>` : ""}
       </div></div>`;
     }).join("");
 
     root.innerHTML = `
       <div class="rfx-hero"><h2>📚 مكتبة المرجع</h2>
         <p>مرجع واحد لكل تمرين. بيتحلّل مرة واحدة — تكرارات، إيقاع، زوايا المفاصل — ويفضل معاك لكل عميل.</p>
-        <div class="rfx-kpi">${statTile("تمرين في المكتبة", total)}${statTile("متحلّل رقمياً", analysed, true)}</div></div>
+        <div class="rfx-kpi">${statTile("تمرين في المكتبة", total)}${statTile("متحلّل رقمياً", analysed, true)}</div>
+        <div class="rfx-up"><input class="rfx-in" data-r="hname" placeholder="اسم التمرين اللي هترفعه (مثال: سكوات)" maxlength="40"><button class="rfx-btn pri" data-r="hpick">⬆️ ارفع فيديو من جهازك</button></div>
+        <div class="rfx-bar" data-r="hbar" style="display:none"><i></i></div>
+        <div class="rfx-bar" data-r="hbar2" style="display:none;background:transparent;height:auto;color:#FDBA74;font-size:.74rem"></div>
+        <input type="file" accept="video/*" data-r="hinp" style="display:none"></div>
       ${rows.length ? `<div class="rfx-grid">${tiles}</div>` : `<div class="rfx-stage"><div style="padding:6px 4px 2px">
           <div style="font-size:1.05rem;font-weight:800">المكتبة فاضية — ابدأ بتمرين واحد</div>
           <p class="rfx-note" style="font-size:.78rem">أول ما تضيف تمرين، الحتة دي بتتحول لمقارنة: فيديو المرجع جنب فيديو العميل، الزاوية مرسومة على الاتنين، والفرق بالدرجات في النص. وتحتهم تحليل المرجع: عدد التكرارات، إيقاع كل تكرار، وزوايا المفاصل عند القاع.</p>
           <div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:14px"><button class="rfx-btn pri" data-r="cta">➕ ضيف أول تمرين</button><span class="rfx-note" style="margin:0">يفتحلك الرفع على طول</span></div>
           <div class="rfx-note">ضيف من «➕ ضيف مرجع» تحت.</div>
         </div></div>`}
-      <details class="rfx-add"><summary>➕ ضيف مرجع</summary><div class="in">
-        <div style="font-size:.72rem;color:#94A3B8;line-height:1.8">ارفع ملف فيديو للتحليل التلقائي، أو سجّل مرجع خارجي (يوتيوب) بيتشاف جنب فيديو العميل.</div>
+      <details class="rfx-add"><summary>➕ مرجع خارجي بلينك · واختيار المفصل</summary><div class="in">
+        <div style="font-size:.72rem;color:#94A3B8;line-height:1.8">للرفع من جهازك استخدم الزرار البرتقالي فوق. من هنا: سجّل مرجع خارجي بلينك، أو اختار المفصل قبل الرفع.</div>
         <input class="rfx-in" data-r="name" placeholder="اسم التمرين" maxlength="40">
         <select class="rfx-in" data-r="joint"><option value="">المفصل: تلقائي (أكبر حركة في الفيديو)</option>${REF_JOINTS.map((j, i) => `<option value="${i}">المفصل: ${j[0]}</option>`).join("")}</select>
         <button class="rfx-btn pri" data-r="pick">ارفع فيديو وحلّله</button>
@@ -284,6 +290,11 @@ async function viewRefs(el) {
       inp.click();
     };
     inp.onchange = ev => refUpload(ev.target.files && ev.target.files[0], ev.target, root, renderGrid);
+    const hname = root.querySelector('[data-r="hname"]'), hpick = root.querySelector('[data-r="hpick"]'), hinp = root.querySelector('[data-r="hinp"]');
+    if (hpick && hinp) {
+      hpick.onclick = () => { if (!hname.value.trim()) { hname.focus(); return toast("اكتب اسم التمرين الأول"); } hinp.click(); };
+      hinp.onchange = ev => refUpload(ev.target.files && ev.target.files[0], ev.target, root, renderGrid, { name: hname, bar: root.querySelector('[data-r="hbar"]'), bar2: root.querySelector('[data-r="hbar2"]') });
+    }
     root.querySelector('[data-r="xadd"]').onclick = async () => {
       const ex = root.querySelector('[data-r="xname"]').value.trim(), src = root.querySelector('[data-r="xsrc"]').value.trim();
       const cred = root.querySelector('[data-r="xcred"]').value.trim(), url = root.querySelector('[data-r="xurl"]').value.trim();
@@ -295,13 +306,14 @@ async function viewRefs(el) {
     };
   };
 
-  const refUpload = async (f, input, root, done) => {
+  const refUpload = async (f, input, root, done, ui) => {
     if (input) input.value = "";
     if (!f) return;
-    const name = root.querySelector('[data-r="name"]').value.trim();
+    const nameEl = (ui && ui.name) || root.querySelector('[data-r="name"]');
+    const name = (nameEl && nameEl.value || "").trim();
     if (!name) return toast("اكتب اسم التمرين الأول");
     if (f.size > 60 * 1024 * 1024) return toast("المرجع أكبر من ٦٠ ميجا");
-    const bar = root.querySelector('[data-r="bar"]'), msg = root.querySelector('[data-r="bar2"]');
+    const bar = (ui && ui.bar) || root.querySelector('[data-r="bar"]'), msg = (ui && ui.bar2) || root.querySelector('[data-r="bar2"]');
     bar.style.display = ""; msg.style.display = ""; msg.textContent = "بيجهّز النموذج…"; bar.querySelector("i").style.width = "4%";
     const v = document.createElement("video");
     v.src = URL.createObjectURL(f); v.muted = true; v.playsInline = true; v.preload = "auto";
@@ -341,11 +353,11 @@ async function viewRefs(el) {
         <div class="rfx-pane"><div class="lbl"><b>المرجع</b><span class="deg" data-p="rd">—</span></div>
           <div class="rfx-wrap" data-p="rw">${refUrl ? `<video crossorigin="anonymous" data-p="rv" playsinline preload="auto" controls></video>` : `<div class="rfx-empty">المرجع ده لينك خارجي${row.source_url ? ` — <a href="${refEsc(row.source_url)}" target="_blank" rel="noopener" style="color:#FDBA74">شوفه من مصدره</a>` : ""}<br>التحليل الرقمي بيشتغل على الملفات المرفوعة بس</div>`}<canvas data-p="rc"></canvas></div></div>
         <div class="rfx-pane"><div class="lbl"><b>العميل</b><span class="deg" data-p="cd">—</span></div>
-          <div class="rfx-wrap" data-p="cw"><video crossorigin="anonymous" data-p="cv" playsinline preload="auto" controls></video><canvas data-p="cc"></canvas><div class="rfx-empty" data-p="cempty">اختار عميل وفيديو من تحت</div></div></div>
+          <div class="rfx-wrap" data-p="cw"><video crossorigin="anonymous" data-p="cv" playsinline preload="auto" controls></video><canvas data-p="cc"></canvas><div class="rfx-empty" data-p="cempty">اختار عميل من تحت، أو ارفع فيديو من جهازك بالزر ⬆️</div></div></div>
       </div>
       <div class="rfx-diff"><span>الفرق بين الزاويتين</span><b data-p="diff">—</b><button class="rfx-btn" data-p="sync" style="margin-inline-start:auto">▶ شغّل الاتنين</button></div>
       <div class="rfx-joints">${REF_J.map((j, i) => `<button class="rfx-j${i === 0 ? " on" : ""}" data-j="${i}">${j[0]}</button>`).join("")}</div>
-      <div class="rfx-pick"><select data-p="clients"></select><select data-p="clips"></select></div>
+      <div class="rfx-pick"><select data-p="clients"></select><select data-p="clips"></select><button class="rfx-btn" data-p="cup" style="white-space:nowrap">⬆️ ارفع من جهازك</button><input type="file" accept="video/*" data-p="cinp" style="display:none"></div>
       <div class="rfx-ana"><h4>تحليل المرجع</h4>
         ${a && a.ok ? `<div class="rfx-nums">${statTile("تكرار", a.repCount, true)}${statTile("ثانية/تكرار", a.tempo != null ? a.tempo : "—")}${statTile("مدى الحركة", a.span + "°")}${statTile("أقل زاوية في التكرارات", (a.reps && a.reps.length ? Math.min.apply(null, a.reps.map(r => r.deg)) : a.lo) + "°")}${statTile("أعلى زاوية في التكرارات", (a.reps && a.reps.length ? Math.max.apply(null, a.reps.map(r => r.top)) : a.hi) + "°")}</div>
           <div class="rfx-tl" style="margin-top:10px">${(a.reps || []).map(r => `<div class="rfx-seg" style="flex:${Math.max(1, r.end - r.start).toFixed(2)}"><b>${r.deg}°</b><i>تكرار ${r.n}</i></div>`).join("")}</div>
@@ -353,7 +365,7 @@ async function viewRefs(el) {
           <div class="rfx-note">مدى الحركة محسوب من ${a.lo}° لـ ${a.hi}° (بين ١٠٪ و٩٠٪ من اللقطات)، والزوايا اللي فوق دي زاوية المفصل عند قاع كل تكرار. الزوايا من تتبع الجسم على ${a.samples} لقطة من ${a.expected} (${a.fps} لقطة/ثانية). على المستوى اللي قدام الكاميرا — زاوية تصوير مختلفة بتغيّر الفرق.${a.editedAt ? " · معدّل يدوي" : ""}${a.working && a.working.chosen ? " · المفصل مختار يدوي" : ""}</div>` : `<div class="rfx-note">مفيش تحليل رقمي للمرجع ده.</div>`}
       </div>
       ${row.coach_note ? `<div class="rfx-note">📝 ${refEsc(row.coach_note)}</div>` : ""}
-      ${row.source_name ? `<div class="rfx-src">مرجع <b>${refEsc(row.source_name)}</b>${row.source_credential ? " · " + refEsc(row.source_credential) : ""}${row.source_url ? ` · <a href="${refEsc(row.source_url)}" target="_blank" rel="noopener">المصدر</a>` : ""}</div>` : ""}
+      ${row.source_name ? `<div class="rfx-src">مرجع <b>${refEsc(row.source_name)}</b>${row.source_credential ? " · " + refEsc(row.source_credential) : ""}${row.source_url ? ` · <a href="${refEsc(row.source_url)}" target="_blank" rel="noopener">المصدر</a>` : ""}${row.source_license ? " · رخصة " + refEsc(row.source_license) : ""}</div>` : ""}
       ${a && a.ok ? `<details class="rfx-add" style="margin-top:10px"><summary>✏️ تعديل التحليل</summary><div class="in">
           <div style="display:flex;gap:8px"><input class="rfx-in" type="number" min="0" max="30" data-e="reps" value="${a.repCount}" placeholder="عدد التكرارات"><input class="rfx-in" type="number" min="0" max="180" data-e="lo" value="${a.lo}" placeholder="أقل زاوية"><input class="rfx-in" type="number" min="0" max="180" data-e="hi" value="${a.hi}" placeholder="أعلى زاوية"></div>
           <input class="rfx-in" data-e="note" placeholder="ملاحظة للعميل" value="${refEsc(row.coach_note || "")}">
@@ -506,6 +518,22 @@ async function viewRefs(el) {
       cps.innerHTML = list.length ? list.map((r, i) => `<option value="${refEsc(r.video_path)}">${refEsc((r.created_at || "").slice(0, 10))}${r.note ? " · " + refEsc(String(r.note).slice(0, 24)) : ""}</option>`).join("") : `<option value="">مفيش فيديوهات للعميل ده</option>`;
       if (list.length) { cps.value = list[0].video_path; cps.onchange(); }
     };
+    const cup = q("cup"), cinp = q("cinp");
+    if (cup && cinp) {
+      cup.onclick = () => { if (!cs.value) return toast("اختار عميل الأول"); cinp.click(); };
+      cinp.onchange = async ev => {
+        const f = ev.target.files && ev.target.files[0]; ev.target.value = ""; if (!f) return;
+        const cid = cs.value; if (!cid) return toast("اختار عميل الأول");
+        if (f.size > 120 * 1024 * 1024) return toast("الفيديو أكبر من ١٢٠ ميجا");
+        toast("بيرفع…");
+        const ext = (f.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "mp4";
+        const up = await sb.storage.from("posing").upload(cid + "/coach-" + Date.now() + "." + ext, f, { contentType: f.type || "video/mp4", upsert: false });
+        if (up.error) return toast("تعذر الرفع");
+        const ins = await sb.from("posing_checkins").insert({ client_id: cid, video_path: (up.data && up.data.path) || "" });
+        if (ins.error) return toast("اترفع بس مش اتحفظ");
+        toast("✓ اترفع — اختار الفيديو من القائمة"); cs.onchange();
+      };
+    }
     cps.onchange = async () => {
       const p = cps.value;
       if (!p) return;
