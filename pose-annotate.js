@@ -1104,6 +1104,8 @@ function cmpCss() {
 .cmp-deg{font-size:.85rem;font-weight:800;color:#22C55E;font-variant-numeric:tabular-nums}
 .cmp-foot{display:flex;gap:6px;align-items:center;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));flex-wrap:wrap}
 .cmp-foot select{border:1px solid #2B3750;background:#162036;color:#F1F5F9;border-radius:12px;padding:8px 10px;font-family:inherit;font-size:.85rem}
+.cmp-foot button{border:1px solid #2B3750;background:#162036;color:#F1F5F9;border-radius:12px;padding:8px 10px;font-family:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
+.cmp-foot button.on{background:#F97316;border-color:#F97316;color:#0B1220}
 .cmp-foot span{font-size:.75rem;color:#94A3B8}
 .cmp-hint{padding:0 12px 8px;font-size:.8rem;font-weight:700;line-height:1.6;color:#FCA5A5}
 .cmp-hint:empty{display:none}
@@ -1139,7 +1141,8 @@ async function openCompare(clientUrl, clientEx, checkinId) {
         <div class="cmp-deg" data-c="rd">—</div></div>
     </div>
     <div class="cmp-foot"><select data-c="joint">${CMP_ANG.map((a, i) => `<option value="${i}">${a[0]}</option>`).join("")}</select>
-      <span>وقّف كل فيديو عند نفس لحظة الحركة — الزاوية بتتحسب على اللقطة الواقفة</span></div>`;
+      <button data-c="mat" title="يوقف المرجع على أقرب لقطة لنفس الزاوية">🎯 طابق الزاوية</button>
+      <span data-c="matInfo"></span></div>`;
   document.body.appendChild(root);
   document.body.style.overflow = "hidden";
 
@@ -1164,6 +1167,45 @@ async function openCompare(clientUrl, clientEx, checkinId) {
     v.addEventListener("loadedmetadata", () => fit(q(w), v, c));
     window.addEventListener("resize", () => fit(q(w), v, c));
   });
+
+  /* Same-angle match. Pausing the client at an angle and finding that angle in the reference is
+     the part he asked for, and it has to be measured, not guessed: the reference is scanned once
+     at 6 fps, every scanned frame's angle for the chosen joint is kept, and the pause jumps the
+     reference to the frame whose angle is closest. If the reference has no usable reading for
+     that joint, it says so instead of moving to an arbitrary frame. */
+  let refFrames = null, refScan = null, matchOn = false;
+  const packedDeg = (lms, spec) => {
+    const A = lms[spec[1]], B = lms[spec[2]], C = lms[spec[3]];
+    if (!A || !B || !C) return null;
+    const v1 = [A[0] - B[0], A[1] - B[1]], v2 = [C[0] - B[0], C[1] - B[1]];
+    const d = v1[0] * v2[0] + v1[1] * v2[1], m1 = Math.hypot(v1[0], v1[1]), m2 = Math.hypot(v2[0], v2[1]);
+    if (!m1 || !m2) return null;
+    return Math.round(Math.acos(Math.max(-1, Math.min(1, d / (m1 * m2)))) * 180 / Math.PI);
+  };
+  const scanRefAngles = async () => {
+    if (refFrames) return refFrames;
+    if (!refScan) refScan = (async () => {
+      await cmpEnsure();
+      const info = q("matInfo");
+      if (info) info.textContent = "بيدوّر على الزوايا في المرجع…";
+      const res = await apTrack(rv, 6, p => { if (info) info.textContent = "بيدوّر على الزوايا في المرجع… " + Math.round(p * 100) + "٪"; });
+      const spec = CMP_ANG[state.joint];
+      refFrames = (res.frames || []).map(f => ({ t: f.t, deg: packedDeg(f.lms, spec) })).filter(x => x.deg != null);
+      if (info) info.textContent = "";
+      return refFrames;
+    })().catch(e => { refScan = null; const info = q("matInfo"); if (info) info.textContent = "تعذر تحليل المرجع"; throw e; });
+    return refScan;
+  };
+  const matchTo = async clientDeg => {
+    if (!matchOn || clientDeg == null) return;
+    const frames = await scanRefAngles();
+    const info = q("matInfo");
+    if (!frames.length) { if (info) info.textContent = "مفيش لقطة واضحة للمفصل ده في المرجع"; return; }
+    let best = frames[0], bd = Infinity;
+    frames.forEach(f => { const d = Math.abs(f.deg - clientDeg); if (d < bd) { bd = d; best = f; } });
+    if (info) info.textContent = `أقرب لقطة في المرجع ${best.deg}° عند ${best.t.toFixed(1)} ث (فرق ${bd}°)`;
+    if (Math.abs(rv.currentTime - best.t) > 0.05) rv.currentTime = best.t;
+  };
 
   const drawAngle = (ctx, canvas, lms, spec) => {
     const W = canvas.width, H = canvas.height;
@@ -1225,6 +1267,7 @@ async function openCompare(clientUrl, clientEx, checkinId) {
       state[which] = deg;
       degEl.textContent = deg == null ? "الزاوية مش باينة" : deg + "° · " + spec[0];
       updateDiff();
+      if (which === "cDeg") matchTo(deg);
     } catch (e) { degEl.textContent = "تعذر التحليل"; state[which] = null; updateDiff(); }
   };
 
@@ -1243,7 +1286,16 @@ async function openCompare(clientUrl, clientEx, checkinId) {
       if (state.rDeg != null) detect(rv, rc, q("rd"), "rDeg");
     }, 250);
   });
-  q("joint").onchange = e => { state.joint = +e.target.value; state.cDeg = state.rDeg = null; cc.getContext("2d").clearRect(0, 0, cc.width, cc.height); rc.getContext("2d").clearRect(0, 0, rc.width, rc.height); q("cd").textContent = q("rd").textContent = "—"; updateDiff(); };
+  q("mat").onclick = async () => {
+    matchOn = !matchOn;
+    q("mat").classList.toggle("on", matchOn);
+    refFrames = null;
+    const info = q("matInfo");
+    if (!matchOn) { if (info) info.textContent = ""; return; }
+    if (state.cDeg != null) matchTo(state.cDeg);
+    else if (info) info.textContent = "وقّف فيديو العميل على اللقطة اللي عايزها";
+  };
+  q("joint").onchange = e => { refFrames = null; state.joint = +e.target.value; state.cDeg = state.rDeg = null; cc.getContext("2d").clearRect(0, 0, cc.width, cc.height); rc.getContext("2d").clearRect(0, 0, rc.width, rc.height); q("cd").textContent = q("rd").textContent = "—"; updateDiff(); };
 
   const pickMatch = () => {
     const c = cmpNorm(state.clientEx);
