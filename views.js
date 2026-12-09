@@ -346,10 +346,15 @@ function favFoods(){ try{ const v=JSON.parse(localStorage.getItem("mofitFavFoods
 function favFoodToggle(food){ const fv=favFoods(), i=fv.findIndex(x=>x.id===food.id); if(i>=0) fv.splice(i,1); else { fv.unshift(food); if(fv.length>20) fv.length=20; } try{ localStorage.setItem("mofitFavFoods",JSON.stringify(fv)); }catch(e){} return i<0; }
 function openFoodPicker(title, onPick, opts={}){
   const body=openSheet(`<div class="between"><b>${esc(title)}</b><button class="btn sm ghost" data-close>✕</button></div>
-    <input id="fpQ" placeholder="🔍 اكتب اسم الصنف (حرفين على الأقل)…" style="margin-top:10px" autocomplete="off"><div id="fpRes" style="margin-top:8px"></div>`);
+    <input id="fpQ" placeholder="🔍 اكتب اسم الصنف (حرفين على الأقل)…" style="margin-top:10px" autocomplete="off">
+    <div class="scroller" id="fpBud" style="margin-top:8px"><button class="chip" data-bud="">الكل</button>${FB_TIERS.map(t=>`<button class="chip" data-bud="${t.i}" title="${t.ar} – حتى ${fbMoney(t.max)} لكل ١٠٠ سعرة">${t.e} ${t.ar}</button>`).join("")}</div>
+    <div class="hint" id="fpBudNote" style="margin-top:4px;font-size:.72rem">💸 المستويات على تكلفة ١٠٠ سعرة من أسعار السوق المصري · ${FB_ASOF}</div>
+    <div id="fpRes" style="margin-top:8px"></div>`);
   body.querySelector("[data-close]").onclick=closeSheet;
   const q=$("#fpQ"), res=$("#fpRes"); let timer; setTimeout(()=>q.focus(),100);
-  const rowHTML=x=>{ const u=unitInfo(x); return `<div class="food-r" data-id="${x.id}"><div class="fi">${u.cnt?"🍞":"⚖"}</div><div class="nm">${esc(x.name)}<small>${u.base}: <b>${fmt(u.per.kcal)} kcal</b> · ب ${fmt(u.per.P,1)} · ك ${fmt(u.per.C,1)} · د ${fmt(u.per.F,1)}</small></div><span class="pill">${esc(x.unit)}</span></div>`; };
+  let bud="";
+  const keep=x=>{ if(!bud) return true; const p=fbPrice(x); return !!p&&!!p.tier&&p.tier.i===bud; };
+  const rowHTML=x=>{ const u=unitInfo(x), p=fbPrice(x); return `<div class="food-r" data-id="${x.id}"><div class="fi">${u.cnt?"🍞":"⚖"}</div><div class="nm">${esc(x.name)}<small>${u.base}: <b>${fmt(u.per.kcal)} kcal</b> · ب ${fmt(u.per.P,1)} · ك ${fmt(u.per.C,1)} · د ${fmt(u.per.F,1)}</small></div>${p&&p.tier?`<span class="pill ${p.tier.cls}" title="${esc(p.cat.ar)} · ${fbMoney(p.c100)} لكل ١٠٠ سعرة · ${esc(p.cat.src)}">${p.tier.e}</span>`:""}<span class="pill">${esc(x.unit)}</span></div>`; };
   let recentRows=null;
   const loadRecent=async()=>{ if(recentRows) return recentRows;
     try{ const cid=(S.client&&S.client.id)||(S.me&&S.me.id); if(!cid) return (recentRows=[]);
@@ -362,11 +367,17 @@ function openFoodPicker(title, onPick, opts={}){
       recentRows=ids.map(i=>byId[i]).filter(Boolean);
     }catch(e){ recentRows=[]; }
     return recentRows; };
+  const paintBud=()=>body.querySelectorAll("[data-bud]").forEach(b=>{ const on=b.dataset.bud===bud;
+    b.setAttribute("aria-pressed",on); b.style.fontWeight=on?"700":""; b.style.borderColor=on?"var(--acc)":""; });
+  body.querySelectorAll("[data-bud]").forEach(b=>b.onclick=()=>{ bud=b.dataset.bud; paintBud(); if(q.value.trim().length>=2){ q.oninput(); } else showFavs(); });
+  paintBud();
   const showFavs=async()=>{ const fv=favFoods(), favIds=new Set(fv.map(x=>x.id));
     const draw=rc=>{ if(q.value.trim().length>=2) return;
-      res.innerHTML=(fv.length?`<div class="sub" style="margin-top:4px">⭐ مفضلتك – دوس عليها تسجّل على طول</div>`+fv.map(rowHTML).join(""):"")
-        +(rc.length?`<div class="sub" style="margin-top:8px">🕘 الأكتر تسجيلاً عندك</div>`+rc.map(rowHTML).join(""):"");
-      const all=[...fv,...rc];
+      const fv2=fv.filter(keep), rc2=rc.filter(keep);
+      res.innerHTML=(fv2.length?`<div class="sub" style="margin-top:4px">⭐ مفضلتك – دوس عليها تسجّل على طول</div>`+fv2.map(rowHTML).join(""):"")
+        +(rc2.length?`<div class="sub" style="margin-top:8px">🕘 الأكتر تسجيلاً عندك</div>`+rc2.map(rowHTML).join(""):"")
+        +(bud&&!fv2.length&&!rc2.length?emptyBox("💸","مفيش أصناف في المستوى ده – جرّب مستوى تاني أو اكتب اسم الصنف."):"");
+      const all=[...fv2,...rc2];
       res.querySelectorAll("[data-id]").forEach(d=>d.onclick=()=>pickQty(all.find(x=>x.id==d.dataset.id))); };
     draw(recentRows?recentRows.filter(x=>!favIds.has(x.id)):[]);
     const rc=await loadRecent(); draw(rc.filter(x=>!favIds.has(x.id))); };
@@ -388,9 +399,10 @@ function openFoodPicker(title, onPick, opts={}){
   q.oninput=()=>{ clearTimeout(timer); timer=setTimeout(async()=>{
     const term=q.value.trim(); if(term.length<2){ showFavs(); return; }
     const { data:f } = await sb.rpc("search_foods",{q:term});
-    res.innerHTML=(f||[]).length?f.map(rowHTML).join("")
-      :emptyBox("🔎","مفيش نتائج","اكتب اسم الصنف بشكل تاني"+(S.me.role==="coach"?"، أو ضيفه من تبويب الأطعمة":"")+".","","es-sm");
-    res.querySelectorAll("[data-id]").forEach(d=>d.onclick=()=>pickQty(f.find(x=>x.id==d.dataset.id)));
+    const fs=(f||[]).filter(keep), hid=(f||[]).length-fs.length;
+    res.innerHTML=fs.length?fs.map(rowHTML).join("")+(bud&&hid?`<p class="hint">${hid} نتيجة تانية مش معروف سعرها</p>`:"")
+      :emptyBox("🔎",bud?"مفيش صنف في المستوى ده بالاسم دا – جرّب مستوى تاني.":("مفيش نتائج – اكتب الاسم بشكل تاني"+(S.me.role==="coach"?"، أو ضيفه من تبويب الأطعمة":"")+"."));
+    res.querySelectorAll("[data-id]").forEach(d=>d.onclick=()=>pickQty(fs.find(x=>x.id==d.dataset.id)));
   },250); };
   if(opts.match) body.querySelector("#fpQ").insertAdjacentHTML("beforebegin",`<div class="prog reps" style="margin-top:8px">⇄ تبديل ${esc(opts.match.food_name)} (${fmt(opts.match.kcal)} kcal) – الكمية هتتحسب تلقائياً بنفس السعرات</div>`);
   function pickQty(food){
@@ -417,7 +429,10 @@ function openFoodPicker(title, onPick, opts={}){
         bindChips(); prev(); }; }
     const starB=$("#fpStar"); if(starB) starB.onclick=()=>{ const on=favFoodToggle(food); starB.textContent=on?"⭐":"☆"; toast(on?"⭐ اتضاف للمفضلة":"اتشال من المفضلة"); };
     if(opts.match&&food.kcal>0) qi.value=roundQty(opts.match.kcal/(food.kcal/100),food.unit);
-    const prev=()=>{ const qv=(num(qi.value)||0)*svG, c=foodCalc(food, qv); $("#fpPrev").innerHTML=`<div class="between"><b>${fmt(qv,1)} ${esc(food.unit)}</b><b style="color:var(--acc)" class="num">${fmt(c.kcal)} kcal</b></div><div class="muted">بروتين ${fmt(c.protein,1)} · كارب ${fmt(c.carbs,1)} · دهون ${fmt(c.fat,1)} جم</div>${mineralLine(food,qv)}`; };
+    const fbp=fbPrice(food);
+    const prev=()=>{ const qv=(num(qi.value)||0)*svG, c=foodCalc(food, qv);
+      const cost=fbp?fbp.perUnit*qv:null;
+      $("#fpPrev").innerHTML=`<div class="between"><b>${fmt(qv,1)} ${esc(food.unit)}</b><b style="color:var(--acc)" class="num">${fmt(c.kcal)} kcal</b></div><div class="muted">بروتين ${fmt(c.protein,1)} · كارب ${fmt(c.carbs,1)} · دهون ${fmt(c.fat,1)} جم</div>${mineralLine(food,qv)}${cost!=null?`<div class="muted" style="margin-top:4px">${fbp.tier.e} تقدير السعر: <b>${fbMoney(cost)}</b> · ${fbMoney(fbp.c100)} لكل ١٠٠ سعرة (${esc(fbp.cat.ar)})</div>`:""}`; };
     qi.oninput=prev; prev();
     body.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{ qi.value=Math.max(0,(num(qi.value)||0)+(+b.dataset.s)*step); prev(); });
     bindChips();
@@ -515,7 +530,8 @@ async function renderMeals(el,{mode}){
     const remTxt=planMode?"مقارنة بأهداف العميل":(t.kcal?((mt.miss.kcal>0?"المتبقي: ≤ ":"المتبقي: ")+fmt(t.kcal-tot.kcal)+" kcal"):"—");
     $("#fTot").innerHTML=`<div class="card-h"><div class="ic">${planMode?"📋":"🔥"}</div><h2>${planMode?"إجمالي الخطة":"ملخص اليوم"}<small>${remTxt}</small></h2></div>
       <div style="display:flex;gap:16px;align-items:center">${ring(tot.kcal,t.kcal||1,{size:112,track:"rgba(255,255,255,.15)",label:partLabel(tot.kcal,mt.miss.kcal),sub:"من "+fmt(t.kcal),textColor:"#fff"})}
-      <div style="flex:1;color:#fff">${macroRow("بروتين",tot.P,t.P,"جم","",mt.miss.P)}${macroRow("كارب",tot.C,t.C,"جم","",mt.miss.C)}${macroRow("دهون",tot.F,t.F,"جم","",mt.miss.F)}</div></div>${microStrip(planMode?plan:items)}${mt.part?`<div class="part-note">علامة + معناها المجموع على الأقل: فيه صنف مسجّل من غير القيمة دي.</div>`:""}${planMode?mineralTotHTML(plan,"الخطة",p,t.kcal):mineralTotHTML(items,"اللي اتاكل النهارده",p,t.kcal)}`; };
+      <div style="flex:1;color:#fff">${macroRow("بروتين",tot.P,t.P,"جم","",mt.miss.P)}${macroRow("كارب",tot.C,t.C,"جم","",mt.miss.C)}${macroRow("دهون",tot.F,t.F,"جم","",mt.miss.F)}</div></div>${microStrip(planMode?plan:items)}${mt.part?`<div class="part-note">علامة + معناها المجموع على الأقل: فيه صنف مسجّل من غير القيمة دي.</div>`:""}${planMode?mineralTotHTML(plan,"الخطة",p,t.kcal):mineralTotHTML(items,"اللي اتاكل النهارده",p,t.kcal)}${(()=>{ const b=fbTotal(planMode?plan:items); if(!b.known) return "";
+        return `<div style="color:#fff;opacity:.9;margin-top:8px;font-size:.86rem">${planMode?"تقدير تكلفة الخطة في اليوم":"تقدير تكلفة اللي اتاكل"}: <b>${fbMoney(b.cost)}</b>${b.unknown?` <span style="opacity:.7">· ${b.unknown} صنف من غير سعر</span>`:""}</div>`; })()}`; };
   drawTot();
   const wrap=$("#meals");
   for(let m=1;m<=meals;m++){
@@ -532,7 +548,7 @@ async function renderMeals(el,{mode}){
         ${planRows.map(({pi,hit})=>{ const shown=hit||pi;
           if(qEdit&&qEdit.key==="p:"+pi.id) return qtyEditorHTML(qEdit);
           return `<div class="item plan">${planMode||edit?"":`<button class="tick ${hit?"on":""}" data-tick="${pi.id}" title="أكلتها">✓</button>`}
-          <div class="nm">${esc(pi.food_name)}<small><button type="button" class="qbtn" data-qp="${pi.id}" title="عدّل الكمية">${qtyText(shown)}</button>${hit&&+hit.qty!==+pi.qty?` · الخطة ${qtyText(pi)}`:""}${pi.notes?" · "+esc(pi.notes):""}</small></div><span class="kc num">${fmt(shown.kcal)}</span>${hit?"":`<button class="x" data-swap="${pi.id}" title="تبديل بصنف تاني">⇄</button>`}${edit?`<button class="x" data-pdel="${pi.id}">✕</button>`:""}</div>`; }).join("")}
+          <div class="nm">${esc(pi.food_name)}${fbBadge(pi)}<small><button type="button" class="qbtn" data-qp="${pi.id}" title="عدّل الكمية">${qtyText(shown)}</button>${hit&&+hit.qty!==+pi.qty?` · الخطة ${qtyText(pi)}`:""}${pi.notes?" · "+esc(pi.notes):""}</small></div><span class="kc num">${fmt(shown.kcal)}</span>${hit?"":`<button class="x" data-swap="${pi.id}" title="تبديل بصنف تاني">⇄</button>`}${edit?`<button class="x" data-pdel="${pi.id}">✕</button>`:""}</div>`; }).join("")}
         ${!planMode&&extras.length?`<div class="sub">🍽 أكلت كمان</div>`+extras.map(i=>qEdit&&qEdit.key==="l:"+i.id?qtyEditorHTML(qEdit):`<div class="item"><div class="nm">${esc(i.food_name)}<small><button type="button" class="qbtn" data-ql="${i.id}" title="عدّل الكمية">${qtyText(i)}</button> · ب ${fmt(i.protein,1)} · ك ${fmt(i.carbs,1)} · د ${fmt(i.fat,1)}</small></div><span class="kc num">${fmt(i.kcal)}</span><button class="x" data-ldel="${i.id}">✕</button></div>`).join(""):""}
         ${!mp.length&&!ml.length&&!edit?`<div class="item"><span class="muted">مفيش أصناف لسه</span></div>`:""}
         <div class="meal-f">${edit?`<button class="btn sm navy grow" data-padd>+ صنف للخطة</button>`:`${mp.length?`<button class="btn sm grow" data-all>✓ أكلت الوجبة كلها</button>`:""}<button class="btn sm primary grow" data-ladd>+ سجّل صنف</button>`}</div>`;
