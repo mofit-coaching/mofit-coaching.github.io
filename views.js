@@ -168,7 +168,7 @@ async function viewHome(el){ window._ws=null;
   const mt=macroTotals(meals.data||[]), tot=mt.tot;
   $("#hN").innerHTML=`<div class="card-h"><div class="ic acc">🍽</div><h2>تغذية النهارده<small>${niceDate(today())}</small></h2><button class="btn sm" id="goFood">سجّل أكلك</button></div>
     <div style="display:flex;gap:16px;align-items:center">${ring(tot.kcal,t.kcal||1,{size:118,label:partLabel(tot.kcal,mt.miss.kcal),sub:"من "+fmt(t.kcal)+" kcal"})}
-    <div style="flex:1">${macroRow("بروتين",tot.P,t.P,"جم","",mt.miss.P)}${macroRow("كارب",tot.C,t.C,"جم","navy",mt.miss.C)}${macroRow("دهون",tot.F,t.F,"جم","navy",mt.miss.F)}</div></div>${mt.part?`<div class="part-note">علامة + معناها المجموع على الأقل: فيه صنف مسجّل من غير القيمة دي.</div>`:""}${window.egyScanOpen?`<button class="btn sm navy block" id="goScan" style="margin-top:10px">📸 صوّر أكلك — أكل مصري ≈</button>`:""}${window.NUTRI?`<button class="btn sm block" id="goNutri" style="margin-top:8px">📊 التغذية الذكية — حلقات وبلايليست وعزومة</button>`:""}`;
+    <div style="flex:1">${macroRow("بروتين",tot.P,t.P,"جم","",mt.miss.P)}${macroRow("كارب",tot.C,t.C,"جم","navy",mt.miss.C)}${macroRow("دهون",tot.F,t.F,"جم","navy",mt.miss.F)}</div></div>${microStrip(meals.data||[])}${mt.part?`<div class="part-note">علامة + معناها المجموع على الأقل: فيه صنف مسجّل من غير القيمة دي.</div>`:""}${window.egyScanOpen?`<button class="btn sm navy block" id="goScan" style="margin-top:10px">📸 صوّر أكلك — أكل مصري ≈</button>`:""}${window.NUTRI?`<button class="btn sm block" id="goNutri" style="margin-top:8px">📊 التغذية الذكية — حلقات وبلايليست وعزومة</button>`:""}`;
   $("#goFood").onclick=()=>{ S.tab="food"; S.date=today(); render(); };
   const goScan=$("#goScan"); if(goScan) goScan.onclick=()=>window.egyScanOpen();
   const goNutri=$("#goNutri"); if(goNutri) goNutri.onclick=()=>window.NUTRI.sheet("rings");
@@ -496,7 +496,7 @@ async function renderMeals(el,{mode}){
     const remTxt=planMode?"مقارنة بأهداف العميل":(t.kcal?((mt.miss.kcal>0?"المتبقي: ≤ ":"المتبقي: ")+fmt(t.kcal-tot.kcal)+" kcal"):"—");
     $("#fTot").innerHTML=`<div class="card-h"><div class="ic">${planMode?"📋":"🔥"}</div><h2>${planMode?"إجمالي الخطة":"ملخص اليوم"}<small>${remTxt}</small></h2></div>
       <div style="display:flex;gap:16px;align-items:center">${ring(tot.kcal,t.kcal||1,{size:112,track:"rgba(255,255,255,.15)",label:partLabel(tot.kcal,mt.miss.kcal),sub:"من "+fmt(t.kcal),textColor:"#fff"})}
-      <div style="flex:1;color:#fff">${macroRow("بروتين",tot.P,t.P,"جم","",mt.miss.P)}${macroRow("كارب",tot.C,t.C,"جم","",mt.miss.C)}${macroRow("دهون",tot.F,t.F,"جم","",mt.miss.F)}</div></div>${mt.part?`<div class="part-note">علامة + معناها المجموع على الأقل: فيه صنف مسجّل من غير القيمة دي.</div>`:""}${planMode?mineralTotHTML(plan,"الخطة",p,t.kcal):mineralTotHTML(items,"اللي اتاكل النهارده",p,t.kcal)}`; };
+      <div style="flex:1;color:#fff">${macroRow("بروتين",tot.P,t.P,"جم","",mt.miss.P)}${macroRow("كارب",tot.C,t.C,"جم","",mt.miss.C)}${macroRow("دهون",tot.F,t.F,"جم","",mt.miss.F)}</div></div>${microStrip(planMode?plan:items)}${mt.part?`<div class="part-note">علامة + معناها المجموع على الأقل: فيه صنف مسجّل من غير القيمة دي.</div>`:""}${planMode?mineralTotHTML(plan,"الخطة",p,t.kcal):mineralTotHTML(items,"اللي اتاكل النهارده",p,t.kcal)}`; };
   drawTot();
   const wrap=$("#meals");
   for(let m=1;m<=meals;m++){
