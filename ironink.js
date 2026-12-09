@@ -383,7 +383,7 @@
   function mk(){
     var t=document.getElementById('top'); if(!t) return;
     if(t.querySelector('.ii-theme-btn')) return;
-    var top=t.querySelector('.top')||t; var b=document.createElement('button'); b.type='button'; b.className='ii-theme-btn'; paint(b);
+    var top=t.querySelector('.top-row')||t.querySelector('.top')||t; var b=document.createElement('button'); b.type='button'; b.className='ii-theme-btn'; paint(b);
     b.onclick=function(){var n={dark:'light',light:'auto',auto:'dark'}[cur()];window.iiTheme(n);paint(b);toast(n)};
     top.appendChild(b);
   }

@@ -548,3 +548,9 @@ html.ii.ii-light .ii-theme-btn{border-color:#14110D;box-shadow:2px 2px 0 #14110D
 .ii-train .iit-cap small{display:block;opacity:.65;font-size:.72rem}
 html.ii-lite .ii-train .iit-shock{animation:none;opacity:0}
 @media (prefers-reduced-motion:reduce){.ii-train .iit-pl{animation:none;opacity:1}.ii-train .iit-shock{animation:none;opacity:0}}
+
+/* Header: the theme switch is a row item, so it can never sit on the header
+   buttons, and the day-state pill gives up its width before anything overlaps. */
+.top-row .ii-theme-btn{position:static;flex:0 0 auto;margin:0}
+.top-row .brand-mood{min-width:0;flex:0 1 auto}
+@media (max-width:420px){.top-row{gap:6px}}

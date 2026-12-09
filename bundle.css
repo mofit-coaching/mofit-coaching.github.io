@@ -4239,3 +4239,9 @@ html.ii .msearch input::placeholder{color:var(--cp-mut)}
   html.ii body .nav:has(button:nth-child(8)) button{transition:opacity .2s}
   html.ii body .nav:has(button:nth-child(8)) button.nf-cut{opacity:.35}
 }
+
+/* Header: the theme switch is a row item, so it can never sit on the header
+   buttons, and the day-state pill gives up its width before anything overlaps. */
+.top-row .ii-theme-btn{position:static;flex:0 0 auto;margin:0}
+.top-row .brand-mood{min-width:0;flex:0 1 auto}
+@media (max-width:420px){.top-row{gap:6px}}
