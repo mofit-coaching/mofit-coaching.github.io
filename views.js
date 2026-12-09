@@ -428,7 +428,7 @@ function openFoodPicker(title, onPick, opts={}){
         else { const x=sv[+v]; svG=+x.grams; step=0.5; qi.value=1; $("#fpQL").textContent="العدد ("+x.name.trim()+")"; $("#fpChips").innerHTML=[0.5,1,1.5,2,3].map(q=>`<button class="chip" data-q="${q}">${q}</button>`).join(""); }
         bindChips(); prev(); }; }
     const starB=$("#fpStar"); if(starB) starB.onclick=()=>{ const on=favFoodToggle(food); starB.textContent=on?"⭐":"☆"; toast(on?"⭐ اتضاف للمفضلة":"اتشال من المفضلة"); };
-    if(opts.match&&food.kcal>0) qi.value=roundQty(opts.match.kcal/(food.kcal/100),food.unit);
+    if(opts.match&&food.kcal>0) qi.value=roundQty(opts.match.kcal/(COUNT_UNITS(food.unit)?food.kcal:food.kcal/100),food.unit);
     const fbp=fbPrice(food);
     const prev=()=>{ const qv=(num(qi.value)||0)*svG, c=foodCalc(food, qv);
       const cost=fbp?fbp.perUnit*qv:null;

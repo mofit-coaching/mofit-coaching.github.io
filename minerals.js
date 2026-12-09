@@ -7,7 +7,7 @@ function hasMinCols(o){ return !!o && "sodium_mg" in o; }
 function hasMinData(o){ return !!o && MIN_KEYS.some(([k])=>o[k]!=null); }
 function mineralCalc(food,qty){
   if(!hasMinCols(food)) return {};
-  const k=qty/100, out={}; MIN_KEYS.forEach(([key])=>{ out[key]=food[key]==null?null:+(food[key]*k).toFixed(key==="iron_mg"||key==="zinc_mg"?2:1); }); return out;
+  const k=qtyFactor(food.unit,qty), out={}; MIN_KEYS.forEach(([key])=>{ out[key]=food[key]==null?null:+(food[key]*k).toFixed(key==="iron_mg"||key==="zinc_mg"?2:1); }); return out;
 }
 function mineralTargets(p,kcal){
   const male=(p&&p.sex)!=="أنثى", age=+(p&&p.age)||30;
