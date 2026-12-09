@@ -4225,7 +4225,7 @@ html.ii .msearch input::placeholder{color:var(--cp-mut)}
     padding-inline:14px!important;scroll-padding-inline:14px;
     scroll-snap-type:x proximity;overscroll-behavior-x:contain}
   html.ii body .nav:has(button:nth-child(8)) button{
-    flex:0 0 calc((100vw - 28px)/5.4)!important;min-width:0!important;
+    flex:0 0 calc((100vw - 28px)/4.9)!important;min-width:0!important;
     padding-inline:2px!important;scroll-snap-align:start}
   html.ii body .nav:has(button:nth-child(8)) button span{font-size:.7rem}
 }
