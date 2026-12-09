@@ -426,9 +426,9 @@ async function viewRefs(el) {
           } catch (e) {}
         }
         await refEnsureImg();
-        try { if (window.apLandmarker) apLandmarker.setOptions({ runningMode: "IMAGE", minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 }); } catch (e) {}
-        const det = await apDetect(video);
-        const lms = det && det.landmarks ? det.landmarks.map(p => [p.x, p.y, p.visibility == null ? 1 : p.visibility]) : null;
+        if (typeof apDetectFrame !== "function") { out.textContent = "—"; return; }
+        const f = await apDetectFrame(video);
+        const lms = f && f.lms ? f.lms.map(p => Array.isArray(p) ? [p[0], p[1], p[2] == null ? 1 : p[2]] : [p.x, p.y, p.visibility == null ? 1 : p.visibility]) : null;
         if (!lms) { out.textContent = "مفيش جسم"; st[which] = null; updDiff(); return; }
         fit(canvas.parentElement, video, canvas);
         const deg = draw(canvas, lms, REF_J[st.joint]);
