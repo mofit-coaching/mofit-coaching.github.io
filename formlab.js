@@ -932,8 +932,10 @@
         }
         if (blob.size > 50 * 1024 * 1024) throw new Error("big");
         flSendBtn.textContent = "⏳ بيرفع…";
-        const path = `${cid}/form-${Date.now()}.mp4`;
-        const { error: ue } = await sb.storage.from("posing").upload(path, blob, { contentType: "video/mp4", upsert: false });
+        const ct = blob.type && /^video\//.test(blob.type) ? blob.type.split(";")[0] : "video/mp4";
+        const ext = /webm/.test(ct) ? "webm" : /quicktime/.test(ct) ? "mov" : "mp4";
+        const path = `${cid}/form-${Date.now()}.${ext}`;
+        const { error: ue } = await sb.storage.from("posing").upload(path, blob, { contentType: ct, upsert: false });
         if (ue) throw ue;
         const note = "مراجعة فورم: " + flEn(L.label);
         const { error: ie } = await sb.from("posing_checkins").insert({ client_id: cid, note, video_path: path });
