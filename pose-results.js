@@ -23,6 +23,8 @@
     ["الكوع", 11, 13, 15, 12, 14, 16], ["الكتف", 23, 11, 13, 24, 12, 14]];
   var SIDE = ["الشمال", "اليمين"];
   var MINV = 0.4;
+  /* below this the shoulders are too close together in the frame for the span to say anything about rotation */
+  var TURN_MIN_SPAN = 0.06;
 
   function pts(lms, ar) {
     var f = function (i) { var p = lms[i]; return p && (p[2] == null ? 1 : p[2]) >= MINV ? { x: p[0] * ar, y: p[1] } : null; };
@@ -171,11 +173,40 @@
       var sm = smooth(comb, 1), vals = sm.filter(function (v) { return v != null; });
       var st = stats(vals); if (st && st.n >= 6) cand.push({ name: nm, sm: sm, st: st, rom: st.max - st.min });
     });
-    var sp = [];
-    fr.forEach(function (f) { var a = f.lms[11], b = f.lms[12]; if (a && b && Math.min(a[2] == null ? 1 : a[2], b[2] == null ? 1 : b[2]) >= MINV) sp.push(Math.abs(a[0] - b[0])); });
-    sp.sort(function (x, y) { return x - y; });
-    var turning = false;
-    if (sp.length >= 6) { var s10 = sp[Math.floor(sp.length * 0.1)], s90 = sp[Math.floor(sp.length * 0.9)]; turning = s90 > 0 && s10 / s90 < 0.45; }
+    /* Shoulder span is how we notice a body rotating out of frame. It only means something when the
+       shoulders are actually apart in the frame: in a side-on or narrow view the span is a couple of
+       pixels, ordinary movement swings it, and the old test fired on a body standing still and then
+       threw the whole count away. So the test needs an absolute floor, and when it does fire it only
+       doubts the stretch where the span really collapses, not the entire clip. */
+    var spans = [];
+    fr.forEach(function (f, i) {
+      var a = f.lms[11], b = f.lms[12];
+      if (a && b && Math.min(a[2] == null ? 1 : a[2], b[2] == null ? 1 : b[2]) >= MINV) spans.push({ i: i, w: Math.abs(a[0] - b[0]) });
+    });
+    var turnFrames = {}, turning = false;
+    if (spans.length >= 6) {
+      var ws = spans.map(function (x) { return x.w; }).sort(function (x, y) { return x - y; });
+      var s10 = ws[Math.floor(ws.length * 0.1)], s90 = ws[Math.floor(ws.length * 0.9)];
+      if (s90 >= TURN_MIN_SPAN && s90 > 0 && s10 / s90 < 0.45) {
+        turning = true;
+        var cut = s10 * 1.5;
+        spans.forEach(function (x) { if (x.w <= cut) turnFrames[x.i] = 1; });
+      }
+    }
+    var repClear = function (i0, i1) {
+      var n = 0, t = 0;
+      for (var k = i0; k <= i1; k++) { n++; if (turnFrames[k]) t++; }
+      return n ? (t / n) < 0.4 : true;
+    };
+    var JV = { "الركبة": [23, 25, 27], "الكوع": [11, 13, 15], "الورك": [11, 23, 25] };
+    var repVis = function (name, i0, i1) {
+      var ix = JV[name] || [], sum = 0, n = 0;
+      for (var k = i0; k <= i1; k++) {
+        var f = fr[k]; if (!f || !f.lms) continue;
+        ix.forEach(function (j) { var q = f.lms[j]; if (q) { sum += (q[2] == null ? 1 : q[2]); n++; } });
+      }
+      return n ? sum / n : 1;
+    };
     var cycles = function (c) {
       var reps = [];
       if (c.rom < 25) return reps;
@@ -187,14 +218,14 @@
         if (state === "high" && v <= lo) { state = "low"; minV = v; minI = i; }
         else if (state === "low") {
           if (v < minV) { minV = v; minI = i; }
-          if (v >= hi) { reps.push({ t0: fr[startI].t, t1: fr[i].t, tBottom: fr[minI].t, bottom: minV, dur: fr[i].t - fr[startI].t, down: fr[minI].t - fr[startI].t, up: fr[i].t - fr[minI].t }); state = "high"; startI = i; minV = v; minI = i; }
+          if (v >= hi) { reps.push({ t0: fr[startI].t, t1: fr[i].t, tBottom: fr[minI].t, bottom: minV, dur: fr[i].t - fr[startI].t, down: fr[minI].t - fr[startI].t, up: fr[i].t - fr[minI].t, i0: startI, i1: i }); state = "high"; startI = i; minV = v; minI = i; }
         }
       });
-      return reps.filter(function (r) { return r.bottom >= 25 && r.dur >= 0.6; });
+      return reps.filter(function (r) { return r.bottom >= 25 && r.dur >= 0.6 && repClear(r.i0, r.i1) && repVis(c.name, r.i0, r.i1) >= 0.5; });
     };
     var best = null;
     cand.forEach(function (c) {
-      var rp = turning ? [] : cycles(c);
+      var rp = cycles(c);
       if (!best || rp.length > best.reps.length || (rp.length === best.reps.length && c.rom > best.c.rom)) best = { c: c, reps: rp };
     });
     var P = best ? best.c : null;
