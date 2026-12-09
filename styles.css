@@ -96,6 +96,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc);box
 .macro{margin-bottom:10px}
 .macro .between{font-size:.82rem}
 .macro b{font-size:.95rem}
+.part-chip{display:inline-block;font-size:.62rem;line-height:1.5;padding:0 6px;border-radius:99px;background:rgba(249,115,22,.16);color:#F97316;vertical-align:middle;margin-inline-start:4px;font-weight:700}
+.part-note{font-size:.72rem;color:#F97316;margin-top:8px;line-height:1.5}
 /* tables */
 table{width:100%;border-collapse:separate;border-spacing:0;font-size:.82rem}
 th,td{padding:8px 5px;text-align:center;border-bottom:1px solid var(--soft2)}
