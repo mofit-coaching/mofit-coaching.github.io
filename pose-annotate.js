@@ -608,7 +608,7 @@ function anDrawTools(root) {
   t.querySelector('[data-an="photoinp"]').addEventListener("change", ev => AN.photoPicked && AN.photoPicked(ev));
   t.querySelector('[data-an="variant"]').onclick = () => AN.variantGo && AN.variantGo();
   const cmpBtn = t.querySelector('[data-an="cmp"]');
-  if (cmpBtn) cmpBtn.onclick = () => { const v = root.querySelector("video"); if (v && v.src) openCompare(v.src, (AN && AN.checkin && AN.checkin.exercise) || ""); };
+  if (cmpBtn) cmpBtn.onclick = () => { const v = root.querySelector("video"); if (v && v.src) openCompare(v.src, (AN && AN.checkin && AN.checkin.exercise) || "", AN && AN.checkin && AN.checkin.id); };
   const vb = t.querySelector('[data-an="variant"]');
   if (vb && AN.auto) vb.textContent = AN.auto.variant === "lite" ? "⚙️ خفيف" : "⚙️ عالية";
 }
@@ -1114,7 +1114,7 @@ function cmpCss() {
 }
 function cmpSlug(v) { return String(v || "").trim().replace(/\s+/g, "-").slice(0, 40); }
 
-async function openCompare(clientUrl, clientEx) {
+async function openCompare(clientUrl, clientEx, checkinId) {
   cmpCss();
   if (document.getElementById("cmpRoot")) return;
   const root = document.createElement("div");
@@ -1245,12 +1245,22 @@ async function openCompare(clientUrl, clientEx) {
   });
   q("joint").onchange = e => { state.joint = +e.target.value; state.cDeg = state.rDeg = null; cc.getContext("2d").clearRect(0, 0, cc.width, cc.height); rc.getContext("2d").clearRect(0, 0, rc.width, rc.height); q("cd").textContent = q("rd").textContent = "—"; updateDiff(); };
 
+  const pickMatch = () => {
+    const c = cmpNorm(state.clientEx);
+    if (!c) return false;
+    const o = [...q("sel").options].find(x => cmpNorm(x.textContent) === c);
+    if (!o) return false;
+    q("sel").value = o.value; state.refEx = o.textContent;
+    showRef(o.value); updateDiff();
+    return true;
+  };
   const loadRefs = async () => {
     const { data } = await sb.from("form_references").select("exercise,video_path").order("exercise");
     const sel = q("sel");
     sel.innerHTML = `<option value="">اختار مرجع محفوظ…</option>` + (data || []).map(r => `<option value="${anEsc(r.video_path)}">${anEsc(r.exercise)}</option>`).join("");
     const dl = document.getElementById("cmpEx");
     if (dl) dl.innerHTML = (data || []).map(r => `<option value="${anEsc(r.exercise)}"></option>`).join("");
+    if (state.clientEx && pickMatch()) { /* the clip is tagged: start on its own reference */ }
     return data || [];
   };
   /* The reference side needs the same treatment as the client clip: a Supabase signed URL comes
@@ -1277,6 +1287,17 @@ async function openCompare(clientUrl, clientEx) {
     updateDiff();
   };
   q("cex").oninput = e => { state.clientEx = e.target.value; updateDiff(); };
+  /* The tag is what lets the panel know whether the two clips show the same movement, so it is
+     saved on the clip itself (posing_checkins.exercise, nullable) instead of being retyped every
+     time. Saved only when the coach actually changes it and the clip exists. */
+  q("cex").onchange = async e => {
+    const v = e.target.value.trim();
+    state.clientEx = v; updateDiff();
+    if (!checkinId) return;
+    const { error } = await sb.from("posing_checkins").update({ exercise: v || null }).eq("id", checkinId);
+    if (error) toast("تعذر حفظ التمرين");
+    else toast(v ? "✓ التمرين اتحفظ على الفيديو" : "✓ اتشال التمرين من الفيديو");
+  };
   q("up").onclick = () => q("inp").click();
   q("inp").onchange = async ev => {
     const f = ev.target.files && ev.target.files[0]; ev.target.value = "";

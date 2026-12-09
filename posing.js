@@ -17,6 +17,7 @@ async function viewPosing(el){
   if(rows.length){ const { data:anns, error:ae } = await sb.from("posing_annotations").select("checkin_id,moments").in("checkin_id",rows.map(r=>r.id)); if(!ae) (anns||[]).forEach(a=>{ annMap[a.checkin_id]=a.moments||[]; }); }
   el.innerHTML=`${coach?`<div class="card"><div class="card-h"><div class="ic acc">📚</div><h2>مكتبة المرجع<small>فيديو واحد لكل تمرين، بيتحلل مرة واحدة (تكرارات، إيقاع، زوايا المفاصل) وبيتستخدم مع كل عميل وفي المقارنة جنب بعض</small></h2></div><button class="btn block" id="poRef">افتح مكتبة المرجع</button></div>`:""}
     <div class="card"><div class="card-h"><div class="ic acc">🎬</div><h2>${coach?"ارفع فيديو العميل":"فيديو بوزينج جديد"}<small>${coach?"فيديو من جهازك (اللي وصلك على واتساب مثلاً) بيدخل ملف العميل، وتعلّم عليه بالرسم وهو يشوفه هنا · بيتصغّر تلقائياً · أقصى حجم 50 ميجا · mp4 / mov / webm":"خاص بينك وبين الكوتش بس · بيتصغّر تلقائياً قبل الرفع · أقصى حجم 50 ميجا · mp4 / mov / webm"}</small></h2></div>
+      ${coach?`<label class="f">التمرين (بيفتح المقارنة بمرجع مطابق)<input id="poEx" list="poExList" placeholder="مثلاً: BACK SQUAT" translate="no" maxlength="40"><datalist id="poExList"></datalist></label>`:""}
       <label class="f">ملاحظة (اختياري)<input id="poN" placeholder="${coach?"مثلاً: فورم سكوات وصلك على واتساب":"مثلاً: البوزات الإلزامية، إضاءة الجيم"}"></label>
       <input type="file" id="poF" accept="video/mp4,video/quicktime,video/webm" style="margin:8px 0">
       <div class="prog" id="poP" style="display:none"><i style="width:0%"></i></div>
@@ -36,6 +37,9 @@ async function viewPosing(el){
       try{ if(!window.openRefLib) await new Promise((ok,no)=>{ const sc=document.createElement("script"); sc.src="refLib.js?v=lic2-20261209"; sc.onload=ok; sc.onerror=no; document.head.appendChild(sc); }); window.openRefLib(); }
       catch(e){ toast("تعذر فتح المكتبة، اتأكد من النت"); }
       rb.disabled=false; rb.textContent="افتح مكتبة المرجع"; }; }
+  { const dl=$("#poExList");
+    if(dl) sb.from("form_references").select("exercise").order("exercise").then(({data})=>{ dl.innerHTML=(data||[]).map(r=>`<option value="${esc(r.exercise)}"></option>`).join(""); });
+  }
   el.querySelectorAll("[data-pv]").forEach(async v=>{ const u=await poseUrl(v.dataset.pv); if(u){ v.src=u; } else v.replaceWith(Object.assign(document.createElement("p"),{className:"hint",textContent:"الفيديو مش متاح"})); });
   {
     const goLabel=coach?"ارفع وعلّق عليه":"رفع للكوتش";
@@ -58,7 +62,8 @@ async function viewPosing(el){
       const path=`${p.id}/${coach?"coach-":""}${Date.now()}.${ext}`;
       const { error:ue } = await sb.storage.from("posing").upload(path,f,{contentType:ct,upsert:false});
       if(ue){ btn.disabled=false; btn.textContent=goLabel; $("#poP").style.display="none"; return toast("تعذر الرفع"); }
-      const { error:ie } = await sb.from("posing_checkins").insert({client_id:p.id,note:$("#poN").value.trim()||(coach?"فيديو من الكوتش":null),video_path:path});
+      const exTag=(coach && $("#poEx") && $("#poEx").value.trim()) || null;
+      const { error:ie } = await sb.from("posing_checkins").insert({client_id:p.id,note:$("#poN").value.trim()||(coach?"فيديو من الكوتش":null),video_path:path,exercise:exTag});
       if(ie){ await sb.storage.from("posing").remove([path]); btn.disabled=false; btn.textContent=goLabel; $("#poP").style.display="none"; return toast("تعذر الحفظ"); }
       toast(coach?"✓ اترفع — افتح «تحليل» وعلّق عليه":"✓ اترفع للكوتش"); viewPosing(el);
     };
@@ -87,6 +92,7 @@ function poseCard(r,coach,ann){
   const isForm=/^مراجعة فورم/.test(r.note||"");
   return `<div class="card"><div class="card-h"><div class="ic">${isForm?"🏋️":"🎬"}</div><h2>${d}<small>${r.reviewed_at?"✅ الكوتش راجع":"⏳ مستني مراجعة الكوتش"}</small></h2>${coach?`<button class="btn sm" data-pan="${r.id}" title="ارسم وعلّق على الفيديو">🎯 تحليل${hasAnn?" ✓":""}</button>`:""}<button class="btn sm danger" data-pdel="${r.id}" title="حذف الفيديو من كل مكان">حذف</button></div>
     ${r.video_path?`<video data-pv="${esc(r.video_path)}" controls playsinline preload="metadata" style="width:100%;border-radius:14px;background:#000;max-height:60vh"></video>`:""}
+    ${r.exercise?`<p class="hint">🏋️ <span translate="no">${esc(r.exercise)}</span></p>`:""}
     ${r.note?`<p class="hint">📝 ${esc(r.note)}</p>`:""}
     ${!coach&&hasAnn?`<button class="btn primary block" data-pav="${r.id}" style="margin:8px 0">🎯 شوف تحليل الكوتش بالرسم</button>`:""}
     ${coach?`<label class="f">ملاحظاتك للعميل<textarea data-pft="${r.id}" rows="3" placeholder="رأيك في البوزات، التحسينات…">${esc(r.coach_feedback||"")}</textarea></label><button class="btn primary block" data-pfb="${r.id}">حفظ وإرسال للعميل</button>`
