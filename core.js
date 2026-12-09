@@ -89,6 +89,20 @@ function e1rm(s){ if(!s.weight||!s.reps) return null; return s.weight*(1+((+s.re
 function isFailure(s){ return s.failure || (s.rir!==null && s.rir!==undefined && +s.rir===0); }
 function logged(s){ return s.reps!==null&&s.reps!==undefined || s.weight!==null&&s.weight!==undefined; }
 function sumMacros(items){ return items.reduce((a,i)=>({kcal:a.kcal+(+i.kcal||0),P:a.P+(+i.protein||0),C:a.C+(+i.carbs||0),F:a.F+(+i.fat||0)}),{kcal:0,P:0,C:0,F:0}); }
+/* A day total is only complete when every logged item carries the value.
+   A missing value is unknown, never zero, so the sum is shown as a floor. */
+function macroTotals(items){
+  const miss={kcal:0,P:0,C:0,F:0}, has=v=>v!==null&&v!==undefined&&v!=="";
+  const tot=(items||[]).reduce((a,i)=>{
+    if(!has(i.kcal)) miss.kcal++;
+    if(!has(i.protein)) miss.P++;
+    if(!has(i.carbs)) miss.C++;
+    if(!has(i.fat)) miss.F++;
+    return {kcal:a.kcal+(+i.kcal||0),P:a.P+(+i.protein||0),C:a.C+(+i.carbs||0),F:a.F+(+i.fat||0)};
+  },{kcal:0,P:0,C:0,F:0});
+  return {tot, miss, part:miss.kcal>0||miss.P>0||miss.C>0||miss.F>0};
+}
+function partLabel(v,missing){ return fmt(v)+(missing>0?"+":""); }
 function mealName(p,m){ return (p.meal_names&&p.meal_names[m-1]) || ["الفطار","الغدا","العشا","سناك 1","سناك 2","وجبة 6","وجبة 7","وجبة 8"][m-1]; }
 function dayLabel(d){ const e=S.program.find(x=>x.day_no===d&&x.day_label); return e?e.day_label:""; }
 function todayDayNo(){ const days=[...new Set(S.program.map(e=>e.day_no))].sort((a,b)=>a-b); if(!days.length) return null; const start=S.client?.start_date||today(); const n=((daysBetween(start,today())%7)+7)%7+1; return days.includes(n)?n:null; }
@@ -126,9 +140,9 @@ function ring(value, max, {size=120, stroke=12, color="#F97316", track="#E2E8F0"
     <text x="50%" y="${sub?"47%":"53%"}" text-anchor="middle" font-size="${size/5.2}" font-weight="800" fill="${textColor}" direction="ltr">${label}</text>
     ${sub?`<text x="50%" y="66%" text-anchor="middle" font-size="${size/11}" fill="${textColor==="#fff"?"#CBD5E1":"#64748B"}">${sub}</text>`:""}</svg>`;
 }
-function macroRow(name, v, goal, unit, cls=""){
-  const r=goal?v/goal:0;
-  return `<div class="macro"><div class="between"><span>${name}</span><span><b class="num">${fmt(v)}</b> <span class="muted">/ ${fmt(goal)} ${unit}</span></span></div>
+function macroRow(name, v, goal, unit, cls="", missing=0){
+  const r=goal?v/goal:0, part=missing>0;
+  return `<div class="macro"><div class="between"><span>${name}${part?` <span class="part-chip" title="فيه صنف مسجّل من غير القيمة دي">ناقص</span>`:""}</span><span><b class="num">${partLabel(v,missing)}</b> <span class="muted">/ ${fmt(goal)} ${unit}</span></span></div>
     <div class="bar ${cls} ${r>1.08?"over":""}"><i style="width:${Math.min(r,1)*100}%"></i></div></div>`;
 }
 function lineChart(pts, unit, color="#0F172A"){
