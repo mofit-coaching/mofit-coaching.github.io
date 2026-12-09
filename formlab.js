@@ -900,8 +900,9 @@
         ${o.track && o.videoURL && repList.length && FL_RG[flModelFor(o.lift)] ? `<button class="btn grow" id="flRG" style="border:1.5px solid #FDE68A;background:linear-gradient(160deg,#FFFBEB,#FEF3C7);color:#92400E;font-weight:800">👻 قارن عدّتك بالشبح المثالي</button>` : ""}
         ${o.track && window.MofitPoseResults && !(o.angle && (o.angle.key === "front" || o.angle.key === "back")) ? `<button class="btn navy grow" id="flDeep">📊 التحليل الكامل (عزوم وزوايا)</button>` : ""}
         ${o.canGhost ? `<button class="btn grow" id="flGhost" style="border:1.5px solid #FDE68A;background:#FFFBEB;color:#92400E;font-weight:800">⭐ خلّي دي الشبح المثالي</button>` : ""}
+        ${S.me && S.me.role !== "coach" && o.videoURL ? `<button class="btn grow" id="flSend" style="border:1.5px solid #BFDBFE;background:#EFF6FF;color:#1D4ED8;font-weight:800">🎬 ابعت الفيديو للكوتش يراجعه</button>` : ""}
       </div>
-      <p class="fl-note">⚠️ التقييم استرشادي من زاوية تصوير واحدة وبيكمّل عين الكوتش — مش تشخيص طبي. لو حاسس بألم في أي تمرين، وقّف وكلّم الكوتش. الفيديو ما بيترفعش ولا بيتحفظ — بيتم التحليل على موبايلك وبيتشال.</p>`);
+      <p class="fl-note">⚠️ التقييم استرشادي من زاوية تصوير واحدة وبيكمّل عين الكوتش — مش تشخيص طبي. لو حاسس بألم في أي تمرين، وقّف وكلّم الكوتش. الفيديو بيتحلل على موبايلك وبيتشال — مش بيترفع ولا بيتحفظ، إلا لو انت بعتّه للكوتش بنفسك من الزرار اللي فوق.</p>`);
     body.querySelectorAll(".fl-angb").forEach(b => b.onclick = () => { flAngleOverride = b.dataset.ang; if (o.reanalyze) o.reanalyze(); });
     if (o.track && window.MofitPoseResults && body.querySelector("#flDeep")) body.querySelector("#flDeep").onclick = () => MofitPoseResults.open(o.track, { onSeek: t => { const v = body.querySelector("video"); if (v) v.currentTime = t; } });
     const flRgBtn = body.querySelector("#flRG");
@@ -912,6 +913,40 @@
       window.RepGhost.open({ model: flModelFor(o.lift), exName: o.lift, videoURL: o.videoURL, track: o.track, reps: repList, onBack: () => flResultSheet(o) });
     };
     if (o.canGhost) body.querySelector("#flGhost").onclick = async e => { await flSetGhost(o.lift, o.scanId, e.currentTarget); };
+    const flSendBtn = body.querySelector("#flSend");
+    if (flSendBtn) flSendBtn.onclick = async () => {
+      const old = flSendBtn.textContent;
+      flSendBtn.disabled = true; flSendBtn.textContent = "⏳ بيجهّز الفيديو…";
+      try {
+        const cid = (S.client && S.client.id) || (S.me && S.me.id);
+        if (!cid) throw new Error("no client");
+        let blob = await (await fetch(o.videoURL)).blob();
+        if (blob.size > 6 * 1024 * 1024) {
+          flSendBtn.textContent = "⏳ بيصغّر الفيديو…";
+          try { if (!window.mlShrinkVideo) await flLoadScript("videoshrink.js", "v1"); } catch (_) {}
+          if (window.mlShrinkVideo) {
+            const f = new File([blob], "form.mp4", { type: blob.type || "video/mp4" });
+            const small = await window.mlShrinkVideo(f);
+            if (small && small.size) blob = small;
+          }
+        }
+        if (blob.size > 50 * 1024 * 1024) throw new Error("big");
+        flSendBtn.textContent = "⏳ بيرفع…";
+        const path = `${cid}/form-${Date.now()}.mp4`;
+        const { error: ue } = await sb.storage.from("posing").upload(path, blob, { contentType: "video/mp4", upsert: false });
+        if (ue) throw ue;
+        const note = "مراجعة فورم: " + flEn(L.label);
+        const { error: ie } = await sb.from("posing_checkins").insert({ client_id: cid, note, video_path: path });
+        if (ie) { await sb.storage.from("posing").remove([path]); throw ie; }
+        try { await sb.from("messages").insert({ client_id: cid, sender_role: "client", kind: "text", body: "🎬 بعت فيديو للمراجعة: " + flEn(L.label) }); } catch (_) {}
+        toast("✓ اتبعت للكوتش — هيراجعه ويبعتلك تحليل بالرسم");
+        flSendBtn.textContent = "✓ اتبعت للكوتش";
+      } catch (e) {
+        console.warn("formlab send", e);
+        flSendBtn.disabled = false; flSendBtn.textContent = old;
+        toast("تعذر الإرسال — جرّب تاني");
+      }
+    };
     body.querySelectorAll(".fl-rep").forEach(r => r.onclick = () => { const v = body.querySelector("video"); if (v) { v.currentTime = +r.dataset.t; v.pause(); } });
     if (o.videoURL && o.track) {
       const host = body.querySelector("#flVidHost");
