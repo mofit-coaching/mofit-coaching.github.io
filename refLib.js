@@ -222,6 +222,33 @@ const refRights = (r) => {
 };
 async function refList() { const { data } = await sb.from("form_references").select("*").order("exercise"); return data || []; }
 
+/* how much of the storage bucket is actually in use: walked folder by folder, because the API only
+   lists one level at a time. Numbers are real bytes, not an estimate. */
+async function refStorageBytes() {
+  const bucket = sb.storage.from("posing");
+  let bytes = 0, files = 0;
+  const walk = async prefix => {
+    let offset = 0;
+    for (;;) {
+      const { data, error } = await bucket.list(prefix, { limit: 100, offset: offset });
+      if (error || !data || !data.length) break;
+      for (const it of data) {
+        const isFolder = !it.id && !it.metadata;
+        if (isFolder) await walk(prefix ? prefix + "/" + it.name : it.name);
+        else {
+          const sz = (it.metadata && (it.metadata.size || it.metadata.contentLength)) || 0;
+          bytes += sz; files++;
+        }
+      }
+      if (data.length < 100) break;
+      offset += 100;
+    }
+  };
+  try { await walk(""); } catch (e) {}
+  return { bytes: bytes, files: files };
+}
+const REF_MB = b => b >= 1073741824 ? (b / 1073741824).toFixed(2) + " جيجا" : Math.round(b / 1048576 * 10) / 10 + " ميجا";
+
 /* a still frame from the clip, at the rep bottom with the clearest body, as a small JPEG data URL */
 async function refPoster(video, a) {
   try {
@@ -266,6 +293,8 @@ async function viewRefs(el) {
     open = null;
     const rows = await refList();
     const total = rows.length, analysed = rows.filter(r => r.reps != null).length;
+    let usedTxt = "—";
+    try { const u = await refStorageBytes(); usedTxt = u.files ? REF_MB(u.bytes) : "0 ميجا"; } catch (e) {}
     const tiles = rows.map(r => {
       const a = r.analysis || {};
       return `<div class="rfx-tile" data-ex="${refEsc(r.exercise)}">${r.poster ? `<div class="rfx-shot"><img src="${refEsc(r.poster)}" alt="${refEsc(r.exercise)}">${r.poster_note ? `<span class="rfx-cap">${refEsc(r.poster_note)}</span>` : ""}</div>` : `<div class="rfx-shot empty"><span>${refEsc(String(r.exercise).slice(0, 2))}</span></div>`}<div class="body">
@@ -283,7 +312,8 @@ async function viewRefs(el) {
     root.innerHTML = `
       <div class="rfx-hero"><h2>📚 مكتبة المرجع</h2>
         <p>مرجع واحد لكل تمرين. بيتحلّل مرة واحدة — تكرارات، إيقاع، زوايا المفاصل — ويفضل معاك لكل عميل.</p>
-        <div class="rfx-kpi">${statTile("تمرين في المكتبة", total)}${statTile("متحلّل رقمياً", analysed, true)}</div>
+        <div class="rfx-kpi">${statTile("تمرين في المكتبة", total)}${statTile("متحلّل رقمياً", analysed, true)}${statTile("مستخدم من التخزين", usedTxt)}</div>
+        <div class="rfx-note" style="margin-top:6px">${usedTxt === "—" ? "" : "الفيديوهات في التخزين مش في قاعدة البيانات · حد الملف الواحد 50 ميجا · الخطة المجانية 1 جيجا · الحذف بيرجّع المساحة"}</div>
         <div class="rfx-up"><input class="rfx-in" data-r="hname" placeholder="اسم التمرين اللي هترفعه (مثال: سكوات)" maxlength="40"><button class="rfx-btn pri" data-r="hpick">⬆️ ارفع فيديو من جهازك</button></div>
         <div class="rfx-bar" data-r="hbar" style="display:none"><i></i></div>
         <div class="rfx-bar" data-r="hbar2" style="display:none;background:transparent;height:auto;color:#FDBA74;font-size:.74rem"></div>
@@ -408,7 +438,7 @@ async function viewRefs(el) {
 
     root.querySelector('[data-r="back"]').onclick = renderGrid;
     root.querySelector('[data-r="del"]').onclick = async () => {
-      if (!confirm("تشيل مرجع «" + row.exercise + "»؟")) return;
+      if (!confirm("تشيل مرجع «" + row.exercise + "»؟ الفيديو نفسه هيتحذف من التخزين والمساحة ترجع.")) return;
       await sb.from("form_references").delete().eq("exercise", row.exercise);
       if (row.video_path) await sb.storage.from("posing").remove([row.video_path]);
       toast("✓ اتمسح"); renderGrid();
