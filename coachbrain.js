@@ -269,20 +269,14 @@ async function coachBrainCard(host,C){
   if(!host) return;
   const act=C.filter(c=>c.active);
   if(!act.length){ host.innerHTML=""; return; }
-  host.innerHTML=`<div class="card-h"><div class="ic acc">🧠</div><h2>عقل الكوتش<small>مسودات تعديلات في التمرين والأكل بانتظار اعتمادك</small></h2></div><p class="hint">بيحلّل…</p>`;
+  host.innerHTML=`<div class="card-h"><div class="ic acc">🧠</div><h2>عقل الكوتش<small>مسودات تعديلات بانتظار اعتمادك</small></h2></div><p class="hint">بيحلّل…</p>`;
   const minW=Math.max(1,Math.min(...act.map(c=>currentWeek(c)))-8);
-  const ids=act.map(c=>c.id);
-  const [{ data:sets }, { data:exs }, { data:plans }, { data:mlogs }] = await Promise.all([
+  const [{ data:sets }, { data:exs }] = await Promise.all([
     sb.from("set_logs").select("client_id,exercise_id,week,set_no,reps,weight,rir,failure").gte("week",minW).range(0,9999),
-    sb.from("program_exercises").select("id,client_id,day_no,name,sets,target_reps,target_rir").in("client_id",ids).range(0,4999),
-    sb.from("diet_plan_items").select("client_id,id,meal_no,position,food_id,food_name,unit,qty,kcal,protein,carbs,fat").in("client_id",ids).range(0,9999),
-    sb.from("meal_items").select("client_id,log_date,meal_no,food_id,food_name,unit,qty,kcal,protein,carbs,fat").in("client_id",ids).gte("log_date",brainDaysBack(28)).range(0,19999) ]);
+    sb.from("program_exercises").select("id,client_id,day_no,name,sets,target_reps,target_rir").in("client_id",act.map(c=>c.id)).range(0,4999) ]);
   const rows=act.map(c=>{
-    const dis=brainDismissedSet(c.id);
     const n=coachBrainSuggestions(c,(exs||[]).filter(e=>e.client_id===c.id),(sets||[]).filter(s=>s.client_id===c.id),S.overview?.[c.id]?.weights,S.overview?.[c.id]?.adherence7)
-      .filter(s=>!dis.has(brainKey(s))).length
-      + coachBrainFoodSuggestions(c,(plans||[]).filter(x=>x.client_id===c.id),(mlogs||[]).filter(x=>x.client_id===c.id))
-      .filter(s=>!dis.has(brainKey(s))).length;
+      .filter(s=>!brainDismissedSet(c.id).has(brainKey(s))).length;
     return { c, n };
   }).filter(r=>r.n>0).sort((a,b)=>b.n-a.n);
   host.innerHTML=`<div class="card-h"><div class="ic acc">🧠</div><h2>عقل الكوتش<small>${rows.length?rows.length+" عميل عندهم مسودات جاهزة لمراجعتك":"مفيش مسودات – كل البرامج ماشية على قواعدك 👌"}</small></h2></div>`+
