@@ -424,9 +424,11 @@ async function viewRefs(el) {
         return f && f.lms ? f.lms : null;
       } finally { try { URL.revokeObjectURL(v.src); } catch (e) {} v.remove(); }
     };
+    const dbg = (m) => { try { (window.__refDbg = window.__refDbg || []).push(Date.now() + " " + m); } catch (e) {} };
     const detect = async (video, canvas, out, which) => {
-      if (!video || !video.src || !canvas) return;
+      if (!video || !video.src || !canvas) { dbg("skip " + which); return; }
       try {
+        dbg("start " + which + " t=" + (video.currentTime || 0).toFixed(2) + " src=" + String(video.src).slice(0, 12));
         out.textContent = "…";
         if (typeof apDetectFrame !== "function" || !window.apLandmarker) {
           if (!window.apInit) {
@@ -436,7 +438,13 @@ async function viewRefs(el) {
           if (typeof apInit === "function" && !window.apLandmarker) { try { await apInit("lite", null, "IMAGE"); } catch (e) { try { await apInit("lite", null, "VIDEO"); } catch (e2) {} } }
         }
         const url = video.currentSrc || video.src;
-        const lmsRaw = await refLmsAt(url, video.currentTime || 0);
+        dbg("before lmsAt " + which);
+        const lmsRaw = await Promise.race([
+          refLmsAt(url, video.currentTime || 0),
+          new Promise(r => setTimeout(() => r("TIMEOUT"), 20000))
+        ]);
+        dbg("after lmsAt " + which + " -> " + (lmsRaw === "TIMEOUT" ? "TIMEOUT" : (lmsRaw ? "lms" + lmsRaw.length : "null")));
+        if (lmsRaw === "TIMEOUT") { out.textContent = "انتهت المهلة"; return; }
         if (!lmsRaw) { out.textContent = "مفيش جسم في اللقطة دي"; st[which] = null; updDiff(); return; }
         const lms = lmsRaw.map(p => Array.isArray(p) ? [p[0], p[1], p[2] == null ? 1 : p[2]] : [p.x, p.y, p.visibility == null ? 1 : p.visibility]);
         fit(canvas.parentElement, video, canvas);
