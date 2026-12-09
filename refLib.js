@@ -154,6 +154,12 @@ function refCss() {
 .rfx-src{margin-top:10px;font-size:.7rem;color:var(--rfx-mut);line-height:1.6}
 .rfx-src b{color:#E2E8F0}
 .rfx-src a{color:#FDBA74;text-decoration:none}
+.rfx-rights{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rfx-chip{font-size:.6rem;font-weight:700;padding:3px 8px;border-radius:999px;border:1px solid rgba(148,163,184,.28);color:#CBD5E1;background:rgba(148,163,184,.1)}
+.rfx-chip.lic{border-color:rgba(56,189,248,.32);color:#7DD3FC;background:rgba(56,189,248,.1)}
+.rfx-chip.vet{border-color:rgba(250,204,21,.3);color:#FDE68A;background:rgba(250,204,21,.1)}
+.rfx-note{margin-top:6px;font-size:.62rem;color:#94A3B8;line-height:1.6}
+.rfx-note summary{cursor:pointer;color:#FDBA74;font-weight:700}
 .rfx-stage{border-radius:20px;background:var(--rfx-card);border:1px solid var(--rfx-line);padding:12px}
 .rfx-stage-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .rfx-stage-top h3{margin:0;font-size:1.05rem;flex:1}
@@ -205,6 +211,15 @@ function refCss() {
   document.head.appendChild(st);
 }
 const refEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// حقوق الاستخدام وتقييم المهارة حاجتين منفصلتين: الرخصة ما تحددش إن التمرين متقيّم من مختص.
+const refRights = (r) => {
+  const lic = `<span class="rfx-chip lic">حقوق الاستخدام: ${refEsc(r.source_license || "غير محددة")}</span>`;
+  const vet = r.vetting === "verified"
+    ? `<span class="rfx-chip vet">تقييم فني: موثّق</span>`
+    : `<span class="rfx-chip vet">تقييم فني: غير موثّق</span>`;
+  const note = r.reuse_note ? `<details class="rfx-note"><summary>شروط المصدر</summary>${refEsc(r.reuse_note)}</details>` : "";
+  return `<div class="rfx-rights">${lic}${vet}</div>${note}`;
+};
 async function refList() { const { data } = await sb.from("form_references").select("*").order("exercise"); return data || []; }
 
 /* a still frame from the clip, at the rep bottom with the clearest body, as a small JPEG data URL */
@@ -261,7 +276,7 @@ async function viewRefs(el) {
           ${a.tempo != null ? statTile("ثانية/تكرار", a.tempo) : statTile("ثانية/تكرار", "—")}
           ${a.span != null ? statTile("مدى الحركة", a.span + "°") : statTile("مدى الحركة", "—")}
         </div>
-        ${r.source_name ? `<div class="rfx-src">مرجع <b>${refEsc(r.source_name)}</b>${r.source_credential ? " · " + refEsc(r.source_credential) : ""}${r.source_url ? ` · <a href="${refEsc(r.source_url)}" target="_blank" rel="noopener">المصدر</a>` : ""}${r.source_license ? " · رخصة " + refEsc(r.source_license) : ""}</div>` : ""}
+        ${r.source_name ? `<div class="rfx-src">مرجع <b>${refEsc(r.source_name)}</b>${r.source_credential ? " · " + refEsc(r.source_credential) : ""}${r.source_url ? ` · <a href="${refEsc(r.source_url)}" target="_blank" rel="noopener">المصدر</a>` : ""}</div>` : ""}${refRights(r)}
       </div></div>`;
     }).join("");
 
@@ -383,7 +398,7 @@ async function viewRefs(el) {
           <div class="rfx-note">مدى الحركة محسوب من ${a.lo}° لـ ${a.hi}° (بين ١٠٪ و٩٠٪ من اللقطات)، والزوايا اللي فوق دي زاوية المفصل عند قاع كل تكرار. الزوايا من تتبع الجسم على ${a.samples} لقطة من ${a.expected} (${a.fps} لقطة/ثانية). على المستوى اللي قدام الكاميرا — زاوية تصوير مختلفة بتغيّر الفرق.${a.editedAt ? " · معدّل يدوي" : ""}${a.working && a.working.chosen ? " · المفصل مختار يدوي" : ""}</div>` : `<div class="rfx-note">مفيش تحليل رقمي للمرجع ده.</div>`}
       </div>
       ${row.coach_note ? `<div class="rfx-note">📝 ${refEsc(row.coach_note)}</div>` : ""}
-      ${row.source_name ? `<div class="rfx-src">مرجع <b>${refEsc(row.source_name)}</b>${row.source_credential ? " · " + refEsc(row.source_credential) : ""}${row.source_url ? ` · <a href="${refEsc(row.source_url)}" target="_blank" rel="noopener">المصدر</a>` : ""}${row.source_license ? " · رخصة " + refEsc(row.source_license) : ""}</div>` : ""}
+      ${row.source_name ? `<div class="rfx-src">مرجع <b>${refEsc(row.source_name)}</b>${row.source_credential ? " · " + refEsc(row.source_credential) : ""}${row.source_url ? ` · <a href="${refEsc(row.source_url)}" target="_blank" rel="noopener">المصدر</a>` : ""}</div>` : ""}${refRights(row)}
       ${a && a.ok ? `<details class="rfx-add" style="margin-top:10px"><summary>✏️ تعديل التحليل</summary><div class="in">
           <div style="display:flex;gap:8px"><input class="rfx-in" type="number" min="0" max="30" data-e="reps" value="${a.repCount}" placeholder="عدد التكرارات"><input class="rfx-in" type="number" min="0" max="180" data-e="lo" value="${a.lo}" placeholder="أقل زاوية"><input class="rfx-in" type="number" min="0" max="180" data-e="hi" value="${a.hi}" placeholder="أعلى زاوية"></div>
           <input class="rfx-in" data-e="note" placeholder="ملاحظة للعميل" value="${refEsc(row.coach_note || "")}">
