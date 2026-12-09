@@ -510,6 +510,22 @@ window.refAnalyse = refAnalyse;
   } catch (e) {}
 })();
 
+/* the nav icon map (ICON) is built by views.js, which loads after this file:
+   wait for it, then set the tab's icon and keep the button clean. */
+const REF_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19v3H6.5"/><path d="M9 8h6"/></svg>';
+(function () {
+  let n = 0;
+  const t = setInterval(() => {
+    try { if (typeof ICON !== "undefined" && ICON) ICON.refs = REF_ICON_SVG; } catch (e) {}
+    try {
+      document.querySelectorAll('#nav button[data-tab="refs"]').forEach(b => {
+        if (b.textContent.indexOf("undefined") > -1) b.innerHTML = REF_ICON_SVG + '<span>المراجع</span>';
+      });
+    } catch (e) {}
+    if (++n > 240) clearInterval(t);
+  }, 100);
+})();
+
 /* keep the tab label clean whatever renders the nav */
 try {
   const fix = () => { try { document.querySelectorAll('#nav button[data-tab="refs"]').forEach(b => { if (b.textContent.indexOf("undefined") > -1) b.innerHTML = '<span aria-hidden="true">📚</span><span>المراجع</span>'; }); } catch (e) {} };
