@@ -160,46 +160,53 @@
         label: ["خفيفة", "متوسطة", "عالية", "قصوى"][avgS < 0.35 ? 0 : avgS < 0.9 ? 1 : avgS < 1.6 ? 2 : 3] };
     }
 
-    /* reps: use the joint with the biggest range of motion (knee or elbow, both sides averaged) */
+    /* reps: knee, elbow and hip are all tried, and the joint that actually produces plausible
+       reps wins. A bench press has near-static knees, so a fixed "knee first" order used to pick a
+       joint that never cycled and the count came out zero. */
     var cand = [];
     ["الركبة", "الكوع", "الورك"].forEach(function (nm) {
       var a0 = series[nm + "|0"], a1 = series[nm + "|1"];
-      var comb = a0.map(function (v, i) { var w = a1[i]; return v != null && w != null ? (v + w) / 2 : (v != null ? v : w); });
+      if (!a0) return;
+      var comb = a0.map(function (v, i) { var w = a1 ? a1[i] : null; return v != null && w != null ? (v + w) / 2 : (v != null ? v : w); });
       var sm = smooth(comb, 1), vals = sm.filter(function (v) { return v != null; });
       var st = stats(vals); if (st && st.n >= 6) cand.push({ name: nm, sm: sm, st: st, rom: st.max - st.min });
     });
-    /* knee first (squat, lunge, deadlift), then elbow (curl, press), then hip: elbow angles jump around when the wrist is hidden, so the biggest range alone is not a safe pick */
-    var order = { "الركبة": 0, "الكوع": 1, "الورك": 2 }, P = null;
-    cand.sort(function (x, y) { return order[x.name] - order[y.name]; });
-    for (var ci = 0; ci < cand.length; ci++) if (cand[ci].rom >= 35) { P = cand[ci]; break; }
-    if (!P) { cand.sort(function (x, y) { return y.rom - x.rom; }); P = cand[0]; }
+    var sp = [];
+    fr.forEach(function (f) { var a = f.lms[11], b = f.lms[12]; if (a && b && Math.min(a[2] == null ? 1 : a[2], b[2] == null ? 1 : b[2]) >= MINV) sp.push(Math.abs(a[0] - b[0])); });
+    sp.sort(function (x, y) { return x - y; });
+    var turning = false;
+    if (sp.length >= 6) { var s10 = sp[Math.floor(sp.length * 0.1)], s90 = sp[Math.floor(sp.length * 0.9)]; turning = s90 > 0 && s10 / s90 < 0.45; }
+    var cycles = function (c) {
+      var reps = [];
+      if (c.rom < 25) return reps;
+      var lo = c.st.min + c.rom * 0.35, hi = c.st.max - c.rom * 0.35;
+      var state = null, startI = 0, minV = Infinity, minI = 0;
+      c.sm.forEach(function (v, i) {
+        if (v == null) return;
+        if (state == null) { state = v >= hi ? "high" : v <= lo ? "low" : null; if (state) { startI = i; minV = v; minI = i; } return; }
+        if (state === "high" && v <= lo) { state = "low"; minV = v; minI = i; }
+        else if (state === "low") {
+          if (v < minV) { minV = v; minI = i; }
+          if (v >= hi) { reps.push({ t0: fr[startI].t, t1: fr[i].t, tBottom: fr[minI].t, bottom: minV, dur: fr[i].t - fr[startI].t, down: fr[minI].t - fr[startI].t, up: fr[i].t - fr[minI].t }); state = "high"; startI = i; minV = v; minI = i; }
+        }
+      });
+      return reps.filter(function (r) { return r.bottom >= 25 && r.dur >= 0.6; });
+    };
+    var best = null;
+    cand.forEach(function (c) {
+      var rp = turning ? [] : cycles(c);
+      if (!best || rp.length > best.reps.length || (rp.length === best.reps.length && c.rom > best.c.rom)) best = { c: c, reps: rp };
+    });
+    var P = best ? best.c : null;
     if (P) {
       out.primary = { name: P.name, rom: P.rom, sm: P.sm, t: fr.map(function (f) { return f.t; }) };
-      var reps = [];
-      if (P.rom >= 25) {
-        var lo = P.st.min + P.rom * 0.35, hi = P.st.max - P.rom * 0.35;
-        var state = null, startI = 0, minV = Infinity, minI = 0;
-        P.sm.forEach(function (v, i) {
-          if (v == null) return;
-          if (state == null) { state = v >= hi ? "high" : v <= lo ? "low" : null; if (state) { startI = i; minV = v; minI = i; } return; }
-          if (state === "high" && v <= lo) { state = "low"; minV = v; minI = i; }
-          else if (state === "low") {
-            if (v < minV) { minV = v; minI = i; }
-            if (v >= hi) {
-              reps.push({ t0: fr[startI].t, t1: fr[i].t, tBottom: fr[minI].t, bottom: minV, dur: fr[i].t - fr[startI].t, down: fr[minI].t - fr[startI].t, up: fr[i].t - fr[minI].t });
-              state = "high"; startI = i; minV = v; minI = i;
-            }
-          }
-        });
-      }
-      /* plausibility: a body-check or pose clip is not a rep set. Skip reps when the body turns (shoulder width collapses), and drop impossible angles or too-quick ones. */
-      var sp = [];
-      fr.forEach(function (f) { var a = f.lms[11], b = f.lms[12]; if (a && b && Math.min(a[2] == null ? 1 : a[2], b[2] == null ? 1 : b[2]) >= MINV) sp.push(Math.abs(a[0] - b[0])); });
-      sp.sort(function (x, y) { return x - y; });
-      var turning = false;
-      if (sp.length >= 6) { var s10 = sp[Math.floor(sp.length * 0.1)], s90 = sp[Math.floor(sp.length * 0.9)]; turning = s90 > 0 && s10 / s90 < 0.45; }
-      reps = turning ? [] : reps.filter(function (r) { return r.bottom >= 25 && r.dur >= 0.6; });
+      var reps = best.reps;
       var res = { name: P.name, count: reps.length, list: reps, rom: P.rom, turning: turning };
+      if (!reps.length) {
+        res.reason = turning ? "الجسم بيتلف في الكادر والكتف بيختفي، فمقدرناش نأكد دورة كاملة."
+          : P.rom < 25 ? ("المفصل اللي بنقيسه (" + P.name + ") اتحرك " + n0(P.rom) + "° بس — أقل من اللازم لعدّ عدّة.")
+          : "مفيش دورة كاملة (نزول وطلوع) واضحة على " + P.name + " في الفيديو ده.";
+      }
       if (reps.length) {
         var bs = reps.map(function (r) { return r.bottom; });
         var bavg = bs.reduce(function (s, v) { return s + v; }, 0) / bs.length;
@@ -315,7 +322,7 @@
         '<span class="mpr-chip">أعمق زاوية<b>' + n0(R.avgBottom) + '°</b></span>' +
         '<span class="mpr-chip">ثبات العدّات<b>' + n0(R.consistency) + '٪</b></span></div>';
     } else {
-      h += '<div class="mpr-big">0</div><div class="mpr-bigl">مفيش عدّات واضحة</div><div class="mpr-note">'+(R && R.turning ? "الجسم بيلف في الفيديو (زي فحص الجسم أو بوزات)، فمفيش عدّات تتحسب. الزوايا والعزم تحت لسه شغالين." : "الحركة في الفيديو صغيرة أو الجسم مش باين كفاية. جرّب فيديو من الجنب والجسم كله باين.")+'</div>';
+      h += '<div class="mpr-big">0</div><div class="mpr-bigl">مفيش عدّات واضحة</div><div class="mpr-note">' + ((R && R.reason) ? R.reason + " الزوايا والعزم تحت لسه شغالين." : "الحركة في الفيديو صغيرة أو الجسم مش باين كفاية. جرّب فيديو من الجنب والجسم كله باين.") + '</div>';
     }
     h += "</div>";
     h += '<div class="mpr-card mpr-tone-' + (G ? G.tone : "mid") + '" style="' + delay() + '"><div class="mpr-h">⚖️ خط الجاذبية</div>';

@@ -821,16 +821,26 @@
       for (const f of fr) { const d = Math.abs(f.t - t); if (d < bd) { bd = d; best = f; } }
       if (bd > 0.4) return;
       const lms = best.lms, W = canvas.width, H = canvas.height;
-      ctx.lineWidth = Math.max(2, W / 160); ctx.lineCap = "round";
-      ctx.strokeStyle = "rgba(56,189,248,.9)"; ctx.shadowColor = "rgba(56,189,248,.8)"; ctx.shadowBlur = 6;
-      FL_EDGES.forEach(([a, b]) => {
-        const p = lms[a], q = lms[b]; if (!p || !q) return;
-        if (Math.min(p[2] == null ? 1 : p[2], q[2] == null ? 1 : q[2]) < MINV) return;
-        ctx.beginPath(); ctx.moveTo(p[0] * W, p[1] * H); ctx.lineTo(q[0] * W, q[1] * H); ctx.stroke();
-      });
-      [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].forEach(i => {
-        const p = lms[i]; if (!p || (p[2] == null ? 1 : p[2]) < MINV) return;
-        ctx.beginPath(); ctx.fillStyle = "#F97316"; ctx.arc(p[0] * W, p[1] * H, Math.max(3, W / 90), 0, Math.PI * 2); ctx.fill();
+      /* read as a body, not a tangle: the whole skeleton sits dim and thin, and only the chain the
+         readout is measuring is drawn bright, so the lines can never disagree with the angle. */
+      ctx.lineCap = "round";
+      const okL = i => { const p = lms[i]; return p && (p[2] == null ? 1 : p[2]) >= MINV ? p : null; };
+      const seg = (a, b, w, col, alpha) => {
+        const p = okL(a), q = okL(b); if (!p || !q) return;
+        ctx.globalAlpha = alpha; ctx.lineWidth = w; ctx.strokeStyle = col; ctx.shadowBlur = 0;
+        ctx.beginPath(); ctx.moveTo(p[0] * W, p[1] * H); ctx.lineTo(q[0] * W, q[1] * H); ctx.stroke(); ctx.globalAlpha = 1;
+      };
+      FL_EDGES.forEach(([a, b]) => seg(a, b, Math.max(1.5, W / 260), "#94A3B8", 0.34));
+      const jn = (flLiftOf(lift) || {}).joint || "الركبة";
+      const CHAIN = jn === "الكوع"
+        ? [[11, 13], [13, 15], [12, 14], [14, 16], [11, 12], [11, 23], [12, 24]]
+        : [[23, 25], [25, 27], [24, 26], [26, 28], [23, 24], [11, 23], [12, 24]];
+      ctx.shadowColor = "rgba(249,115,22,.85)"; ctx.shadowBlur = 8;
+      CHAIN.forEach(([a, b]) => seg(a, b, Math.max(2.5, W / 150), "#F97316", 0.95));
+      ctx.shadowBlur = 0;
+      (jn === "الكوع" ? [11, 13, 15, 12, 14, 16] : [23, 25, 27, 24, 26, 28]).forEach(i => {
+        const p = okL(i); if (!p) return;
+        ctx.beginPath(); ctx.fillStyle = "#FDBA74"; ctx.arc(p[0] * W, p[1] * H, Math.max(2.5, W / 130), 0, Math.PI * 2); ctx.fill();
       });
       /* bar point */
       const ar = track.ar || (W / H);
