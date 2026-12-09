@@ -133,7 +133,19 @@ function anWireVideo(root, url, onTick) {
   const playBtn = root.querySelector('[data-an="play"]');
   const ctx = canvas.getContext("2d");
 
+  /* Storage URLs come back without a CORS header, which taints the canvas: the pose model then
+     throws "Tainted canvases may not be loaded" on every frame and the scan reports no body at all.
+     Pull the bytes once and play them from a blob URL so detection can actually read frames. */
+  const anBlobSrc = async (u) => {
+    try {
+      if (!u || /^(blob:|data:)/.test(u)) return u;
+      const r = await fetch(u);
+      if (!r.ok) return u;
+      return URL.createObjectURL(await r.blob());
+    } catch (e) { return u; }
+  };
   video.src = url;
+  anBlobSrc(url).then(src => { if (src !== url) video.src = src; }).catch(() => {});
   const anSizeCanvas = () => {
     const r = wrap.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
