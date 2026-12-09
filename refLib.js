@@ -449,6 +449,7 @@ window.refAnalyse = refAnalyse;
         t.splice(i >= 0 ? i : Math.min(t.length, 3), 0, ["refs", "المراجع"]);
       }
     } catch (e) {}
+    setTimeout(fixNavIcon, 0);
     return t;
   };
   const _v = viewHome;
@@ -458,5 +459,6 @@ window.refAnalyse = refAnalyse;
     } catch (e) {}
     return _v.apply(this, arguments);
   };
+  const fixNavIcon = () => { try { const b = document.querySelector('#nav button[data-tab="refs"]'); if (b && b.innerHTML.indexOf("undefined") === 0) b.innerHTML = b.innerHTML.replace(/^undefined/, "📚"); } catch (e) {} };
   if (typeof ICON !== "undefined") ICON.refs = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19v3H6.5"/><path d="M9 8h6"/></svg>';
 })();
