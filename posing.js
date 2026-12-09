@@ -15,12 +15,17 @@ async function viewPosing(el){
   const rows=data||[];
   let annMap={};
   if(rows.length){ const { data:anns, error:ae } = await sb.from("posing_annotations").select("checkin_id,moments").in("checkin_id",rows.map(r=>r.id)); if(!ae) (anns||[]).forEach(a=>{ annMap[a.checkin_id]=a.moments||[]; }); }
-  el.innerHTML=`<div class="card"><div class="card-h"><div class="ic acc">🎬</div><h2>${coach?"ارفع فيديو العميل":"فيديو بوزينج جديد"}<small>${coach?"فيديو من جهازك (اللي وصلك على واتساب مثلاً) بيدخل ملف العميل، وتعلّم عليه بالرسم وهو يشوفه هنا · بيتصغّر تلقائياً · أقصى حجم 50 ميجا · mp4 / mov / webm":"خاص بينك وبين الكوتش بس · بيتصغّر تلقائياً قبل الرفع · أقصى حجم 50 ميجا · mp4 / mov / webm"}</small></h2></div>
+  el.innerHTML=`${coach?`<div class="card"><div class="card-h"><div class="ic acc">📚</div><h2>مكتبة المرجع<small>فيديو واحد لكل تمرين، بيتحلل مرة واحدة (تكرارات، إيقاع، زوايا المفاصل) وبيتستخدم مع كل عميل وفي المقارنة جنب بعض</small></h2></div><button class="btn block" id="poRef">افتح مكتبة المرجع</button></div>`:""}
+    <div class="card"><div class="card-h"><div class="ic acc">🎬</div><h2>${coach?"ارفع فيديو العميل":"فيديو بوزينج جديد"}<small>${coach?"فيديو من جهازك (اللي وصلك على واتساب مثلاً) بيدخل ملف العميل، وتعلّم عليه بالرسم وهو يشوفه هنا · بيتصغّر تلقائياً · أقصى حجم 50 ميجا · mp4 / mov / webm":"خاص بينك وبين الكوتش بس · بيتصغّر تلقائياً قبل الرفع · أقصى حجم 50 ميجا · mp4 / mov / webm"}</small></h2></div>
       <label class="f">ملاحظة (اختياري)<input id="poN" placeholder="${coach?"مثلاً: فورم سكوات وصلك على واتساب":"مثلاً: البوزات الإلزامية، إضاءة الجيم"}"></label>
       <input type="file" id="poF" accept="video/mp4,video/quicktime,video/webm" style="margin:8px 0">
       <div class="prog" id="poP" style="display:none"><i style="width:0%"></i></div>
       <button class="btn primary block" id="poGo">${coach?"ارفع وعلّق عليه":"رفع للكوتش"}</button></div>
     <div id="poL">${rows.length?rows.map(r=>poseCard(r,coach,annMap[r.id])).join(""):emptyBox("🎬","لسه مفيش فيديوهات",coach?"مفيش فيديوهات للعميل ده لسه — ارفع واحد من فوق أو استنى هو يرفع.":"صوّر البوزات وارفعها من فوق عشان الكوتش يراجع وقفتك.")}</div>`;
+  { const rb=$("#poRef"); if(rb) rb.onclick=async()=>{ rb.disabled=true; rb.textContent="⏳ بيفتح…";
+      try{ if(!window.openRefLib) await new Promise((ok,no)=>{ const sc=document.createElement("script"); sc.src="refLib.js?v=1"; sc.onload=ok; sc.onerror=no; document.head.appendChild(sc); }); window.openRefLib(); }
+      catch(e){ toast("تعذر فتح المكتبة، اتأكد من النت"); }
+      rb.disabled=false; rb.textContent="افتح مكتبة المرجع"; }; }
   el.querySelectorAll("[data-pv]").forEach(async v=>{ const u=await poseUrl(v.dataset.pv); if(u){ v.src=u; } else v.replaceWith(Object.assign(document.createElement("p"),{className:"hint",textContent:"الفيديو مش متاح"})); });
   {
     const goLabel=coach?"ارفع وعلّق عليه":"رفع للكوتش";

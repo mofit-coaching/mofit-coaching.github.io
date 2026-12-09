@@ -575,6 +575,8 @@ function anDrawTools(root) {
        <button class="an-tool" data-an="track" title="تتبع الزوايا في الفيديو كله">📈 تتبع</button>
        <button class="an-tool" data-an="photo" title="تحليل صورة من الجهاز">📷 صورة</button>
        <button class="an-tool" data-an="variant" title="دقة النموذج">⚙️ خفيف</button>
+       <button class="an-tool" data-an="cmp" title="قارن الفيديو ده بمرجع للتمرين جنب بعض">⚖️ مقارنة</button>
+       <button class="an-tool" data-an="reflib" title="مكتبة المرجع: فيديو لكل تمرين">📚 مراجع</button>
        <input type="file" data-an="photoinp" accept="image/*" style="display:none">`;
   t.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => { AN.tool = b.dataset.tool; AN.pending = []; anDrawTools(root); });
   t.querySelectorAll("[data-col]").forEach(b => b.onclick = () => { AN.color = b.dataset.col; anDrawTools(root); });
@@ -585,6 +587,15 @@ function anDrawTools(root) {
   t.querySelector('[data-an="photo"]').onclick = () => AN.photoGo && AN.photoGo();
   t.querySelector('[data-an="photoinp"]').addEventListener("change", ev => AN.photoPicked && AN.photoPicked(ev));
   t.querySelector('[data-an="variant"]').onclick = () => AN.variantGo && AN.variantGo();
+  const cmpBtn = t.querySelector('[data-an="cmp"]');
+  if (cmpBtn) cmpBtn.onclick = () => { const v = root.querySelector("video"); if (v && v.src) openCompare(v.src); };
+  const refBtn = t.querySelector('[data-an="reflib"]');
+  if (refBtn) refBtn.onclick = async () => {
+    try {
+      if (!window.openRefLib) await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "refLib.js?v=1"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+      window.openRefLib();
+    } catch (e) { toast("تعذر فتح المكتبة"); }
+  };
   const vb = t.querySelector('[data-an="variant"]');
   if (vb && AN.auto) vb.textContent = AN.auto.variant === "lite" ? "⚙️ خفيف" : "⚙️ عالية";
 }
@@ -1028,6 +1039,176 @@ async function openAnnotateViewer(checkin, videoUrl, moments) {
     if (t && t.track) { AN.auto.track = t.track; AN.moments = AN.moments.filter(x => x !== t); anShowChart(root, video); }
   }, { once: true });
   if (AN.curId) { const m = AN.moments[0]; video.addEventListener("loadedmetadata", () => { video.currentTime = m.t; }, { once: true }); }
+}
+
+
+/* ---------- side-by-side compare against a reference clip ---------- */
+const CMP_ANG = [["الركبة الشمالية", 23, 25, 27], ["الركبة اليمنى", 24, 26, 28],
+  ["الكوع الشمال", 11, 13, 15], ["الكوع اليمين", 12, 14, 16],
+  ["الورك الشمال", 11, 23, 25], ["الورك اليمين", 12, 24, 26],
+  ["الكتف الشمال", 23, 11, 13], ["الكتف اليمين", 24, 12, 14]];
+const cmpAngle = (a, b, c) => {
+  const v1 = [a.x - b.x, a.y - b.y], v2 = [c.x - b.x, c.y - b.y];
+  const d = v1[0] * v2[0] + v1[1] * v2[1];
+  const m1 = Math.hypot(v1[0], v1[1]), m2 = Math.hypot(v2[0], v2[1]);
+  if (!m1 || !m2) return null;
+  return Math.round(Math.acos(Math.max(-1, Math.min(1, d / (m1 * m2)))) * 180 / Math.PI);
+};
+let cmpModel = null;
+async function cmpEnsure() {
+  if (cmpModel) return cmpModel;
+  if (!window.apInit) await anLoadScript("pose-auto.js");
+  cmpModel = apInit("lite", null, "IMAGE");
+  return cmpModel;
+}
+function cmpCss() {
+  if (document.getElementById("cmpCss")) return;
+  const st = document.createElement("style"); st.id = "cmpCss";
+  st.textContent = `
+.cmp-root{position:fixed;inset:0;z-index:2100;background:#0B1220;color:#F1F5F9;display:flex;flex-direction:column;direction:rtl;font-family:inherit;overscroll-behavior:contain}
+.cmp-top{display:flex;align-items:center;gap:8px;padding:10px 12px}
+.cmp-top b{flex:1;font-size:1rem}
+.cmp-diff{font-weight:800;color:#FDBA74;font-variant-numeric:tabular-nums}
+.cmp-pick{display:flex;gap:6px;padding:0 12px 6px;flex-wrap:wrap}
+.cmp-pick select,.cmp-pick input[type=text]{flex:1;min-width:120px;border:1px solid #2B3750;background:#162036;color:#F1F5F9;border-radius:12px;padding:8px 10px;font-family:inherit;font-size:.85rem}
+.cmp-pick button{border:1px solid #2B3750;background:#162036;color:#F1F5F9;border-radius:12px;padding:8px 12px;font-weight:700;font-family:inherit;font-size:.85rem;cursor:pointer}
+.cmp-grid{flex:1;min-height:0;display:flex;gap:8px;padding:0 12px;align-items:stretch}
+.cmp-pane{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.cmp-lbl{font-size:.78rem;color:#94A3B8;font-weight:700}
+.cmp-wrap{position:relative;width:100%;background:#000;border-radius:12px;overflow:hidden}
+.cmp-wrap video{display:block;width:100%;height:100%;object-fit:contain}
+.cmp-wrap canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cmp-deg{font-size:.85rem;font-weight:800;color:#22C55E;font-variant-numeric:tabular-nums}
+.cmp-foot{display:flex;gap:6px;align-items:center;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));flex-wrap:wrap}
+.cmp-foot select{border:1px solid #2B3750;background:#162036;color:#F1F5F9;border-radius:12px;padding:8px 10px;font-family:inherit;font-size:.85rem}
+.cmp-foot span{font-size:.75rem;color:#94A3B8}
+@media (max-width:560px){.cmp-grid{flex-direction:column}.cmp-pane{flex:none}.cmp-wrap{max-height:34vh}}`;
+  document.head.appendChild(st);
+}
+function cmpSlug(v) { return String(v || "").trim().replace(/\s+/g, "-").slice(0, 40); }
+
+async function openCompare(clientUrl) {
+  cmpCss();
+  if (document.getElementById("cmpRoot")) return;
+  const root = document.createElement("div");
+  root.className = "cmp-root"; root.id = "cmpRoot";
+  root.innerHTML = `
+    <div class="cmp-top"><button class="an-btn" data-c="close">✕</button><b>⚖️ مقارنة بمرجع</b><span class="cmp-diff" data-c="diff">—</span></div>
+    <div class="cmp-pick">
+      <select data-c="sel"><option value="">اختار مرجع محفوظ…</option></select>
+      <input type="text" data-c="name" placeholder="اسم التمرين للمرجع الجديد" maxlength="40">
+      <button data-c="up">ارفع مرجع</button>
+      <input type="file" data-c="inp" accept="video/*" style="display:none">
+    </div>
+    <div class="cmp-grid">
+      <div class="cmp-pane"><div class="cmp-lbl">العميل</div>
+        <div class="cmp-wrap" data-c="cw"><video data-c="cv" playsinline preload="auto" controls></video><canvas data-c="cc"></canvas></div>
+        <div class="cmp-deg" data-c="cd">—</div></div>
+      <div class="cmp-pane"><div class="cmp-lbl">المرجع</div>
+        <div class="cmp-wrap" data-c="rw"><video data-c="rv" playsinline preload="auto" controls></video><canvas data-c="rc"></canvas></div>
+        <div class="cmp-deg" data-c="rd">—</div></div>
+    </div>
+    <div class="cmp-foot"><select data-c="joint">${CMP_ANG.map((a, i) => `<option value="${i}">${a[0]}</option>`).join("")}</select>
+      <span>وقّف كل فيديو عند نفس لحظة الحركة — الزاوية بتتحسب على اللقطة الواقفة</span></div>`;
+  document.body.appendChild(root);
+  document.body.style.overflow = "hidden";
+
+  const q = sel => root.querySelector(`[data-c="${sel}"]`);
+  const cv = q("cv"), rv = q("rv"), cc = q("cc"), rc = q("rc");
+  cv.src = clientUrl;
+  const state = { cDeg: null, rDeg: null, joint: 0 };
+  const close = () => { root.remove(); document.body.style.overflow = ""; };
+  q("close").onclick = close;
+
+  const fit = (wrap, video, canvas) => {
+    if (video.videoWidth && video.videoHeight) wrap.style.aspectRatio = video.videoWidth + "/" + video.videoHeight;
+    const r = wrap.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    canvas.width = Math.max(2, Math.round(r.width * dpr));
+    canvas.height = Math.max(2, Math.round(r.height * dpr));
+  };
+  [["cw", cv, cc], ["rw", rv, rc]].forEach(([w, v, c]) => {
+    v.addEventListener("loadedmetadata", () => fit(q(w), v, c));
+    window.addEventListener("resize", () => fit(q(w), v, c));
+  });
+
+  const drawAngle = (ctx, canvas, lms, spec) => {
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+    const [name, ia, ib, ic] = spec;
+    const A = lms[ia], B = lms[ib], C = lms[ic];
+    if (!A || !B || !C) return null;
+    const deg = cmpAngle(A, B, C);
+    ctx.save();
+    ctx.strokeStyle = "#22C55E"; ctx.fillStyle = "#22C55E"; ctx.lineWidth = Math.max(2, W * 0.006);
+    ctx.beginPath(); ctx.moveTo(A.x * W, A.y * H); ctx.lineTo(B.x * W, B.y * H); ctx.lineTo(C.x * W, C.y * H); ctx.stroke();
+    [A, B, C].forEach(p => { ctx.beginPath(); ctx.arc(p.x * W, p.y * H, Math.max(3, W * 0.008), 0, Math.PI * 2); ctx.fill(); });
+    ctx.font = "800 " + Math.round(W * 0.045) + "px system-ui,sans-serif";
+    ctx.fillStyle = "#FDE68A";
+    ctx.fillText(deg + "°", B.x * W + W * 0.02, B.y * H - H * 0.02);
+    ctx.restore();
+    return deg;
+  };
+
+  const updateDiff = () => {
+    const d = q("diff");
+    if (state.cDeg == null || state.rDeg == null) { d.textContent = "—"; return; }
+    const diff = state.cDeg - state.rDeg;
+    d.textContent = `الفرق ${diff > 0 ? "+" : ""}${diff}°`;
+    d.style.color = Math.abs(diff) <= 5 ? "#22C55E" : Math.abs(diff) <= 12 ? "#FACC15" : "#F87171";
+  };
+
+  const detect = async (video, canvas, degEl, which) => {
+    try {
+      degEl.textContent = "…";
+      await cmpEnsure();
+      const det = await apDetect(video);
+      if (!det || !det.landmarks) { degEl.textContent = "مفيش جسم واضح في اللقطة دي"; state[which] = null; updateDiff(); return; }
+      const spec = CMP_ANG[state.joint];
+      fit(canvas.parentElement, video, canvas);
+      const deg = drawAngle(canvas.getContext("2d"), canvas, det.landmarks, spec);
+      state[which] = deg;
+      degEl.textContent = deg == null ? "الزاوية مش باينة" : deg + "° · " + spec[0];
+      updateDiff();
+    } catch (e) { degEl.textContent = "تعذر التحليل"; state[which] = null; updateDiff(); }
+  };
+
+  cv.addEventListener("seeked", () => detect(cv, cc, q("cd"), "cDeg"));
+  cv.addEventListener("pause", () => detect(cv, cc, q("cd"), "cDeg"));
+  rv.addEventListener("seeked", () => detect(rv, rc, q("rd"), "rDeg"));
+  rv.addEventListener("pause", () => detect(rv, rc, q("rd"), "rDeg"));
+  q("joint").onchange = e => { state.joint = +e.target.value; state.cDeg = state.rDeg = null; cc.getContext("2d").clearRect(0, 0, cc.width, cc.height); rc.getContext("2d").clearRect(0, 0, rc.width, rc.height); q("cd").textContent = q("rd").textContent = "—"; updateDiff(); };
+
+  const loadRefs = async () => {
+    const { data } = await sb.from("form_references").select("exercise,video_path").order("exercise");
+    const sel = q("sel");
+    sel.innerHTML = `<option value="">اختار مرجع محفوظ…</option>` + (data || []).map(r => `<option value="${anEsc(r.video_path)}">${anEsc(r.exercise)}</option>`).join("");
+    return data || [];
+  };
+  const showRef = async path => {
+    if (!path) { rv.removeAttribute("src"); rv.load(); q("rd").textContent = "—"; state.rDeg = null; updateDiff(); return; }
+    const { data } = await sb.storage.from("posing").createSignedUrl(path, 3600);
+    if (data && data.signedUrl) { rv.src = data.signedUrl; q("rd").textContent = "…"; }
+  };
+  q("sel").onchange = e => showRef(e.target.value);
+  q("up").onclick = () => q("inp").click();
+  q("inp").onchange = async ev => {
+    const f = ev.target.files && ev.target.files[0]; ev.target.value = "";
+    if (!f) return;
+    const name = q("name").value.trim();
+    if (!name) return toast("اكتب اسم التمرين الأول");
+    if (f.size > 50 * 1024 * 1024) return toast("المرجع أكبر من 50 ميجا");
+    const ext = (f.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "mp4";
+    const ct = f.type || "video/mp4";
+    const path = `ref/${cmpSlug(name)}-${Date.now().toString(36)}.${ext}`;
+    toast("⏳ بيرفع المرجع…");
+    const { error: ue } = await sb.storage.from("posing").upload(path, f, { contentType: ct, upsert: false });
+    if (ue) return toast("تعذر رفع المرجع");
+    const { error: ie } = await sb.from("form_references").upsert({ exercise: name, video_path: path, updated_at: new Date().toISOString() }, { onConflict: "exercise" });
+    if (ie) { await sb.storage.from("posing").remove([path]); return toast("تعذر حفظ المرجع"); }
+    toast("✓ المرجع اتحفظ");
+    await loadRefs(); q("sel").value = path; showRef(path);
+  };
+  loadRefs();
 }
 
 /* test hook (harmless in production) */
