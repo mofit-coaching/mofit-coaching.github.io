@@ -242,8 +242,8 @@
 <script src="showcase.js?v=health2-20261201" defer></script><script src="attract.js?v=pack-20261127" defer></script><script src="readiness.js?v=recoveryring-20261202" defer></script><script src="musclemap.js?v=musclemap-20261202" defer></script><script src="askstudy.js?v=askstudy-20261202" defer></script><script src="painguard.js?v=painguard-20261202" defer></script><script src="bodyblueprint.js?v=blueprint-20261204" defer></script><script src="screens.js?v=gym20261127" defer></script><script src="flame.js?v=speed20261128" defer></script>
 <script src="photos.js?v=gym20261127" defer></script><script src="gallery.js" defer></script><script src="firstweek.js?v=gym20261127" defer></script><script src="league.js?v=gym20261127" defer></script><script src="coachshell.js?v=health1-20261201" defer></script><script src="stepper.js?v=gym20261127" defer></script>
 
-<script src="xlsx-export.js" defer></script>
-<script src="diet-pdf.js" defer></script>
+
+
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.7/dist/purify.min.js" integrity="sha384-qJNkHwhlYywDHfyoEe1np+1lYvX/8x+3gHCKFhSSBMQyCFlvFnn+zXmaebXl21rV" crossorigin="anonymous" defer></script>
 <script src="input-safety.js" defer></script>
 <script src="popups.js" defer></script>
@@ -266,5 +266,16 @@
 <script defer src="navfix.js?v=navfix-20261204a"></script>
 <script defer src="dashfix.js?v=navfix-20261204a"></script>
 <script src="navreveal.js?v=rv1" defer></script>
+
+<!-- Leaf utilities (export + diet PDF): loaded once the first screen is interactive.
+     Nothing on the login, the home or the coach home calls them. -->
+<script>
+(function(){
+  var L=["diet-pdf.js","xlsx-export.js"];
+  function go(){ for(var i=0;i<L.length;i++){ var s=document.createElement('script'); s.src=L[i]; s.async=false; document.body.appendChild(s); } }
+  function kick(){ if(window.requestIdleCallback) requestIdleCallback(go,{timeout:2500}); else setTimeout(go,300); }
+  if(document.readyState==='complete') kick(); else window.addEventListener('load',kick,{once:true});
+})();
+</script>
 </body>
 </html>
