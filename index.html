@@ -217,7 +217,7 @@
 <script src="receipts-data.js?v=gym20261127" defer></script>
 <script src="receipts.js?v=gym20261127" defer></script>
 <script src="supps.js?v=gym20261127" defer></script>
-<script src="training.js?v=speed20261128" defer></script>
+
 <script src="sharecard.js?v=gym20261127" defer></script>
 <script src="prices.js?v=gym20261127" defer></script>
 <script src="rtl.js?v=2" defer></script>
@@ -225,22 +225,22 @@
 <script src="home-calm.js?v=calm20261127" defer></script>
 <script src="coach.js?v=countunits-20261209a" defer></script>
 <script src="coachbrain.js?v=brain-20261209card" defer></script>
-<script src="progbuilder.js?v=progbuilder-20261127" defer></script>
+
 <script src="twin.js?v=twin-20261127" defer></script>
 <script src="cockpit.js?v=cockpit-20261208b" defer></script>
 <script src="bodyscan.js?v=scan20261129" defer></script>
 <script src="signup.js?v=signup-20261129" defer></script>
 <script src="qrcode.js?v=gym20261127" defer></script>
-<script src="invite.js?v=gym20261127" defer></script>
-<script src="referral.js?v=gym20261127" defer></script>
-<script src="transform.js?v=gym20261127" defer></script>
+
+
+
 <script src="chat.js?v=gym20261127" defer></script><script src="annotate.js" defer></script>
 <script src="aichat.js?v=gym20261127" defer></script>
 <script src="ai.js?v=gym20261127" defer></script>
 <script src="inbox.js?v=inbox-20261208b" defer></script><script src="smartswap.js?v=smartswap-20261202" defer></script>
 <script src="subs.js?v=gym20261127" defer></script>
 <script src="showcase.js?v=health2-20261201" defer></script><script src="attract.js?v=pack-20261127" defer></script><script src="readiness.js?v=recoveryring-20261202" defer></script><script src="musclemap.js?v=musclemap-20261202" defer></script><script src="askstudy.js?v=askstudy-20261202" defer></script><script src="painguard.js?v=painguard-20261202" defer></script><script src="bodyblueprint.js?v=blueprint-20261204" defer></script><script src="screens.js?v=gym20261127" defer></script><script src="flame.js?v=speed20261128" defer></script>
-<script src="photos.js?v=gym20261127" defer></script><script src="gallery.js" defer></script><script src="firstweek.js?v=gym20261127" defer></script><script src="league.js?v=gym20261127" defer></script><script src="coachshell.js?v=health1-20261201" defer></script><script src="stepper.js?v=gym20261127" defer></script>
+<script src="gallery.js" defer></script><script src="firstweek.js?v=gym20261127" defer></script><script src="league.js?v=gym20261127" defer></script><script src="coachshell.js?v=health1-20261201" defer></script><script src="stepper.js?v=gym20261127" defer></script>
 
 
 
@@ -266,12 +266,17 @@
 <script defer src="navfix.js?v=navfix-20261204a"></script>
 <script defer src="dashfix.js?v=navfix-20261204a"></script>
 <script src="navreveal.js?v=rv1" defer></script>
+<script src="training.js?v=speed20261128" defer></script><script src="progbuilder.js?v=progbuilder-20261127" defer></script>
 
-<!-- Leaf utilities (export + diet PDF): loaded once the first screen is interactive.
-     Nothing on the login, the home or the coach home calls them. -->
+<!-- App-only scripts: loaded once the first screen is interactive.
+     None of them runs at load and none is needed to draw the login, the home,
+     the coach home or the first render after sign-in. Every one of them only
+     defines what a screen or a button uses when it is opened. -->
 <script>
 (function(){
-  var L=["diet-pdf.js","xlsx-export.js"];
+  var L=["invite.js?v=gym20261127","referral.js?v=gym20261127",
+         "transform.js?v=gym20261127","photos.js?v=gym20261127",
+         "diet-pdf.js","xlsx-export.js"];
   function go(){ for(var i=0;i<L.length;i++){ var s=document.createElement('script'); s.src=L[i]; s.async=false; document.body.appendChild(s); } }
   function kick(){ if(window.requestIdleCallback) requestIdleCallback(go,{timeout:2500}); else setTimeout(go,300); }
   if(document.readyState==='complete') kick(); else window.addEventListener('load',kick,{once:true});
