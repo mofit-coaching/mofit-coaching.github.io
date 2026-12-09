@@ -671,6 +671,15 @@ async function anFreshCheck() {
 async function openAnnotateStudio(checkin, videoUrl, moments, onSaved) {
   if (await anFreshCheck()) return;
   if (AN) anClose();
+  /* A Supabase signed URL carries no CORS header, so the video taints the canvas and the pose
+     model throws "Tainted canvases may not be loaded" on every frame — the scan then reports no
+     body. Download the bytes through the SDK (CORS-enabled) and play from a blob URL instead. */
+  try {
+    if (checkin && checkin.video_path && typeof sb !== "undefined" && sb) {
+      const dl = await sb.storage.from("posing").download(checkin.video_path);
+      if (dl && dl.data) videoUrl = URL.createObjectURL(dl.data);
+    }
+  } catch (e) { console.warn("annotator: blob download failed, using signed url", e); }
   AN = { mode: "edit", checkin, wasEmpty: !(moments || []).length, moments: (moments || []).map(m => ({ ...m, strokes: (m.strokes || []).map(s => ({ ...s })) })), curId: null, tool: "pen", color: AN_COLORS[0], dirty: false, pending: [], drawing: null, textAt: null, jointNote: null, photoShow: null, chartSel: null, showSkel: true, auto: null };
   AN.curId = AN.moments[0]?.id || null;
   const root = AN.root = anShell("🎯 تحليل الفيديو", "حفظ التحليل");
@@ -808,6 +817,7 @@ AN.trackGo = async () => {
   let track = null;
   try {
     if (label) label.textContent = "جاري تجهيز النموذج…";
+    if (video && video.readyState < 2) await new Promise(r => { video.addEventListener("loadeddata", r, { once: true }); setTimeout(r, 8000); });
     await anEnsureAuto("VIDEO");
     const fps = /iPhone|iPad|Android/i.test(navigator.userAgent) ? 5 : 6;
     const res = await apTrack(video, fps, (p, stage) => {
