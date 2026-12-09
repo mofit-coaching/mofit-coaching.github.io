@@ -980,8 +980,21 @@ AN.photoPicked = async ev => {
         .map(m => m.photo
           ? { id: m.id, t: m.t, photo: m.photo, note: (m.note || "").trim() || null, strokes: m.strokes }
           : { id: m.id, t: m.t, note: (m.note || "").trim() || null, strokes: m.strokes });
-      if (AN.auto && AN.auto.track && AN.auto.track.frames && AN.auto.track.frames.length)
-        clean.push({ id: "__track", t: 0, note: null, strokes: [], track: { fps: AN.auto.track.fps, frames: AN.auto.track.frames, series: AN.auto.track.series } });
+      /* Same compact, versioned per-frame angle series the reference library stores, so a client
+         clip and a reference can be matched frame to frame without either being rescanned. */
+      if (AN.auto && AN.auto.track && AN.auto.track.frames && AN.auto.track.frames.length) {
+        const CMPJ = [["الركبة الشمالية", 23, 25, 27], ["الركبة اليمنى", 24, 26, 28], ["الكوع الشمال", 11, 13, 15], ["الكوع اليمين", 12, 14, 16], ["الورك الشمال", 11, 23, 25], ["الورك اليمين", 12, 24, 26], ["الكتف الشمال", 23, 11, 13], ["الكتف اليمين", 24, 12, 14]];
+        const pf = AN.auto.track.frames || [];
+        const seriesV1 = { v: 1, fps: AN.auto.track.fps, j: CMPJ.map(x => x[0]), t: pf.map(f => +(+f.t).toFixed(2)), a: pf.map(f => CMPJ.map(([n, ia, ib, ic]) => {
+          const A = f.lms && f.lms[ia], B = f.lms && f.lms[ib], C = f.lms && f.lms[ic];
+          if (!A || !B || !C) return null;
+          const v1 = [A[0] - B[0], A[1] - B[1]], v2 = [C[0] - B[0], C[1] - B[1]];
+          const d = v1[0] * v2[0] + v1[1] * v2[1], m1 = Math.hypot(v1[0], v1[1]), m2 = Math.hypot(v2[0], v2[1]);
+          if (!m1 || !m2) return null;
+          return Math.round(Math.acos(Math.max(-1, Math.min(1, d / (m1 * m2)))) * 1800 / Math.PI) / 10;
+        })) };
+        clean.push({ id: "__track", t: 0, note: null, strokes: [], track: { fps: AN.auto.track.fps, frames: AN.auto.track.frames, series: AN.auto.track.series, seriesV1 } });
+      }
       let error;
       if (clean.length) {
         ({ error } = await sb.from("posing_annotations").upsert({ checkin_id: AN.checkin.id, client_id: AN.checkin.client_id, moments: clean, updated_at: new Date().toISOString() }, { onConflict: "checkin_id" }));

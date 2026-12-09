@@ -111,8 +111,23 @@ async function refAnalyse(video, onProgress, jointIdx) {
   if (partial) warnings.push("الفيديو بيخلص والتكرار الأخير لسه في النزول — متحسبش.");
   if (tr.diag && tr.diag.delegate) warnings.push("النموذج اشتغل على " + (tr.diag.delegate === "GPU" ? "كرت الرسوميات" : "المعالج") + ".");
 
+  /* Compact per-frame angle series, stored with the analysis so the compare panel can find a frame
+     at a given angle without rescanning the clip, and the chart and the mistake marking can read it
+     straight from the row. Versioned: v is the format, so a later change can migrate instead of
+     guessing what an old stored series means. Times to 0.01s, angles to 0.1°, joints in a fixed
+     order named once in j. A joint that is not readable on a frame is null, never 0. */
+  const seriesV1 = {
+    v: 1, fps: tr.fps || 6,
+    j: REF_JOINTS.map(x => x[0]),
+    t: frames.map(f => +f.t.toFixed(2)),
+    a: frames.map(f => REF_JOINTS.map(([n, ia, ib, ic]) => {
+      const d = refAngle(f.lms[ia], f.lms[ib], f.lms[ic]);
+      return d == null ? null : Math.round(d * 10) / 10;
+    }))
+  };
   return {
     ok: true, v: 1, duration: +(Number(video.duration) || 0).toFixed(2), fps: tr.fps || 6,
+    series: seriesV1,
     samples: frames.length, expected,
     working: { name: work.name, joint: work.ib, chosen: !!work.chosen }, span, lo, hi,
     reps: reps.map((r, i) => ({ n: i + 1, start: r.start, bottom: r.bottom, end: r.end, deg: r.deg, top: r.top, vis: r.vis })),
