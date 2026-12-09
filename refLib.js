@@ -205,6 +205,22 @@ function refCss() {
 }
 const refEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 async function refList() { const { data } = await sb.from("form_references").select("*").order("exercise"); return data || []; }
+
+/* a still frame from the clip, at the rep bottom with the clearest body, as a small JPEG data URL */
+async function refPoster(video, a) {
+  try {
+    const reps = (a && a.reps) || [];
+    const pick = reps.length ? reps.reduce((x, y) => ((x.vis == null ? 1 : x.vis) >= (y.vis == null ? 1 : y.vis) ? x : y)) : null;
+    const t = pick && pick.bottom != null ? pick.bottom : (Number(video.duration) || 0) * 0.4;
+    await new Promise(ok => { video.addEventListener("seeked", ok, { once: true }); try { video.currentTime = t; } catch (e) {} setTimeout(ok, 3500); });
+    const vw = video.videoWidth || 16, vh = video.videoHeight || 9;
+    const W = 480, H = Math.max(120, Math.round(W * vh / vw));
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    c.getContext("2d").drawImage(video, 0, 0, W, H);
+    const url = c.toDataURL("image/jpeg", 0.6);
+    return url && url.length > 2000 ? url : null;
+  } catch (e) { return null; }
+}
 async function refSigned(path) {
   for (let i = 0; i < 3; i++) {
     try { const { data } = await sb.storage.from("posing").createSignedUrl(path, 3600); if (data && data.signedUrl) return data.signedUrl; } catch (e) {}
@@ -236,7 +252,7 @@ async function viewRefs(el) {
     const total = rows.length, analysed = rows.filter(r => r.reps != null).length;
     const tiles = rows.map(r => {
       const a = r.analysis || {};
-      return `<div class="rfx-tile" data-ex="${refEsc(r.exercise)}">${r.poster ? `<div class="rfx-shot"><img src="${refEsc(r.poster)}" alt=""></div>` : `<div class="rfx-shot empty"><span>${refEsc(String(r.exercise).slice(0, 2))}</span></div>`}<div class="body">
+      return `<div class="rfx-tile" data-ex="${refEsc(r.exercise)}">${r.poster ? `<div class="rfx-shot"><img src="${refEsc(r.poster)}" alt="${refEsc(r.exercise)}"></div>` : `<div class="rfx-shot empty"><span>${refEsc(String(r.exercise).slice(0, 2))}</span></div>`}<div class="body">
         <h3>${refEsc(r.exercise)} ${r.video_path ? `<span class="rfx-tag">ملف متحلّل</span>` : `<span class="rfx-tag grey">مرجع خارجي</span>`}</h3>
         <div class="sub">${a.working ? "المفصل: " + refEsc(a.working.name) : "من غير تحليل رقمي"}</div>
         <div class="rfx-nums">
@@ -331,7 +347,8 @@ async function viewRefs(el) {
       bar.querySelector("i").style.width = "94%"; msg.textContent = "بيرفع…";
       const { error: ue } = await sb.storage.from("posing").upload(path, f, { contentType: f.type || "video/mp4", upsert: false });
       if (ue) { msg.textContent = ""; bar.style.display = "none"; toast("تعذر رفع المرجع"); return; }
-      const { error: ie } = await sb.from("form_references").upsert({ exercise: name, video_path: path, label: name, duration: a.duration, reps: a.repCount, analysis: a, updated_at: new Date().toISOString() }, { onConflict: "exercise" });
+      const poster = await refPoster(v, a);
+      const { error: ie } = await sb.from("form_references").upsert({ exercise: name, video_path: path, label: name, duration: a.duration, reps: a.repCount, analysis: a, poster, updated_at: new Date().toISOString() }, { onConflict: "exercise" });
       if (ie) { await sb.storage.from("posing").remove([path]); msg.textContent = ""; bar.style.display = "none"; toast("تعذر حفظ المرجع"); return; }
       toast("✓ اتحفظ — " + a.repCount + " تكرار اتقروا");
       if (done) done();
