@@ -576,7 +576,6 @@ function anDrawTools(root) {
        <button class="an-tool" data-an="photo" title="تحليل صورة من الجهاز">📷 صورة</button>
        <button class="an-tool" data-an="variant" title="دقة النموذج">⚙️ خفيف</button>
        <button class="an-tool" data-an="cmp" title="قارن الفيديو ده بمرجع للتمرين جنب بعض">⚖️ مقارنة</button>
-       <button class="an-tool" data-an="reflib" title="مكتبة المرجع: فيديو لكل تمرين">📚 مراجع</button>
        <input type="file" data-an="photoinp" accept="image/*" style="display:none">`;
   t.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => { AN.tool = b.dataset.tool; AN.pending = []; anDrawTools(root); });
   t.querySelectorAll("[data-col]").forEach(b => b.onclick = () => { AN.color = b.dataset.col; anDrawTools(root); });
@@ -589,13 +588,6 @@ function anDrawTools(root) {
   t.querySelector('[data-an="variant"]').onclick = () => AN.variantGo && AN.variantGo();
   const cmpBtn = t.querySelector('[data-an="cmp"]');
   if (cmpBtn) cmpBtn.onclick = () => { const v = root.querySelector("video"); if (v && v.src) openCompare(v.src); };
-  const refBtn = t.querySelector('[data-an="reflib"]');
-  if (refBtn) refBtn.onclick = async () => {
-    try {
-      if (!window.openRefLib) await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "refLib.js?v=1"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
-      window.openRefLib();
-    } catch (e) { toast("تعذر فتح المكتبة"); }
-  };
   const vb = t.querySelector('[data-an="variant"]');
   if (vb && AN.auto) vb.textContent = AN.auto.variant === "lite" ? "⚙️ خفيف" : "⚙️ عالية";
 }

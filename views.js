@@ -79,7 +79,7 @@ async function openClient(p){
 }
 async function refreshClient(){ const { data } = await sb.from("profiles").select("*").eq("id",S.client.id).single(); const tab=S.tab, day=S.day, wk=S.week; await openClient(data); S.tab=tab; S.day=day; S.week=wk; }
 function tabs(){
-  if(S.me.role==="coach" && !S.client) return [["clients","العملاء"],["videos","التمارين"],["foods","الأطعمة"]];
+  if(S.me.role==="coach" && !S.client) return [["clients","العملاء"],["refs","المراجع"],["videos","التمارين"],["foods","الأطعمة"]];
   const t=[["home","الرئيسية"],["train","التمرين"],["food","التغذية"],["habits","العادات"],["body","التقدم"],["form","الفورم"]];
   if(S.me.role!=="coach" && S.supps?.length) t.push(["supps","المكملات"]);
   if(S.me.role==="coach") t.push(["setup","التحكم"]);
@@ -111,7 +111,7 @@ function render(){
     m.appendChild(bar);
   }
   const host=document.createElement("div"); m.appendChild(host);
-  try{ const r=({home:viewHome,train:viewTrain,food:viewFood,habits:viewHabits,body:viewBody,form:window.viewFormLab,setup:viewSetup,supps:viewSupps,clients:viewClients,videos:viewVideos,foods:viewFoods,ai:window.viewAiChat}[S.tab]||viewHome)(host); if(r&&r.catch) r.catch(e=>{ console.warn(e); waitCard(host,n=>{ window.__rn=n; render(); },window.__rn||0); }); }catch(e){ console.warn(e); waitCard(host,n=>{ window.__rn=n; render(); },window.__rn||0); }
+  try{ const r=({home:viewHome,train:viewTrain,food:viewFood,habits:viewHabits,body:viewBody,form:window.viewFormLab,setup:viewSetup,supps:viewSupps,clients:viewClients,refs:window.viewRefs,videos:viewVideos,foods:viewFoods,ai:window.viewAiChat}[S.tab]||viewHome)(host); if(r&&r.catch) r.catch(e=>{ console.warn(e); waitCard(host,n=>{ window.__rn=n; render(); },window.__rn||0); }); }catch(e){ console.warn(e); waitCard(host,n=>{ window.__rn=n; render(); },window.__rn||0); }
 }
 
 /* ======================================================================

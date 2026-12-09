@@ -102,165 +102,323 @@ async function refAnalyse(video, onProgress) {
   };
 }
 
+/* ---------- showcase page: مكتبة المرجع ---------- */
 function refCss() {
   if (document.getElementById("refCss")) return;
   const st = document.createElement("style"); st.id = "refCss";
   st.textContent = `
-.ref-root{position:fixed;inset:0;z-index:2200;background:#0B1220;color:#F1F5F9;display:flex;flex-direction:column;direction:rtl;font-family:inherit}
-.ref-top{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #1E293B}
-.ref-top b{flex:1;font-size:1rem}
-.ref-body{flex:1;min-height:0;overflow:auto;padding:10px 12px calc(16px + env(safe-area-inset-bottom,0px))}
-.ref-card{background:#111C31;border:1px solid #1E293B;border-radius:14px;padding:10px 12px;margin-bottom:10px}
-.ref-card h3{margin:0 0 4px;font-size:.95rem;color:#F8FAFC}
-.ref-card .meta{font-size:.78rem;color:#94A3B8;line-height:1.7}
-.ref-card .meta b{color:#FDBA74}
-.ref-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.ref-btn{border:1px solid #2B3750;background:#162036;color:#F1F5F9;border-radius:11px;padding:7px 11px;font-weight:700;font-size:.8rem;font-family:inherit;cursor:pointer}
-.ref-btn.pri{background:#F97316;border-color:#F97316;color:#0B1220}
-.ref-btn.dan{color:#FCA5A5;border-color:#7F1D1D}
-.ref-in{flex:1;min-width:130px;border:1px solid #2B3750;background:#162036;color:#F1F5F9;border-radius:11px;padding:8px 10px;font-family:inherit;font-size:.85rem}
-.ref-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin:8px 0}
-.ref-stat{background:#0F172A;border:1px solid #1E293B;border-radius:12px;padding:8px}
-.ref-stat i{display:block;font-size:.68rem;color:#94A3B8;font-style:normal}
-.ref-stat b{font-size:1.05rem;color:#22C55E;font-variant-numeric:tabular-nums}
-.ref-tbl{width:100%;border-collapse:collapse;font-size:.76rem}
-.ref-tbl th,.ref-tbl td{border-bottom:1px solid #1E293B;padding:5px 4px;text-align:right}
-.ref-tbl th{color:#94A3B8;font-weight:700}
-.ref-warn{font-size:.75rem;color:#FCD34D;line-height:1.7;margin:6px 0 0}
-.ref-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.ref-chip{background:#0F172A;border:1px solid #1E293B;border-radius:999px;padding:4px 9px;font-size:.74rem;color:#CBD5E1}
-.ref-chip b{color:#FDBA74}
-.ref-vid{width:100%;border-radius:12px;background:#000;display:block;margin-bottom:8px}
-.ref-bar{height:6px;background:#1E293B;border-radius:99px;overflow:hidden;margin-top:8px}
-.ref-bar i{display:block;height:100%;background:#F97316;width:0%}`;
+.rfx{--rfx-bg:#0B1220;--rfx-card:#111C31;--rfx-line:#1E293B;--rfx-mut:#94A3B8;--rfx-acc:#F97316;display:flex;flex-direction:column;gap:14px;color:#F1F5F9}
+.rfx-hero{position:relative;overflow:hidden;border-radius:20px;padding:18px 16px;background:radial-gradient(120% 140% at 100% 0%,#1B2A45 0%,#0B1220 55%);border:1px solid var(--rfx-line)}
+.rfx-hero h2{margin:0;font-size:1.35rem;letter-spacing:-.02em}
+.rfx-hero p{margin:6px 0 0;color:var(--rfx-mut);font-size:.85rem;line-height:1.8;max-width:44ch}
+.rfx-hero .rfx-kpi{display:flex;gap:18px;margin-top:14px}
+.rfx-hero .rfx-kpi div{display:flex;flex-direction:column}
+.rfx-hero .rfx-kpi b{font-size:1.3rem;font-variant-numeric:tabular-nums;color:#F8FAFC}
+.rfx-hero .rfx-kpi i{font-style:normal;font-size:.68rem;color:var(--rfx-mut)}
+.rfx-grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:720px){.rfx-grid{grid-template-columns:1fr 1fr}}
+.rfx-tile{position:relative;border-radius:18px;overflow:hidden;background:linear-gradient(160deg,#16223A,#0E1728);border:1px solid var(--rfx-line);cursor:pointer;transition:transform .15s ease,border-color .15s}
+.rfx-tile:active{transform:scale(.99)}
+.rfx-tile:hover{border-color:#334155}
+.rfx-tile .body{padding:14px 14px 12px}
+.rfx-tile h3{margin:0;font-size:1.05rem;display:flex;align-items:center;gap:8px}
+.rfx-tile .sub{margin-top:2px;font-size:.74rem;color:var(--rfx-mut)}
+.rfx-nums{display:flex;gap:14px;margin-top:12px}
+.rfx-nums div{display:flex;flex-direction:column}
+.rfx-nums b{font-size:1.25rem;color:#F8FAFC;font-variant-numeric:tabular-nums;line-height:1.1}
+.rfx-nums i{font-style:normal;font-size:.64rem;color:var(--rfx-mut);margin-top:2px}
+.rfx-nums b.acc{color:var(--rfx-acc)}
+.rfx-tag{font-size:.64rem;font-weight:800;padding:3px 8px;border-radius:999px;background:rgba(249,115,22,.14);color:#FDBA74;border:1px solid rgba(249,115,22,.3)}
+.rfx-tag.grey{background:rgba(148,163,184,.12);color:#CBD5E1;border-color:rgba(148,163,184,.25)}
+.rfx-src{margin-top:10px;font-size:.7rem;color:var(--rfx-mut);line-height:1.6}
+.rfx-src b{color:#E2E8F0}
+.rfx-src a{color:#FDBA74;text-decoration:none}
+.rfx-stage{border-radius:20px;background:var(--rfx-card);border:1px solid var(--rfx-line);padding:12px}
+.rfx-stage-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.rfx-stage-top h3{margin:0;font-size:1.05rem;flex:1}
+.rfx-back{border:1px solid var(--rfx-line);background:#0F172A;color:#E2E8F0;border-radius:11px;padding:7px 11px;font-family:inherit;font-size:.78rem;font-weight:700;cursor:pointer}
+.rfx-panes{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:820px){.rfx-panes{grid-template-columns:1fr 1fr}}
+.rfx-pane{position:relative}
+.rfx-pane .lbl{display:flex;justify-content:space-between;align-items:center;font-size:.72rem;color:var(--rfx-mut);margin-bottom:5px}
+.rfx-pane .lbl b{color:#F8FAFC;font-size:.8rem}
+.rfx-pane .lbl .deg{font-weight:800;color:#22C55E;font-variant-numeric:tabular-nums}
+.rfx-wrap{position:relative;background:#000;border-radius:14px;overflow:hidden;border:1px solid var(--rfx-line)}
+.rfx-wrap video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+.rfx-wrap canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.rfx-empty{display:flex;align-items:center;justify-content:center;min-height:150px;color:#64748B;font-size:.78rem;padding:12px;text-align:center;line-height:1.8}
+.rfx-diff{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;padding:10px;border-radius:14px;background:#0F172A;border:1px solid var(--rfx-line)}
+.rfx-diff b{font-size:1.5rem;font-variant-numeric:tabular-nums}
+.rfx-diff span{font-size:.72rem;color:var(--rfx-mut)}
+.rfx-joints{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.rfx-j{flex:none;border:1px solid var(--rfx-line);background:#0F172A;color:#CBD5E1;border-radius:999px;padding:6px 11px;font-size:.74rem;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap}
+.rfx-j.on{background:rgba(249,115,22,.16);border-color:rgba(249,115,22,.45);color:#FDBA74}
+.rfx-ana{margin-top:12px}
+.rfx-ana h4{margin:0 0 8px;font-size:.82rem;color:var(--rfx-mut);font-weight:700}
+.rfx-reps{display:flex;gap:6px;flex-wrap:wrap}
+.rfx-rep{flex:none;min-width:52px;border-radius:10px;background:#0F172A;border:1px solid var(--rfx-line);padding:6px 8px;text-align:center}
+.rfx-rep b{display:block;font-size:.9rem;color:#F8FAFC;font-variant-numeric:tabular-nums}
+.rfx-rep i{font-style:normal;font-size:.6rem;color:var(--rfx-mut)}
+.rfx-warn{margin-top:10px;font-size:.72rem;line-height:1.8;color:#FCD34D;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.25);border-radius:12px;padding:9px 11px}
+.rfx-note{margin-top:8px;font-size:.7rem;line-height:1.8;color:#64748B}
+.rfx-add{border-radius:16px;background:var(--rfx-card);border:1px solid var(--rfx-line);padding:0}
+.rfx-add summary{cursor:pointer;list-style:none;padding:13px 14px;font-size:.85rem;font-weight:800;color:#E2E8F0}
+.rfx-add summary::-webkit-details-marker{display:none}
+.rfx-add .in{padding:0 14px 14px;display:flex;flex-direction:column;gap:8px}
+.rfx-in{border:1px solid var(--rfx-line);background:#0F172A;color:#F1F5F9;border-radius:11px;padding:9px 11px;font-family:inherit;font-size:.85rem;width:100%}
+.rfx-btn{border:1px solid var(--rfx-line);background:#0F172A;color:#E2E8F0;border-radius:12px;padding:9px 13px;font-weight:800;font-size:.82rem;font-family:inherit;cursor:pointer}
+.rfx-btn.pri{background:var(--rfx-acc);border-color:var(--rfx-acc);color:#0B1220}
+.rfx-bar{height:5px;background:#1E293B;border-radius:99px;overflow:hidden}
+.rfx-bar i{display:block;height:100%;background:var(--rfx-acc);width:0%}
+.rfx-pick{display:flex;gap:6px;margin-top:10px}
+.rfx-pick select{flex:1;min-width:0;border:1px solid var(--rfx-line);background:#0F172A;color:#E2E8F0;border-radius:11px;padding:8px 10px;font-family:inherit;font-size:.8rem}`;
   document.head.appendChild(st);
 }
 const refEsc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+async function refList() { const { data } = await sb.from("form_references").select("*").order("exercise"); return data || []; }
+async function refSigned(path) { const { data } = await sb.storage.from("posing").createSignedUrl(path, 3600); return data && data.signedUrl; }
 
-function refAnalysisHtml(a) {
-  if (!a || !a.ok) return `<p class="ref-warn">${refEsc((a && a.reason) || "مفيش تحليل محفوظ للفيديو ده")}</p>`;
-  const reps = a.reps || [];
-  return `
-    <div class="ref-stats">
-      <div class="ref-stat"><i>التكرارات</i><b>${a.repCount}</b></div>
-      <div class="ref-stat"><i>الزمن للتكرار</i><b>${a.tempo != null ? a.tempo + "ث" : "—"}</b></div>
-      <div class="ref-stat"><i>مدى الحركة</i><b>${a.span}°</b></div>
-      <div class="ref-stat"><i>أقل زاوية</i><b>${a.lo}°</b></div>
-      <div class="ref-stat"><i>أعلى زاوية</i><b>${a.hi}°</b></div>
-    </div>
-    <div class="meta">المفصل اللي بيتحرك في التمرين ده: <b>${refEsc(a.working.name)}</b> · النزول ${a.descent != null ? a.descent + "ث" : "—"} · الطلوع ${a.ascent != null ? a.ascent + "ث" : "—"}</div>
-    ${reps.length ? `<table class="ref-tbl"><thead><tr><th>#</th><th>يبدأ</th><th>القاع</th><th>المدة</th><th>الزاوية عند القاع</th></tr></thead><tbody>
-      ${reps.map(r => `<tr><td>${r.n}</td><td>${r.start}ث</td><td>${r.bottom}ث</td><td>${(r.end - r.start).toFixed(1)}ث</td><td>${r.deg}°</td></tr>`).join("")}
-    </tbody></table>` : `<p class="ref-warn">مفيش تكرار كامل اتقرأ في الفيديو ده — يمكن اللقطة مش فيها الحركة كاملة.</p>`}
-    ${a.anglesAtBottom && a.anglesAtBottom.length ? `<div class="ref-chips">${a.anglesAtBottom.map(x => `<span class="ref-chip">${refEsc(x.name)} <b>${x.deg}°</b></span>`).join("")}</div>` : ""}
-    ${(a.warnings || []).length ? `<p class="ref-warn">${a.warnings.map(refEsc).join("<br>")}</p>` : ""}
-    <p class="ref-warn" style="color:#64748B">الأرقام دي من تتبع الجسم على الفيديو نفسه (${a.samples} لقطة من ${a.expected} على ${a.fps} لقطة/ثانية). الزوايا بتتحسب على المستوى اللي قدام الكاميرا: لو التصوير من زاوية مختلفة عن المرجع، الفرق بيتأثر بزاوية التصوير.</p>`;
-}
+const REF_J = [["الركبة", 23, 25, 27], ["الركبة اليمنى", 24, 26, 28], ["الكوع", 11, 13, 15], ["الكوع اليمين", 12, 14, 16],
+  ["الورك", 11, 23, 25], ["الورك اليمين", 12, 24, 26], ["الكتف", 23, 11, 13], ["الكتف اليمين", 24, 12, 14]];
+const refDeg = (a, b, c) => {
+  if (!a || !b || !c) return null;
+  const v1 = [a[0] - b[0], a[1] - b[1]], v2 = [c[0] - b[0], c[1] - b[1]];
+  const d = v1[0] * v2[0] + v1[1] * v2[1], m1 = Math.hypot(v1[0], v1[1]), m2 = Math.hypot(v2[0], v2[1]);
+  if (!m1 || !m2) return null;
+  return Math.round(Math.acos(Math.max(-1, Math.min(1, d / (m1 * m2)))) * 180 / Math.PI);
+};
 
-async function refList() {
-  const { data, error } = await sb.from("form_references").select("*").order("exercise");
-  if (error) return [];
-  return data || [];
-}
-async function refSigned(path) {
-  const { data } = await sb.storage.from("posing").createSignedUrl(path, 3600);
-  return data && data.signedUrl;
-}
-
-async function openRefLib() {
+async function viewRefs(el) {
   refCss();
-  if (document.getElementById("refRoot")) return;
-  const root = document.createElement("div");
-  root.className = "ref-root"; root.id = "refRoot";
-  root.innerHTML = `<div class="ref-top"><button class="ref-btn" data-r="close">✕</button><b>📚 مكتبة المرجع</b></div><div class="ref-body" data-r="body"></div>`;
-  document.body.appendChild(root);
-  document.body.style.overflow = "hidden";
-  const body = root.querySelector('[data-r="body"]');
-  root.querySelector('[data-r="close"]').onclick = () => { root.remove(); document.body.style.overflow = ""; };
+  const root = document.createElement("div"); root.className = "rfx"; el.appendChild(root);
+  let open = null;
 
-  const renderList = async () => {
-    body.innerHTML = `<div class="ref-card"><h3>➕ ضيف مرجع لتمرين</h3>
-        <div class="meta">فيديو واحد لكل تمرين، بيتحلل مرة واحدة ويتفضل محفوظ وبيتستخدم مع كل عميل.</div>
-        <div class="ref-row"><input class="ref-in" data-r="name" placeholder="اسم التمرين (مثلاً: سكوات)" maxlength="40">
-          <button class="ref-btn pri" data-r="pick">اختار فيديو وحلّله</button></div>
-        <input type="file" accept="video/*" data-r="inp" style="display:none">
-        <div class="ref-bar" data-r="bar" style="display:none"><i></i></div></div>
-      <div data-r="list"><p class="meta">⏳ جاري التحميل…</p></div>`;
+  const statTile = (l, v, acc) => `<div><b class="${acc ? "acc" : ""}">${v}</b><i>${l}</i></div>`;
+
+  const renderGrid = async () => {
+    open = null;
     const rows = await refList();
-    const list = body.querySelector('[data-r="list"]');
-    if (!rows.length) { list.innerHTML = `<div class="ref-card"><div class="meta">لسه مفيش مراجع. ضيف أول واحد من فوق.</div></div>`; }
-    else list.innerHTML = rows.map(r => {
+    const total = rows.length, analysed = rows.filter(r => r.reps != null).length;
+    const tiles = rows.map(r => {
       const a = r.analysis || {};
-      const bits = [];
-      if (r.reps != null) bits.push(`<b>${r.reps}</b> تكرار`);
-      if (a.tempo != null) bits.push(`<b>${a.tempo}ث</b> للتكرار`);
-      if (a.span != null) bits.push(`مدى <b>${a.span}°</b>`);
-      if (a.working) bits.push(`المفصل <b>${refEsc(a.working.name)}</b>`);
-      if (r.duration) bits.push(`${r.duration}ث`);
-      return `<div class="ref-card"><h3>${refEsc(r.exercise)}</h3><div class="meta">${bits.join(" · ") || "من غير تحليل"}</div>
-        <div class="ref-row"><button class="ref-btn pri" data-open="${refEsc(r.video_path)}" data-ex="${refEsc(r.exercise)}">▶ اعرض التحليل</button>
-        <button class="ref-btn dan" data-del="${refEsc(r.exercise)}" data-path="${refEsc(r.video_path)}">🗑</button></div></div>`;
+      return `<div class="rfx-tile" data-ex="${refEsc(r.exercise)}"><div class="body">
+        <h3>${refEsc(r.exercise)} ${r.video_path ? `<span class="rfx-tag">ملف متحلّل</span>` : `<span class="rfx-tag grey">مرجع خارجي</span>`}</h3>
+        <div class="sub">${a.working ? "المفصل: " + refEsc(a.working.name) : "من غير تحليل رقمي"}</div>
+        <div class="rfx-nums">
+          ${r.reps != null ? statTile("تكرار", r.reps, true) : statTile("تكرار", "—")}
+          ${a.tempo != null ? statTile("ثانية/تكرار", a.tempo) : statTile("ثانية/تكرار", "—")}
+          ${a.span != null ? statTile("مدى الحركة", a.span + "°") : statTile("مدى الحركة", "—")}
+        </div>
+        ${r.source_name ? `<div class="rfx-src">مرجع <b>${refEsc(r.source_name)}</b>${r.source_credential ? " · " + refEsc(r.source_credential) : ""}${r.source_url ? ` · <a href="${refEsc(r.source_url)}" target="_blank" rel="noopener">المصدر</a>` : ""}</div>` : ""}
+      </div></div>`;
     }).join("");
 
-    list.querySelectorAll("[data-open]").forEach(b => b.onclick = () => renderDetail(b.dataset.open, b.dataset.ex));
-    list.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
-      if (!confirm("تشيل مرجع «" + b.dataset.del + "»؟")) return;
-      await sb.from("form_references").delete().eq("exercise", b.dataset.del);
-      if (b.dataset.path) await sb.storage.from("posing").remove([b.dataset.path]);
-      toast("✓ اتمسح"); renderList();
-    });
+    root.innerHTML = `
+      <div class="rfx-hero"><h2>📚 مكتبة المرجع</h2>
+        <p>مرجع واحد لكل تمرين. بيتحلّل مرة واحدة — تكرارات، إيقاع، زوايا المفاصل — ويفضل معاك لكل عميل.</p>
+        <div class="rfx-kpi">${statTile("تمرين في المكتبة", total)}${statTile("متحلّل رقمياً", analysed, true)}</div></div>
+      ${rows.length ? `<div class="rfx-grid">${tiles}</div>` : `<div class="rfx-stage"><div class="rfx-empty">لسه مفيش مراجع.<br>ضيف أول تمرين من تحت.</div></div>`}
+      <details class="rfx-add"><summary>➕ ضيف مرجع</summary><div class="in">
+        <div style="font-size:.72rem;color:#94A3B8;line-height:1.8">ارفع ملف فيديو للتحليل التلقائي، أو سجّل مرجع خارجي (يوتيوب) بيتشاف جنب فيديو العميل.</div>
+        <input class="rfx-in" data-r="name" placeholder="اسم التمرين" maxlength="40">
+        <button class="rfx-btn pri" data-r="pick">ارفع فيديو وحلّله</button>
+        <div class="rfx-bar" data-r="bar" style="display:none"><i></i></div>
+        <div class="rfx-bar" data-r="bar2" style="display:none;background:transparent;height:auto;color:#FDBA74;font-size:.74rem"></div>
+        <input type="file" accept="video/*" data-r="inp" style="display:none">
+        <div style="height:1px;background:#1E293B;margin:6px 0"></div>
+        <input class="rfx-in" data-r="xname" placeholder="اسم التمرين للمرجع الخارجي" maxlength="40">
+        <input class="rfx-in" data-r="xsrc" placeholder="اسم المدرب" maxlength="60">
+        <input class="rfx-in" data-r="xcred" placeholder="شهادته (مثال: DPT, CSCS)" maxlength="80">
+        <input class="rfx-in" data-r="xurl" placeholder="لينك الفيديو" maxlength="300">
+        <button class="rfx-btn" data-r="xadd">احفظ المرجع الخارجي</button>
+      </div></details>`;
 
-    const inp = body.querySelector('[data-r="inp"]');
-    body.querySelector('[data-r="pick"]').onclick = () => {
-      if (!body.querySelector('[data-r="name"]').value.trim()) return toast("اكتب اسم التمرين الأول");
+    root.querySelectorAll("[data-ex]").forEach(t => t.onclick = () => { open = t.dataset.ex; renderStage(); });
+    const inp = root.querySelector('[data-r="inp"]');
+    root.querySelector('[data-r="pick"]').onclick = () => {
+      if (!root.querySelector('[data-r="name"]').value.trim()) return toast("اكتب اسم التمرين الأول");
       inp.click();
     };
-    inp.onchange = async ev => {
-      const f = ev.target.files && ev.target.files[0]; ev.target.value = "";
-      if (!f) return;
-      const name = body.querySelector('[data-r="name"]').value.trim();
-      if (f.size > 60 * 1024 * 1024) return toast("المرجع أكبر من ٦٠ ميجا");
-      const bar = body.querySelector('[data-r="bar"]'); bar.style.display = ""; bar.querySelector("i").style.width = "4%";
-      const v = document.createElement("video");
-      v.src = URL.createObjectURL(f); v.muted = true; v.playsInline = true; v.preload = "auto";
-      v.style.cssText = "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
-      document.body.appendChild(v);
-      try {
-        await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = () => no(new Error("video")); setTimeout(ok, 8000); });
-        if (!v.duration) throw new Error("duration");
-        toast("⏳ بيحلل المرجع… سيبه دقيقة");
-        const a = await refAnalyse(v, p => { bar.querySelector("i").style.width = Math.round(10 + p * 80) + "%"; });
-        if (!a.ok) { toast("⚠️ " + a.reason); return; }
-        const ext = (f.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "mp4";
-        const path = `ref/${encodeURIComponent(name).replace(/%/g, "").slice(0, 30)}-${Date.now().toString(36)}.${ext}`;
-        bar.querySelector("i").style.width = "94%";
-        const { error: ue } = await sb.storage.from("posing").upload(path, f, { contentType: f.type || "video/mp4", upsert: false });
-        if (ue) { toast("تعذر رفع المرجع"); return; }
-        const { error: ie } = await sb.from("form_references").upsert({ exercise: name, video_path: path, label: name, duration: a.duration, reps: a.repCount, analysis: a, updated_at: new Date().toISOString() }, { onConflict: "exercise" });
-        if (ie) { await sb.storage.from("posing").remove([path]); toast("تعذر حفظ المرجع"); return; }
-        toast("✓ اتحفظ — " + a.repCount + " تكرار اتقروا");
-        renderList();
-      } catch (e) {
-        toast("تعذر تحليل الفيديو ده");
-      } finally {
-        try { URL.revokeObjectURL(v.src); } catch (_) {}
-        v.remove();
-      }
+    inp.onchange = ev => refUpload(ev.target.files && ev.target.files[0], ev.target, root, renderGrid);
+    root.querySelector('[data-r="xadd"]').onclick = async () => {
+      const ex = root.querySelector('[data-r="xname"]').value.trim(), src = root.querySelector('[data-r="xsrc"]').value.trim();
+      const cred = root.querySelector('[data-r="xcred"]').value.trim(), url = root.querySelector('[data-r="xurl"]').value.trim();
+      if (!ex || !src || !url) return toast("اسم التمرين واسم المدرب واللينك مطلوبين");
+      if (!/^https?:\/\//i.test(url)) return toast("اللينك لازم يبدأ بـ http");
+      const { error } = await sb.from("form_references").upsert({ exercise: ex, source_name: src, source_credential: cred || null, source_url: url, updated_at: new Date().toISOString() }, { onConflict: "exercise" });
+      if (error) return toast("تعذر الحفظ");
+      toast("✓ اتحفظ"); renderGrid();
     };
   };
 
-  const renderDetail = async (path, exercise) => {
-    const rows = await refList();
-    const row = rows.find(r => r.exercise === exercise) || { exercise, analysis: null };
-    const url = await refSigned(path);
-    body.innerHTML = `<div class="ref-card"><h3>${refEsc(exercise)}</h3>
-        ${url ? `<video class="ref-vid" src="${refEsc(url)}" controls playsinline preload="metadata"></video>` : `<p class="ref-warn">الفيديو مش متاح</p>`}
-        ${refAnalysisHtml(row.analysis)}</div>
-      <div class="ref-row"><button class="ref-btn" data-r="back">↩ رجوع للمكتبة</button></div>`;
-    body.querySelector('[data-r="back"]').onclick = renderList;
+  const refUpload = async (f, input, root, done) => {
+    if (input) input.value = "";
+    if (!f) return;
+    const name = root.querySelector('[data-r="name"]').value.trim();
+    if (!name) return toast("اكتب اسم التمرين الأول");
+    if (f.size > 60 * 1024 * 1024) return toast("المرجع أكبر من ٦٠ ميجا");
+    const bar = root.querySelector('[data-r="bar"]'), msg = root.querySelector('[data-r="bar2"]');
+    bar.style.display = ""; msg.style.display = ""; msg.textContent = "بيجهّز النموذج…"; bar.querySelector("i").style.width = "4%";
+    const v = document.createElement("video");
+    v.src = URL.createObjectURL(f); v.muted = true; v.playsInline = true; v.preload = "auto";
+    v.style.cssText = "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
+    document.body.appendChild(v);
+    try {
+      await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = () => no(new Error("video")); setTimeout(ok, 8000); });
+      if (!v.duration) throw new Error("duration");
+      const a = await refAnalyse(v, p => { bar.querySelector("i").style.width = Math.round(8 + p * 82) + "%"; msg.textContent = "بيحلّل " + Math.round(p * 100) + "%"; });
+      if (!a.ok) { msg.textContent = ""; bar.style.display = "none"; toast("⚠️ " + a.reason); return; }
+      const ext = (f.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "mp4";
+      const path = `ref/${encodeURIComponent(name).replace(/%/g, "").slice(0, 30)}-${Date.now().toString(36)}.${ext}`;
+      bar.querySelector("i").style.width = "94%"; msg.textContent = "بيرفع…";
+      const { error: ue } = await sb.storage.from("posing").upload(path, f, { contentType: f.type || "video/mp4", upsert: false });
+      if (ue) { msg.textContent = ""; bar.style.display = "none"; toast("تعذر رفع المرجع"); return; }
+      const { error: ie } = await sb.from("form_references").upsert({ exercise: name, video_path: path, label: name, duration: a.duration, reps: a.repCount, analysis: a, updated_at: new Date().toISOString() }, { onConflict: "exercise" });
+      if (ie) { await sb.storage.from("posing").remove([path]); msg.textContent = ""; bar.style.display = "none"; toast("تعذر حفظ المرجع"); return; }
+      toast("✓ اتحفظ — " + a.repCount + " تكرار اتقروا");
+      if (done) done();
+    } catch (e) {
+      msg.textContent = ""; bar.style.display = "none"; toast("تعذر تحليل الفيديو ده");
+    } finally { try { URL.revokeObjectURL(v.src); } catch (_) {} v.remove(); }
   };
 
-  renderList();
+  const renderStage = async () => {
+    const rows = await refList();
+    const row = rows.find(r => r.exercise === open);
+    if (!row) return renderGrid();
+    const a = row.analysis || null;
+    const refUrl = row.video_path ? await refSigned(row.video_path) : null;
+
+    root.innerHTML = `<div class="rfx-stage">
+      <div class="rfx-stage-top"><button class="rfx-back" data-r="back">→ المكتبة</button><h3>${refEsc(row.exercise)}</h3></div>
+      <div class="rfx-panes">
+        <div class="rfx-pane"><div class="lbl"><b>المرجع</b><span class="deg" data-p="rd">—</span></div>
+          <div class="rfx-wrap" data-p="rw">${refUrl ? `<video data-p="rv" src="${refEsc(refUrl)}" playsinline preload="auto" controls></video>` : `<div class="rfx-empty">المرجع ده لينك خارجي${row.source_url ? ` — <a href="${refEsc(row.source_url)}" target="_blank" rel="noopener" style="color:#FDBA74">شوفه من مصدره</a>` : ""}<br>التحليل الرقمي بيشتغل على الملفات المرفوعة بس</div>`}<canvas data-p="rc"></canvas></div></div>
+        <div class="rfx-pane"><div class="lbl"><b>العميل</b><span class="deg" data-p="cd">—</span></div>
+          <div class="rfx-wrap" data-p="cw"><video data-p="cv" playsinline preload="auto" controls></video><canvas data-p="cc"></canvas><div class="rfx-empty" data-p="cempty">اختار عميل وفيديو من تحت</div></div></div>
+      </div>
+      <div class="rfx-diff"><span>الفرق</span><b data-p="diff">—</b></div>
+      <div class="rfx-joints">${REF_J.map((j, i) => `<button class="rfx-j${i === 0 ? " on" : ""}" data-j="${i}">${j[0]}</button>`).join("")}</div>
+      <div class="rfx-pick"><select data-p="clients"></select><select data-p="clips"></select></div>
+      <div class="rfx-ana"><h4>تحليل المرجع</h4>
+        ${a && a.ok ? `<div class="rfx-nums">${statTile("تكرار", a.repCount, true)}${statTile("ثانية/تكرار", a.tempo != null ? a.tempo : "—")}${statTile("مدى الحركة", a.span + "°")}${statTile("أقل زاوية", a.lo + "°")}${statTile("أعلى زاوية", a.hi + "°")}</div>
+          <div class="rfx-reps" style="margin-top:10px">${(a.reps || []).map(r => `<div class="rfx-rep"><b>${r.deg}°</b><i>تكرار ${r.n} · ${r.bottom}ث</i></div>`).join("")}</div>
+          ${(a.warnings || []).length ? `<div class="rfx-warn">${a.warnings.map(refEsc).join("<br>")}</div>` : ""}
+          <div class="rfx-note">الزوايا من تتبع الجسم على ${a.samples} لقطة من ${a.expected} (${a.fps} لقطة/ثانية). على المستوى اللي قدام الكاميرا — زاوية تصوير مختلفة بتغيّر الفرق.${a.editedAt ? " · معدّل يدوي" : ""}</div>` : `<div class="rfx-note">مفيش تحليل رقمي للمرجع ده.</div>`}
+      </div>
+      ${row.coach_note ? `<div class="rfx-note">📝 ${refEsc(row.coach_note)}</div>` : ""}
+      ${row.source_name ? `<div class="rfx-src">مرجع <b>${refEsc(row.source_name)}</b>${row.source_credential ? " · " + refEsc(row.source_credential) : ""}${row.source_url ? ` · <a href="${refEsc(row.source_url)}" target="_blank" rel="noopener">المصدر</a>` : ""}</div>` : ""}
+      ${a && a.ok ? `<details class="rfx-add" style="margin-top:10px"><summary>✏️ تعديل التحليل</summary><div class="in">
+          <div style="display:flex;gap:8px"><input class="rfx-in" type="number" min="0" max="30" data-e="reps" value="${a.repCount}" placeholder="عدد التكرارات"><input class="rfx-in" type="number" min="0" max="180" data-e="lo" value="${a.lo}" placeholder="أقل زاوية"><input class="rfx-in" type="number" min="0" max="180" data-e="hi" value="${a.hi}" placeholder="أعلى زاوية"></div>
+          <input class="rfx-in" data-e="note" placeholder="ملاحظة للعميل" value="${refEsc(row.coach_note || "")}">
+          <button class="rfx-btn pri" data-e="save">احفظ التعديل</button></div></details>` : ""}
+      <div style="display:flex;gap:6px;margin-top:10px"><button class="rfx-btn" data-r="del" style="color:#FCA5A5">حذف المرجع</button></div>
+    </div>`;
+
+    root.querySelector('[data-r="back"]').onclick = renderGrid;
+    root.querySelector('[data-r="del"]').onclick = async () => {
+      if (!confirm("تشيل مرجع «" + row.exercise + "»؟")) return;
+      await sb.from("form_references").delete().eq("exercise", row.exercise);
+      if (row.video_path) await sb.storage.from("posing").remove([row.video_path]);
+      toast("✓ اتمسح"); renderGrid();
+    };
+    const saveBtn = root.querySelector('[data-e="save"]');
+    if (saveBtn) saveBtn.onclick = async () => {
+      const n = +root.querySelector('[data-e="reps"]').value, lo = +root.querySelector('[data-e="lo"]').value, hi = +root.querySelector('[data-e="hi"]').value;
+      const note = root.querySelector('[data-e="note"]').value.trim();
+      const na = Object.assign({}, a, { repCount: n, lo, hi, span: Math.abs(hi - lo), editedAt: new Date().toISOString() });
+      const { error } = await sb.from("form_references").update({ reps: n, analysis: na, coach_note: note || null, updated_at: new Date().toISOString() }).eq("exercise", row.exercise);
+      if (error) return toast("تعذر الحفظ");
+      toast("✓ التعديل اتحفظ"); renderStage();
+    };
+
+    /* ---- stage interaction: angle overlay on both panes + difference ---- */
+    const q = k => root.querySelector(`[data-p="${k}"]`);
+    const rv = q("rv"), cv = q("cv"), rc = q("rc"), cc = q("cc");
+    const st = { joint: 0, r: null, c: null };
+    const fit = (wrap, video, canvas) => {
+      if (!wrap || !video || !canvas) return;
+      if (video.videoWidth && video.videoHeight) wrap.style.aspectRatio = video.videoWidth + "/" + video.videoHeight;
+      const r = wrap.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      canvas.width = Math.max(2, Math.round(r.width * dpr)); canvas.height = Math.max(2, Math.round(r.height * dpr));
+    };
+    const draw = (canvas, lms, spec) => {
+      const ctx = canvas.getContext("2d"), W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+      const A = lms[spec[1]], B = lms[spec[2]], C = lms[spec[3]];
+      if (!A || !B || !C) return null;
+      const deg = refDeg(A, B, C);
+      ctx.save();
+      ctx.lineWidth = Math.max(2, W * 0.007); ctx.strokeStyle = "#22C55E"; ctx.fillStyle = "#22C55E";
+      ctx.beginPath(); ctx.moveTo(A[0] * W, A[1] * H); ctx.lineTo(B[0] * W, B[1] * H); ctx.lineTo(C[0] * W, C[1] * H); ctx.stroke();
+      [A, B, C].forEach(p => { ctx.beginPath(); ctx.arc(p[0] * W, p[1] * H, Math.max(3, W * 0.009), 0, Math.PI * 2); ctx.fill(); });
+      ctx.font = "800 " + Math.round(W * 0.042) + "px system-ui,sans-serif"; ctx.fillStyle = "#FDE68A";
+      ctx.fillText(deg + "°", B[0] * W + W * 0.02, B[1] * H - H * 0.02);
+      ctx.restore();
+      return deg;
+    };
+    const updDiff = () => {
+      const d = q("diff");
+      if (st.r == null || st.c == null) { d.textContent = "—"; d.style.color = "#F8FAFC"; return; }
+      const diff = st.c - st.r;
+      d.textContent = (diff > 0 ? "+" : "") + diff + "°";
+      d.style.color = Math.abs(diff) <= 5 ? "#22C55E" : Math.abs(diff) <= 12 ? "#FACC15" : "#F87171";
+    };
+    const detect = async (video, canvas, out, which) => {
+      if (!video || !video.src || !canvas) return;
+      try {
+        out.textContent = "…";
+        await refEnsure();
+        const det = await apDetect(video);
+        const lms = det && det.landmarks ? det.landmarks.map(p => [p.x, p.y, p.visibility == null ? 1 : p.visibility]) : null;
+        if (!lms) { out.textContent = "مفيش جسم"; st[which] = null; updDiff(); return; }
+        fit(canvas.parentElement, video, canvas);
+        const deg = draw(canvas, lms, REF_J[st.joint]);
+        st[which] = deg;
+        out.textContent = deg == null ? "—" : deg + "°";
+        updDiff();
+      } catch (e) { out.textContent = "—"; st[which] = null; updDiff(); }
+    };
+    if (rv) {
+      rv.addEventListener("loadedmetadata", () => fit(q("rw"), rv, rc));
+      ["pause", "seeked"].forEach(e => rv.addEventListener(e, () => detect(rv, rc, q("rd"), "r")));
+    }
+    if (cv) {
+      cv.addEventListener("loadedmetadata", () => fit(q("cw"), cv, cc));
+      ["pause", "seeked"].forEach(e => cv.addEventListener(e, () => detect(cv, cc, q("cd"), "c")));
+    }
+    root.querySelectorAll("[data-j]").forEach(b => b.onclick = () => {
+      st.joint = +b.dataset.j; st.r = st.c = null;
+      root.querySelectorAll("[data-j]").forEach(x => x.classList.toggle("on", x === b));
+      if (rc) rc.getContext("2d").clearRect(0, 0, rc.width, rc.height);
+      if (cc) cc.getContext("2d").clearRect(0, 0, cc.width, cc.height);
+      q("rd").textContent = "—"; q("cd").textContent = "—"; updDiff();
+    });
+
+    /* client + clip pickers */
+    const cs = q("clients"), cps = q("clips");
+    const clients = (S.coachClients || []).slice().sort((x, y) => String(x.full_name || "").localeCompare(String(y.full_name || ""), "ar"));
+    cs.innerHTML = `<option value="">اختار عميل…</option>` + clients.map(c => `<option value="${c.id}">${refEsc(c.full_name || c.email || "")}</option>`).join("");
+    cps.innerHTML = `<option value="">—</option>`;
+    cs.onchange = async () => {
+      cps.innerHTML = `<option value="">…</option>`;
+      if (!cs.value) { cps.innerHTML = `<option value="">—</option>`; return; }
+      const { data } = await sb.from("posing_checkins").select("id,video_path,note,created_at").eq("client_id", cs.value).order("created_at", { ascending: false }).limit(20);
+      const list = data || [];
+      cps.innerHTML = list.length ? list.map((r, i) => `<option value="${refEsc(r.video_path)}">${refEsc((r.created_at || "").slice(0, 10))}${r.note ? " · " + refEsc(String(r.note).slice(0, 24)) : ""}</option>`).join("") : `<option value="">مفيش فيديوهات للعميل ده</option>`;
+      if (list.length) { cps.value = list[0].video_path; cps.onchange(); }
+    };
+    cps.onchange = async () => {
+      const p = cps.value;
+      if (!p) return;
+      const u = await refSigned(p);
+      if (!u) return toast("الفيديو مش متاح");
+      cv.src = u; const em = q("cempty"); if (em) em.remove();
+      q("cd").textContent = "…";
+    };
+  };
+
+  await renderGrid();
 }
-window.openRefLib = openRefLib;
+window.viewRefs = viewRefs;
 window.refAnalyse = refAnalyse;
