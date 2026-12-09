@@ -90,7 +90,7 @@
     var rows=card.querySelectorAll('.macro'); if(rows.length<3) return;
     var v=[],t=[]; rows.forEach(function(r,i){ var sp=r.querySelectorAll('.between>span'); var b=r.querySelector('b.num'); v[i]=n(b&&b.textContent); t[i]=n(r.querySelector('.muted')&&r.querySelector('.muted').textContent); });
     var kt=0; try{ kt=Math.round(targets(S.client).kcal||0); }catch(e){}
-    var sm=card.querySelector('h2 small'), left=sm?n(sm.textContent):0;
+    var sm=card.querySelector('h2 small'), smTxt=sm?(sm.textContent||''):'', hasLeft=/[0-9٠-٩]/.test(smTxt), left=hasLeft?n(smTxt):0;
     var sig=[v.join(','),t.join(','),left].join('|'), cur=card.querySelector('[data-ii-food]');
     if(cur&&cur.getAttribute('data-sig')===sig) return;
     if(cur) cur.remove();
@@ -101,10 +101,10 @@
       +arc(58,pc[0],'iifP'+uid)+arc(45,pc[1],'iifC'+uid)+arc(32,pc[2],'iifF'+uid)+'</svg>';
     var box=document.createElement('div'); box.className='ii-food'; box.setAttribute('data-ii-food','1'); box.setAttribute('data-sig',sig);
     var names=['بروتين','كارب','دهون'], cols=['#FF6B1A','#5b6cff','#e8edf5'];
-    box.innerHTML='<div class="iif-plate">'+s+'<div class="iif-mid"><b class="cnt">0</b><small>kcal باقي</small></div></div><div class="iif-leg">'+names.map(function(nm,i){return '<div><i style="background:'+cols[i]+'"></i>'+nm+'<em>'+Math.round(pc[i]*100)+'%</em></div>'}).join('')+'</div>';
+    box.innerHTML='<div class="iif-plate">'+s+'<div class="iif-mid">'+(hasLeft?'<b class="cnt">0</b><small>kcal باقي</small>':'<b class="cnt">—</b><small>مفيش هدف</small>')+'</div></div><div class="iif-leg">'+names.map(function(nm,i){return '<div><i style="background:'+cols[i]+'"></i>'+nm+'<em>'+Math.round(pc[i]*100)+'%</em></div>'}).join('')+'</div>';
     var h=card.querySelector('.card-h'); if(h&&h.nextSibling) card.insertBefore(box,h.nextSibling); else card.appendChild(box);
     card.classList.add('ii-has');
-    var el=box.querySelector('.cnt'); if(el){ var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches; if(reduce||document.documentElement.classList.contains('ii-lite')) el.textContent=left.toLocaleString('en'); else IIfx.count(el,left); }
+    var el=box.querySelector('.cnt'); if(el&&hasLeft){ var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches; if(reduce||document.documentElement.classList.contains('ii-lite')) el.textContent=left.toLocaleString('en'); else IIfx.count(el,left); }
   });
 })();
 

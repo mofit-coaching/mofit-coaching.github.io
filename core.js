@@ -103,6 +103,22 @@ function macroTotals(items){
   return {tot, miss, part:miss.kcal>0||miss.P>0||miss.C>0||miss.F>0};
 }
 function partLabel(v,missing){ return fmt(v)+(missing>0?"+":""); }
+/* Saturated fat and total sugars have no target, only a running number.
+   Same rule as the macros: a missing value makes the number a floor. */
+function microTotal(items, field){
+  let sum=0, miss=0, any=false;
+  (items||[]).forEach(i=>{ const v=i?i[field]:null;
+    if(v===null||v===undefined||v==="") miss++; else { sum+=(+v||0); any=true; } });
+  return {v:any?sum:null, miss};
+}
+function microRow(name, r, unit="جم"){
+  const part=r.v!==null&&r.miss>0;
+  const val=r.v===null?"—":fmt(r.v)+(part?"+":"");
+  return `<div class="micro"><span class="micro-l">${name}${part?` <span class="part-chip" title="فيه صنف مسجّل من غير القيمة دي">ناقص</span>`:""}</span><b class="num">${val}</b> <span class="muted">${unit}</span></div>`;
+}
+function microStrip(items){
+  return `<div class="micro-strip">${microRow("دهون مشبعة", microTotal(items,"sat_fat_g"))}${microRow("سكريات كلية", microTotal(items,"sugar_g"))}</div>`;
+}
 function mealName(p,m){ return (p.meal_names&&p.meal_names[m-1]) || ["الفطار","الغدا","العشا","سناك 1","سناك 2","وجبة 6","وجبة 7","وجبة 8"][m-1]; }
 function dayLabel(d){ const e=S.program.find(x=>x.day_no===d&&x.day_label); return e?e.day_label:""; }
 function todayDayNo(){ const days=[...new Set(S.program.map(e=>e.day_no))].sort((a,b)=>a-b); if(!days.length) return null; const start=S.client?.start_date||today(); const n=((daysBetween(start,today())%7)+7)%7+1; return days.includes(n)?n:null; }
