@@ -14,9 +14,9 @@
    calorie (olive oil). The badge on each row is that level. */
 
 const FB_TIERS=[
-  { i:"1", ar:"اقتصادي", e:"💸", max:2.5,  cls:"good" },
-  { i:"2", ar:"متوسط",   e:"💰", max:7,    cls:"acc-soft" },
-  { i:"3", ar:"مرتفع",   e:"💎", max:Infinity, cls:"navy" }
+  { i:"1", ar:"اقتصادي", max:2.5,  cls:"good" },
+  { i:"2", ar:"متوسط",   max:7,    cls:"acc-soft" },
+  { i:"3", ar:"مرتفع",   max:Infinity, cls:"navy" }
 ];
 const FB_ASOF="ديسمبر ٢٠٢٦";
 
@@ -120,5 +120,5 @@ function fbMoney(v){ return fmt(v, v>=100?0:1)+" ج.م"; }
 /* the small badge shown next to a food name */
 function fbBadge(food){
   const p=(food&&+food.qty>0)? fbRow(food) : fbPrice(food); if(!p||!p.tier) return "";
-  return `<span class="pill ${p.tier.cls}" title="${esc(p.cat.ar)} · ${fbMoney(p.c100)} لكل ١٠٠ سعرة (${esc(p.cat.src)})">${p.tier.e}</span>`;
+  return `<span class="pill ${p.tier.cls}" title="${esc(p.cat.ar)} · ${fbMoney(p.c100)} لكل ١٠٠ سعرة (${esc(p.cat.src)})">${p.tier.ar}</span>`;
 }

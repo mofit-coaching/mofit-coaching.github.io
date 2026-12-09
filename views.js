@@ -347,14 +347,14 @@ function favFoodToggle(food){ const fv=favFoods(), i=fv.findIndex(x=>x.id===food
 function openFoodPicker(title, onPick, opts={}){
   const body=openSheet(`<div class="between"><b>${esc(title)}</b><button class="btn sm ghost" data-close>✕</button></div>
     <input id="fpQ" placeholder="🔍 اكتب اسم الصنف (حرفين على الأقل)…" style="margin-top:10px" autocomplete="off">
-    <div class="scroller" id="fpBud" style="margin-top:8px"><button class="chip" data-bud="">الكل</button>${FB_TIERS.map(t=>`<button class="chip" data-bud="${t.i}" title="${t.ar} – حتى ${fbMoney(t.max)} لكل ١٠٠ سعرة">${t.e} ${t.ar}</button>`).join("")}</div>
+    <div class="scroller" id="fpBud" style="margin-top:8px"><button class="chip" data-bud="">الكل</button>${FB_TIERS.map(t=>`<button class="chip" data-bud="${t.i}" title="${t.ar} – حتى ${fbMoney(t.max)} لكل ١٠٠ سعرة">${t.ar}</button>`).join("")}</div>
     <div class="hint" id="fpBudNote" style="margin-top:4px;font-size:.72rem">💸 المستويات على تكلفة ١٠٠ سعرة من أسعار السوق المصري · ${FB_ASOF}</div>
     <div id="fpRes" style="margin-top:8px"></div>`);
   body.querySelector("[data-close]").onclick=closeSheet;
   const q=$("#fpQ"), res=$("#fpRes"); let timer; setTimeout(()=>q.focus(),100);
   let bud="";
   const keep=x=>{ if(!bud) return true; const p=fbPrice(x); return !!p&&!!p.tier&&p.tier.i===bud; };
-  const rowHTML=x=>{ const u=unitInfo(x), p=fbPrice(x); return `<div class="food-r" data-id="${x.id}"><div class="fi">${u.cnt?"🍞":"⚖"}</div><div class="nm">${esc(x.name)}<small>${u.base}: <b>${fmt(u.per.kcal)} kcal</b> · ب ${fmt(u.per.P,1)} · ك ${fmt(u.per.C,1)} · د ${fmt(u.per.F,1)}</small></div>${p&&p.tier?`<span class="pill ${p.tier.cls}" title="${esc(p.cat.ar)} · ${fbMoney(p.c100)} لكل ١٠٠ سعرة · ${esc(p.cat.src)}">${p.tier.e}</span>`:""}<span class="pill">${esc(x.unit)}</span></div>`; };
+  const rowHTML=x=>{ const u=unitInfo(x), p=fbPrice(x); return `<div class="food-r" data-id="${x.id}"><div class="fi">${u.cnt?"🍞":"⚖"}</div><div class="nm">${esc(x.name)}<small>${u.base}: <b>${fmt(u.per.kcal)} kcal</b> · ب ${fmt(u.per.P,1)} · ك ${fmt(u.per.C,1)} · د ${fmt(u.per.F,1)}</small></div>${p&&p.tier?`<span class="pill ${p.tier.cls}" title="${esc(p.cat.ar)} · ${fbMoney(p.c100)} لكل ١٠٠ سعرة · ${esc(p.cat.src)}">${p.tier.ar}</span>`:""}<span class="pill">${esc(x.unit)}</span></div>`; };
   let recentRows=null;
   const loadRecent=async()=>{ if(recentRows) return recentRows;
     try{ const cid=(S.client&&S.client.id)||(S.me&&S.me.id); if(!cid) return (recentRows=[]);
@@ -432,7 +432,7 @@ function openFoodPicker(title, onPick, opts={}){
     const fbp=fbPrice(food);
     const prev=()=>{ const qv=(num(qi.value)||0)*svG, c=foodCalc(food, qv);
       const cost=fbp?fbp.perUnit*qv:null;
-      $("#fpPrev").innerHTML=`<div class="between"><b>${fmt(qv,1)} ${esc(food.unit)}</b><b style="color:var(--acc)" class="num">${fmt(c.kcal)} kcal</b></div><div class="muted">بروتين ${fmt(c.protein,1)} · كارب ${fmt(c.carbs,1)} · دهون ${fmt(c.fat,1)} جم</div>${mineralLine(food,qv)}${cost!=null?`<div class="muted" style="margin-top:4px">${fbp.tier.e} تقدير السعر: <b>${fbMoney(cost)}</b> · ${fbMoney(fbp.c100)} لكل ١٠٠ سعرة (${esc(fbp.cat.ar)})</div>`:""}`; };
+      $("#fpPrev").innerHTML=`<div class="between"><b>${fmt(qv,1)} ${esc(food.unit)}</b><b style="color:var(--acc)" class="num">${fmt(c.kcal)} kcal</b></div><div class="muted">بروتين ${fmt(c.protein,1)} · كارب ${fmt(c.carbs,1)} · دهون ${fmt(c.fat,1)} جم</div>${mineralLine(food,qv)}${cost!=null?`<div class="muted" style="margin-top:4px"><span class="pill ${fbp.tier.cls}">${fbp.tier.ar}</span> تقدير السعر: <b>${fbMoney(cost)}</b> · ${fbMoney(fbp.c100)} لكل ١٠٠ سعرة (${esc(fbp.cat.ar)})</div>`:""}`; };
     qi.oninput=prev; prev();
     body.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{ qi.value=Math.max(0,(num(qi.value)||0)+(+b.dataset.s)*step); prev(); });
     bindChips();
