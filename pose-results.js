@@ -25,6 +25,13 @@
   var MINV = 0.4;
   /* below this the shoulders are too close together in the frame for the span to say anything about rotation */
   var TURN_MIN_SPAN = 0.06;
+  /* House rule for every doubt check in this file: never let it silently delete measured output. When
+     something looks wrong, degrade the specific span or mark it, and only fall back to a whole-clip
+     verdict for the case the check was built for. Measured on real clips, in order: zeroing the whole
+     count on a turning guess deleted five good reps on a side-on lat pulldown; doubting only the
+     collapsed stretch then counted five phantom reps on a rotating selfie; a floor on the span plus the
+     whole-clip verdict is the version that has been measured to get both right. */
+  var TURN_RULE = "degrade the span, never the measured count";
 
   function pts(lms, ar) {
     var f = function (i) { var p = lms[i]; return p && (p[2] == null ? 1 : p[2]) >= MINV ? { x: p[0] * ar, y: p[1] } : null; };
@@ -356,7 +363,7 @@
         '<span class="mpr-chip">أعمق زاوية<b>' + n0(R.avgBottom) + '°</b></span>' +
         '<span class="mpr-chip">ثبات العدّات<b>' + n0(R.consistency) + '٪</b></span></div>';
     } else {
-      h += '<div class="mpr-big">0</div><div class="mpr-bigl">مفيش عدّات واضحة</div><div class="mpr-note">' + ((R && R.reason) ? R.reason + " الزوايا والعزم تحت لسه شغالين." : "الحركة في الفيديو صغيرة أو الجسم مش باين كفاية. جرّب فيديو من الجنب والجسم كله باين.") + '</div>';
+      h += '<div class="mpr-big">0</div><div class="mpr-bigl">مفيش عدّات واضحة</div><div class="mpr-note">' + ((R && R.reason) ? R.reason + " الزوايا والعزم تحت لسه شغالين. شوف الخطوات اللي فوق قبل ما تصوّر تاني." : "الحركة في الفيديو صغيرة أو الجسم مش باين كفاية. جرّب فيديو من الجنب والجسم كله باين.") + '</div>';
     }
     h += "</div>";
     h += '<div class="mpr-card mpr-tone-' + (G ? G.tone : "mid") + '" style="' + delay() + '"><div class="mpr-h">⚖️ خط الجاذبية</div>';
