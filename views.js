@@ -600,7 +600,7 @@ async function renderMeals(el,{mode}){
         const inp=qBox.querySelector("[data-qi]"), prev=qBox.querySelector(".qprev");
         const paint=()=>{ const v=num(inp.value)||0, k=base?v/base:0;
           prev.innerHTML=`<b class="num">${fmt((+q.kcal||0)*k)} kcal</b> · ب ${fmt((+q.protein||0)*k,1)} · ك ${fmt((+q.carbs||0)*k,1)} · د ${fmt((+q.fat||0)*k,1)}`; };
-        inp.oninput=paint; paint(); try{ inp.focus({preventScroll:true}); inp.select(); }catch(_){}
+        inp.oninput=paint; paint(); try{ inp.focus({preventScroll:true}); const n=String(inp.value).length; inp.setSelectionRange(n,n); }catch(_){}
         qBox.querySelectorAll("[data-qs]").forEach(x=>x.onclick=()=>{ const cur=num(inp.value)||0;
           inp.value=Math.max(qtyFloor(q.unit),+(cur+(+x.dataset.qs)*qtyStep(q.unit,cur)).toFixed(2)); paint(); });
         qBox.querySelector("[data-qcan]").onclick=()=>{ qEdit=null; draw(); };
