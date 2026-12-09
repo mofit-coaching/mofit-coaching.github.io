@@ -438,16 +438,16 @@ function scaleQty(o,v){ const k=v/(+o.qty||v||1), upd={qty:v};
   MIN_KEYS.forEach(([key])=>{ if(o[key]!=null) upd[key]=+(o[key]*k).toFixed(key==="iron_mg"||key==="zinc_mg"?2:1); });
   return upd; }
 /* inline editor drawn in place of the row: stepper + number, live macros */
-function qtyEditorHTML(q){ const cnt=COUNT_UNITS(q.unit);
+function qtyEditorHTML(q){
   return `<div class="item qedit" data-qk>
-    <div class="nm"><b>${esc(q.name)}</b>
-      <div class="qrow"><button type="button" data-qs="-1" aria-label="أقل">−</button>
-        <input data-qi inputmode="decimal" value="${q.val}" aria-label="الكمية">
-        <button type="button" data-qs="1" aria-label="أكتر">+</button>
-        <span class="muted">${esc(q.unit||"جم")}</span></div>
-      <small class="qprev"></small></div>
-    <button type="button" class="btn sm primary" data-qsav>${q.label||"حفظ"}</button>
-    <button type="button" class="btn sm ghost" data-qcan>✕</button></div>`; }
+    <div class="qhead"><b>${esc(q.name)}</b>
+      <span class="qact"><button type="button" class="btn sm primary" data-qsav>${q.label||"حفظ"}</button>
+      <button type="button" class="btn sm ghost" data-qcan aria-label="إلغاء">✕</button></span></div>
+    <div class="qrow"><button type="button" data-qs="-1" aria-label="أقل">−</button>
+      <input data-qi inputmode="decimal" value="${q.val}" aria-label="الكمية">
+      <button type="button" data-qs="1" aria-label="أكتر">+</button>
+      <span class="qunit">${esc(q.unit||"جم")}</span></div>
+    <small class="qprev"></small></div>`; }
 
 async function renderFoodWeek(el){
   const p=S.client, t=targets(p);
