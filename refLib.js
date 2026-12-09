@@ -170,7 +170,7 @@ function refCss() {
 .rfx-empty{display:flex;align-items:center;justify-content:center;min-height:150px;color:#64748B;font-size:.78rem;padding:12px;text-align:center;line-height:1.8}
 .rfx-diff{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;padding:10px;border-radius:14px;background:#0F172A;border:1px solid var(--rfx-line)}
 .rfx-diff b{font-size:2.6rem;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.rfx-shot{position:relative;height:104px;background:linear-gradient(135deg,#1B2A45,#0B1220);overflow:hidden}
+.rfx-shot{position:relative;height:150px;background:linear-gradient(135deg,#1B2A45,#0B1220);overflow:hidden}
 .rfx-shot img{width:100%;height:100%;object-fit:cover;opacity:.9}
 .rfx-shot.empty{display:flex;align-items:center;justify-content:center}
 .rfx-shot.empty span{font-size:1.6rem;font-weight:800;color:#334155}
@@ -253,7 +253,7 @@ async function viewRefs(el) {
     const tiles = rows.map(r => {
       const a = r.analysis || {};
       return `<div class="rfx-tile" data-ex="${refEsc(r.exercise)}">${r.poster ? `<div class="rfx-shot"><img src="${refEsc(r.poster)}" alt="${refEsc(r.exercise)}"></div>` : `<div class="rfx-shot empty"><span>${refEsc(String(r.exercise).slice(0, 2))}</span></div>`}<div class="body">
-        <h3>${refEsc(r.exercise)} ${r.video_path ? `<span class="rfx-tag">ملف متحلّل</span>` : `<span class="rfx-tag grey">مرجع خارجي</span>`}</h3>
+        <h3>${refEsc(r.exercise)} ${r.video_path ? `<span class="rfx-tag">جاهز للمقارنة</span>` : `<span class="rfx-tag grey">لينك خارجي</span>`}</h3>
         <div class="sub">${a.working ? "المفصل: " + refEsc(a.working.name) : "من غير تحليل رقمي"}</div>
         <div class="rfx-nums">
           ${r.reps != null ? statTile("تكرار", r.reps, true) : statTile("تكرار", "—")}
