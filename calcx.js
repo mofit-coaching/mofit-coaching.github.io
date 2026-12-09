@@ -219,8 +219,24 @@
     card.querySelector("#cxOpen").onclick=()=>openCalc(S.client);
   }
 
-  if(typeof setupData==="function"){
+  /* calcx.js loads before coach.js, so setupData does not exist yet at this point: hook it as soon as it appears. */
+  function hook(){
+    if(typeof setupData!=="function") return false;
+    if(window.__mofitCalcHooked) return true;
+    window.__mofitCalcHooked=1;
     const _sd=setupData;
     setupData=function(el){ const r=_sd.apply(this,arguments); try{ enhance(el); }catch(_){ } return r; };
+    /* the coach may already be sitting on the tab that was rendered before we hooked */
+    setTimeout(function(){
+      try{
+        const host=[].slice.call(document.querySelectorAll(".card")).filter(function(c){return /الأهداف المحسوبة/.test(c.innerText||"");})[0];
+        if(host&&host.parentElement) enhance(host.parentElement);
+      }catch(_){ }
+    },1200);
+    return true;
+  }
+  if(!hook()){
+    let tries=0;
+    const t=setInterval(function(){ if(hook()||++tries>60) clearInterval(t); },500);
   }
 })();
