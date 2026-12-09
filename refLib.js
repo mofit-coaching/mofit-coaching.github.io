@@ -155,7 +155,7 @@ function refCss() {
 .rfx-src b{color:#E2E8F0}
 .rfx-src a{color:#FDBA74;text-decoration:none}
 .rfx-rights{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.rfx-chip{font-size:.6rem;font-weight:700;padding:3px 8px;border-radius:999px;border:1px solid rgba(148,163,184,.28);color:#CBD5E1;background:rgba(148,163,184,.1)}
+.rfx-chip{font-size:.6rem;font-weight:700;padding:3px 8px;border-radius:999px;border:1px solid rgba(148,163,184,.28);color:#CBD5E1;background:rgba(148,163,184,.1);text-transform:none}
 .rfx-chip.lic{border-color:rgba(56,189,248,.32);color:#7DD3FC;background:rgba(56,189,248,.1)}
 .rfx-chip.vet{border-color:rgba(250,204,21,.3);color:#FDE68A;background:rgba(250,204,21,.1)}
 .rfx-note{margin-top:6px;font-size:.62rem;color:#94A3B8;line-height:1.6}
