@@ -247,11 +247,7 @@ async function viewRefs(el) {
       ${rows.length ? `<div class="rfx-grid">${tiles}</div>` : `<div class="rfx-stage"><div style="padding:6px 4px 2px">
           <div style="font-size:1.05rem;font-weight:800">المكتبة فاضية — ابدأ بتمرين واحد</div>
           <p class="rfx-note" style="font-size:.78rem">أول ما تضيف تمرين، الحتة دي بتتحول لمقارنة: فيديو المرجع جنب فيديو العميل، الزاوية مرسومة على الاتنين، والفرق بالدرجات في النص. وتحتهم تحليل المرجع: عدد التكرارات، إيقاع كل تكرار، وزوايا المفاصل عند القاع.</p>
-          <div class="rfx-tl" style="margin-top:12px;opacity:.55">
-            <div class="rfx-seg" style="flex:1"><b>—°</b><i>تكرار 1</i></div>
-            <div class="rfx-seg" style="flex:1"><b>—°</b><i>تكرار 2</i></div>
-            <div class="rfx-seg" style="flex:1"><b>—°</b><i>تكرار 3</i></div>
-          </div>
+          <div class="rfx-row" style="margin-top:14px"><button class="rfx-btn pri" data-r="cta">➕ ضيف أول تمرين</button><span class="rfx-note" style="margin:0">هيفتحلك الرفع على طول</span></div>
           <div class="rfx-note">ضيف من «➕ ضيف مرجع» تحت.</div>
         </div></div>`}
       <details class="rfx-add"><summary>➕ ضيف مرجع</summary><div class="in">
@@ -271,6 +267,11 @@ async function viewRefs(el) {
       </div></details>`;
 
     root.querySelectorAll("[data-ex]").forEach(t => t.onclick = () => { open = t.dataset.ex; renderStage(); });
+    const cta = root.querySelector('[data-r="cta"]');
+    if (cta) cta.onclick = () => {
+      const d = root.querySelector("details.rfx-add"); if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      const n = root.querySelector('[data-r="name"]'); if (n) setTimeout(() => n.focus(), 350);
+    };
     const inp = root.querySelector('[data-r="inp"]');
     root.querySelector('[data-r="pick"]').onclick = () => {
       if (!root.querySelector('[data-r="name"]').value.trim()) return toast("اكتب اسم التمرين الأول");
