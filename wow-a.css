@@ -7,7 +7,7 @@
 #spotA .sa-base .sa-fig,#spotA .sa-base .sa-wm,#spotA .sa-base h1,#spotA .sa-base p,#spotA .sa-base .sa-cta{opacity:.055}
 #spotA .sa-lit{pointer-events:none;-webkit-mask-image:radial-gradient(circle var(--r) at var(--x) var(--y),#000 0%,#000 52%,transparent 74%);
   mask-image:radial-gradient(circle var(--r) at var(--x) var(--y),#000 0%,#000 52%,transparent 74%)}
-#spotA .sa-fig{position:absolute;inset:0;background:url('exdb/img/Barbell_Deadlift_0.jpg') center 30%/cover no-repeat;
+#spotA .sa-fig{position:absolute;inset:0;background:url('exdb/img/Barbell_Deadlift_0.webp') center 30%/cover no-repeat;
   filter:grayscale(1) contrast(1.25) brightness(.8) sepia(1) hue-rotate(-18deg) saturate(2.4);opacity:.5;mix-blend-mode:screen}
 #spotA .sa-wm{position:relative;font-family:'Anton';direction:ltr;font-size:clamp(64px,16vw,150px);letter-spacing:.04em;line-height:1;color:#fff;
   text-shadow:0 0 34px rgba(255,107,26,.65),0 0 90px rgba(255,107,26,.35)}
