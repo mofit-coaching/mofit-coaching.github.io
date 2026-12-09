@@ -552,5 +552,5 @@ html.ii-lite .ii-train .iit-shock{animation:none;opacity:0}
 /* Header: the theme switch is a row item, so it can never sit on the header
    buttons, and the day-state pill gives up its width before anything overlaps. */
 .top-row .ii-theme-btn{position:static;flex:0 0 auto;margin:0}
-.top-row .brand-mood{min-width:0;flex:0 1 auto}
-@media (max-width:420px){.top-row{gap:6px}}
+.top-row .brand-mood{flex:0 0 auto;white-space:nowrap;min-width:max-content}
+@media (max-width:420px){.top-row{gap:6px}.top-row .logo{flex:0 0 auto}.top-row .ibtn{font-size:.72rem;padding:6px 9px}.top-row .brand-mood{font-size:.72rem;padding:4px 9px}}
