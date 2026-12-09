@@ -65,5 +65,17 @@
     document.body.appendChild(t); setTimeout(function(){ t.remove(); },5200);
   }
   window.mofitLevelLoading=show; window.mofitAchievement=toastAchievement;
-  if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded",function(){ setTimeout(show,60); }); }
+  /* Guests (no saved Supabase session) go from the splash straight to login. This stage
+     loader only covers the signed-in app boot, and on the guest path it appeared after
+     the login screen was already usable and swallowed taps for ~2s, so skip it there. */
+  function signedIn(){
+    try{
+      for(var i=0;i<localStorage.length;i++){
+        var k=localStorage.key(i)||"";
+        if(/^sb-.*-auth-token(\.\d+)?$/.test(k)){ var v=localStorage.getItem(k); if(v&&v!=="null") return true; }
+      }
+    }catch(e){}
+    return false;
+  }
+  if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded",function(){ if(signedIn()) setTimeout(show,60); }); }
 })();
