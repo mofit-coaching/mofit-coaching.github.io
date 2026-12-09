@@ -18,6 +18,14 @@ async function refEnsure() {
   if (!refModelReady) refModelReady = apInit("lite", null, "VIDEO");
   return refModelReady;
 }
+let refImgReady = null;
+async function refEnsureImg() {
+  if (!window.apInit) {
+    if (!window.apTrack) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "pose-auto.js?v=3"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  }
+  if (!refImgReady) refImgReady = apInit("lite", null, "IMAGE");
+  return refImgReady;
+}
 const refAngle = (a, b, c) => {
   if (!a || !b || !c) return null;
   if (typeof apAngle === "function") return Math.round(apAngle({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }, { x: c[0], y: c[1] }));
@@ -382,7 +390,7 @@ async function viewRefs(el) {
       if (!video || !video.src || !canvas) return;
       try {
         out.textContent = "…";
-        await refEnsure();
+        await refEnsureImg();
         const det = await apDetect(video);
         const lms = det && det.landmarks ? det.landmarks.map(p => [p.x, p.y, p.visibility == null ? 1 : p.visibility]) : null;
         if (!lms) { out.textContent = "مفيش جسم"; st[which] = null; updDiff(); return; }
