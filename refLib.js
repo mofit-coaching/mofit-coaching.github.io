@@ -456,6 +456,8 @@ async function viewRefs(el) {
       ctx.font = "800 " + Math.round(W * 0.042) + "px system-ui,sans-serif"; ctx.fillStyle = "#FDE68A";
       const lx = Math.min(Math.max(B[0] * W + W * 0.02, W * 0.04), W * 0.82), ly = Math.min(Math.max(B[1] * H - H * 0.02, H * 0.12), H * 0.62);
       ctx.fillText(deg + "°", lx, ly);
+      ctx.font = "600 " + Math.round(W * 0.026) + "px system-ui,sans-serif"; ctx.fillStyle = "rgba(253,230,138,.88)";
+      ctx.fillText(REF_J[st.joint][0] + " · الزاوية على اللحظة دي", lx, ly + Math.round(W * 0.036));
       ctx.restore();
       return deg;
     };
@@ -506,7 +508,7 @@ async function viewRefs(el) {
         fit(canvas.parentElement, video, canvas);
         const deg = draw(canvas, lms, REF_J[st.joint]);
         st[which] = deg;
-        out.textContent = deg == null ? "—" : deg + "°";
+        out.textContent = deg == null ? "—" : REF_J[st.joint][0] + " " + deg + "°";
         updDiff();
       } catch (e) { out.textContent = "خطأ: " + String((e && e.message) || e).slice(0, 60); st[which] = null; updDiff(); }
     };
@@ -540,10 +542,25 @@ async function viewRefs(el) {
 
     /* client + clip pickers */
     const cs = q("clients"), cps = q("clips");
+    // لما الكوتش يغيّر العميل، الفيديو القديم لازم يمشي — وإلا بتفضل زاوية عميل تحته قايمة فاضية
+    const clearClientPane = () => {
+      try { cv.pause(); } catch (e) {}
+      if (cv) { cv.removeAttribute("src"); try { cv.load(); } catch (e) {} }
+      if (cc) { try { cc.getContext("2d").clearRect(0, 0, cc.width, cc.height); } catch (e) {} }
+      const cw = q("cw");
+      if (cw && !cw.querySelector('[data-p="cempty"]')) {
+        const d = document.createElement("div"); d.className = "rfx-empty"; d.setAttribute("data-p", "cempty");
+        d.textContent = "اختار عميل من تحت، أو ارفع فيديو من جهازك بالزر ⬆️"; cw.appendChild(d);
+      }
+      const cd = q("cd"); if (cd) cd.textContent = "—";
+      const df = q("diff"); if (df) { df.textContent = "—"; df.style.color = "#F8FAFC"; }
+      st.c = null; updDiff();
+    };
     const clients = (S.coachClients || []).slice().sort((x, y) => String(x.full_name || "").localeCompare(String(y.full_name || ""), "ar"));
     cs.innerHTML = `<option value="">اختار عميل…</option>` + clients.map(c => `<option value="${c.id}">${refEsc(c.full_name || c.email || "")}</option>`).join("");
     cps.innerHTML = `<option value="">—</option>`;
     cs.onchange = async () => {
+      clearClientPane();
       cps.innerHTML = `<option value="">…</option>`;
       if (!cs.value) { cps.innerHTML = `<option value="">—</option>`; return; }
       const { data } = await sb.from("posing_checkins").select("id,video_path,note,created_at").eq("client_id", cs.value).order("created_at", { ascending: false }).limit(20);
