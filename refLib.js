@@ -167,7 +167,15 @@ function refCss() {
 .rfx-wrap canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .rfx-empty{display:flex;align-items:center;justify-content:center;min-height:150px;color:#64748B;font-size:.78rem;padding:12px;text-align:center;line-height:1.8}
 .rfx-diff{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;padding:10px;border-radius:14px;background:#0F172A;border:1px solid var(--rfx-line)}
-.rfx-diff b{font-size:1.5rem;font-variant-numeric:tabular-nums}
+.rfx-diff b{font-size:2.6rem;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.rfx-shot{position:relative;height:104px;background:linear-gradient(135deg,#1B2A45,#0B1220);overflow:hidden}
+.rfx-shot img{width:100%;height:100%;object-fit:cover;opacity:.9}
+.rfx-shot.empty{display:flex;align-items:center;justify-content:center}
+.rfx-shot.empty span{font-size:1.6rem;font-weight:800;color:#334155}
+.rfx-tl{display:flex;gap:4px;align-items:stretch;background:#0F172A;border:1px solid var(--rfx-line);border-radius:12px;padding:6px}
+.rfx-seg{flex:1 1 0;min-width:0;border-radius:8px;background:linear-gradient(180deg,rgba(249,115,22,.22),rgba(249,115,22,.08));border:1px solid rgba(249,115,22,.35);padding:5px 4px;text-align:center}
+.rfx-seg b{display:block;font-size:.82rem;color:#FDBA74;font-variant-numeric:tabular-nums}
+.rfx-seg i{font-style:normal;font-size:.58rem;color:#94A3B8}
 .rfx-diff span{font-size:.72rem;color:var(--rfx-mut)}
 .rfx-joints{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
 .rfx-j{flex:none;border:1px solid var(--rfx-line);background:#0F172A;color:#CBD5E1;border-radius:999px;padding:6px 11px;font-size:.74rem;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap}
@@ -220,7 +228,7 @@ async function viewRefs(el) {
     const total = rows.length, analysed = rows.filter(r => r.reps != null).length;
     const tiles = rows.map(r => {
       const a = r.analysis || {};
-      return `<div class="rfx-tile" data-ex="${refEsc(r.exercise)}"><div class="body">
+      return `<div class="rfx-tile" data-ex="${refEsc(r.exercise)}">${r.poster ? `<div class="rfx-shot"><img src="${refEsc(r.poster)}" alt=""></div>` : `<div class="rfx-shot empty"><span>${refEsc(String(r.exercise).slice(0, 2))}</span></div>`}<div class="body">
         <h3>${refEsc(r.exercise)} ${r.video_path ? `<span class="rfx-tag">ملف متحلّل</span>` : `<span class="rfx-tag grey">مرجع خارجي</span>`}</h3>
         <div class="sub">${a.working ? "المفصل: " + refEsc(a.working.name) : "من غير تحليل رقمي"}</div>
         <div class="rfx-nums">
@@ -236,7 +244,16 @@ async function viewRefs(el) {
       <div class="rfx-hero"><h2>📚 مكتبة المرجع</h2>
         <p>مرجع واحد لكل تمرين. بيتحلّل مرة واحدة — تكرارات، إيقاع، زوايا المفاصل — ويفضل معاك لكل عميل.</p>
         <div class="rfx-kpi">${statTile("تمرين في المكتبة", total)}${statTile("متحلّل رقمياً", analysed, true)}</div></div>
-      ${rows.length ? `<div class="rfx-grid">${tiles}</div>` : `<div class="rfx-stage"><div class="rfx-empty">لسه مفيش مراجع.<br>ضيف أول تمرين من تحت.</div></div>`}
+      ${rows.length ? `<div class="rfx-grid">${tiles}</div>` : `<div class="rfx-stage"><div style="padding:6px 4px 2px">
+          <div style="font-size:1.05rem;font-weight:800">المكتبة فاضية — ابدأ بتمرين واحد</div>
+          <p class="rfx-note" style="font-size:.78rem">أول ما تضيف تمرين، الحتة دي بتتحول لمقارنة: فيديو المرجع جنب فيديو العميل، الزاوية مرسومة على الاتنين، والفرق بالدرجات في النص. وتحتهم تحليل المرجع: عدد التكرارات، إيقاع كل تكرار، وزوايا المفاصل عند القاع.</p>
+          <div class="rfx-tl" style="margin-top:12px;opacity:.55">
+            <div class="rfx-seg" style="flex:1"><b>—°</b><i>تكرار 1</i></div>
+            <div class="rfx-seg" style="flex:1"><b>—°</b><i>تكرار 2</i></div>
+            <div class="rfx-seg" style="flex:1"><b>—°</b><i>تكرار 3</i></div>
+          </div>
+          <div class="rfx-note">ضيف من «➕ ضيف مرجع» تحت.</div>
+        </div></div>`}
       <details class="rfx-add"><summary>➕ ضيف مرجع</summary><div class="in">
         <div style="font-size:.72rem;color:#94A3B8;line-height:1.8">ارفع ملف فيديو للتحليل التلقائي، أو سجّل مرجع خارجي (يوتيوب) بيتشاف جنب فيديو العميل.</div>
         <input class="rfx-in" data-r="name" placeholder="اسم التمرين" maxlength="40">
@@ -319,12 +336,12 @@ async function viewRefs(el) {
         <div class="rfx-pane"><div class="lbl"><b>العميل</b><span class="deg" data-p="cd">—</span></div>
           <div class="rfx-wrap" data-p="cw"><video data-p="cv" playsinline preload="auto" controls></video><canvas data-p="cc"></canvas><div class="rfx-empty" data-p="cempty">اختار عميل وفيديو من تحت</div></div></div>
       </div>
-      <div class="rfx-diff"><span>الفرق</span><b data-p="diff">—</b></div>
+      <div class="rfx-diff"><span>الفرق بين الزاويتين</span><b data-p="diff">—</b><button class="rfx-btn" data-p="sync" style="margin-inline-start:auto">▶ شغّل الاتنين</button></div>
       <div class="rfx-joints">${REF_J.map((j, i) => `<button class="rfx-j${i === 0 ? " on" : ""}" data-j="${i}">${j[0]}</button>`).join("")}</div>
       <div class="rfx-pick"><select data-p="clients"></select><select data-p="clips"></select></div>
       <div class="rfx-ana"><h4>تحليل المرجع</h4>
         ${a && a.ok ? `<div class="rfx-nums">${statTile("تكرار", a.repCount, true)}${statTile("ثانية/تكرار", a.tempo != null ? a.tempo : "—")}${statTile("مدى الحركة", a.span + "°")}${statTile("أقل زاوية", a.lo + "°")}${statTile("أعلى زاوية", a.hi + "°")}</div>
-          <div class="rfx-reps" style="margin-top:10px">${(a.reps || []).map(r => `<div class="rfx-rep"><b>${r.deg}°</b><i>تكرار ${r.n} · ${r.bottom}ث</i></div>`).join("")}</div>
+          <div class="rfx-tl" style="margin-top:10px">${(a.reps || []).map(r => `<div class="rfx-seg" style="flex:${Math.max(1, r.end - r.start).toFixed(2)}"><b>${r.deg}°</b><i>تكرار ${r.n}</i></div>`).join("")}</div>
           ${(a.warnings || []).length ? `<div class="rfx-warn">${a.warnings.map(refEsc).join("<br>")}</div>` : ""}
           <div class="rfx-note">الزوايا من تتبع الجسم على ${a.samples} لقطة من ${a.expected} (${a.fps} لقطة/ثانية). على المستوى اللي قدام الكاميرا — زاوية تصوير مختلفة بتغيّر الفرق.${a.editedAt ? " · معدّل يدوي" : ""}${a.working && a.working.chosen ? " · المفصل مختار يدوي" : ""}</div>` : `<div class="rfx-note">مفيش تحليل رقمي للمرجع ده.</div>`}
       </div>
@@ -417,6 +434,18 @@ async function viewRefs(el) {
       q("rd").textContent = "—"; q("cd").textContent = "—"; updDiff();
     });
 
+    const syncBtn = q("sync");
+    if (syncBtn) syncBtn.onclick = async () => {
+      const playing = syncBtn.dataset.on === "1";
+      if (playing) { try { rv.pause(); } catch (e) {} try { cv.pause(); } catch (e) {} syncBtn.dataset.on = ""; syncBtn.textContent = "▶ شغّل الاتنين"; return; }
+      syncBtn.dataset.on = "1"; syncBtn.textContent = "⏸ وقّف الاتنين";
+      try { await rv.play(); } catch (e) {}
+      try { cv.currentTime = rv.currentTime || 0; await cv.play(); } catch (e) {}
+    };
+    const stopAll = () => { if (syncBtn) { syncBtn.dataset.on = ""; syncBtn.textContent = "▶ شغّل الاتنين"; } };
+    if (rv) rv.addEventListener("pause", () => { try { cv && cv.pause(); } catch (e) {} stopAll(); });
+    if (cv) cv.addEventListener("pause", () => { try { rv && rv.pause(); } catch (e) {} stopAll(); });
+
     /* client + clip pickers */
     const cs = q("clients"), cps = q("clips");
     const clients = (S.coachClients || []).slice().sort((x, y) => String(x.full_name || "").localeCompare(String(y.full_name || ""), "ar"));
@@ -467,6 +496,11 @@ window.refAnalyse = refAnalyse;
     } catch (e) {}
     return _v.apply(this, arguments);
   };
-  const fixNavIcon = () => { try { const b = document.querySelector('#nav button[data-tab="refs"]'); if (b && b.innerHTML.indexOf("undefined") === 0) b.innerHTML = b.innerHTML.replace(/^undefined/, "📚"); } catch (e) {} };
+  const fixNavIcon = () => { try { document.querySelectorAll('#nav button[data-tab="refs"]').forEach(b => { if (b.innerHTML.indexOf("undefined") === 0) b.innerHTML = b.innerHTML.replace(/^undefined/, "📚"); }); } catch (e) {} };
+  try {
+    const obs = new MutationObserver(fixNavIcon);
+    const attach = () => { const n = document.getElementById("nav"); if (n) { obs.observe(n, { childList: true, subtree: true }); fixNavIcon(); return true; } return false; };
+    if (!attach()) document.addEventListener("DOMContentLoaded", attach);
+  } catch (e) {}
   if (typeof ICON !== "undefined") ICON.refs = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19v3H6.5"/><path d="M9 8h6"/></svg>';
 })();
