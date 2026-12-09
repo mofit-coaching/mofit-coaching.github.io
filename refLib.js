@@ -436,3 +436,27 @@ async function viewRefs(el) {
 }
 window.viewRefs = viewRefs;
 window.refAnalyse = refAnalyse;
+
+/* dedicated coach tab: المراجع (own page, not inside a client's tabs) */
+(function () {
+  if (typeof tabs !== "function" || typeof viewHome !== "function") return;
+  const _t = tabs;
+  tabs = function () {
+    const t = _t();
+    try {
+      if (typeof S !== "undefined" && S.me && S.me.role === "coach" && !S.client && !t.some(x => x[0] === "refs")) {
+        const i = t.findIndex(x => x[0] === "videos");
+        t.splice(i >= 0 ? i : Math.min(t.length, 3), 0, ["refs", "المراجع"]);
+      }
+    } catch (e) {}
+    return t;
+  };
+  const _v = viewHome;
+  viewHome = async function (el) {
+    try {
+      if (typeof S !== "undefined" && S.me && S.me.role === "coach" && !S.client && S.tab === "refs") return viewRefs(el);
+    } catch (e) {}
+    return _v.apply(this, arguments);
+  };
+  if (typeof ICON !== "undefined") ICON.refs = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19v3H6.5"/><path d="M9 8h6"/></svg>';
+})();
