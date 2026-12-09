@@ -21,6 +21,16 @@ async function viewPosing(el){
       <input type="file" id="poF" accept="video/mp4,video/quicktime,video/webm" style="margin:8px 0">
       <div class="prog" id="poP" style="display:none"><i style="width:0%"></i></div>
       <button class="btn primary block" id="poGo">${coach?"ارفع وعلّق عليه":"رفع للكوتش"}</button></div>
+    <div style="margin:12px 0 14px;padding:12px 14px;border:1px solid #1f2a3d;border-radius:14px;background:#0f172a">
+      <div style="color:#F97316;font-weight:700;margin-bottom:8px">قبل ما تصوّر</div>
+      <div style="color:#cbd5e1;font-size:13.5px;line-height:1.9">
+        <div>حطّ الموبايل على حاجة ثابتة جنبك على بعد خطوتين تقريباً، ومتصوّرش من إيدك.</div>
+        <div>خلّي جسمك كله في الكادر، من الكتف لحد الرجل.</div>
+        <div>خليك جانبي للكاميرا طول المجموعة. لو جسمك لفّ بعيد عنها، التحليل مش بيلاقي العدّات.</div>
+        <div>فيديو واحد = مجموعة واحدة، من أول عدّة لآخر عدّة.</div>
+      </div>
+      <div style="color:#94a3b8;font-size:12.5px;margin-top:8px">ده اللي بيخلّي التحليل يعدّ العدّات بدل ما يقول مفيش عدّات واضحة.</div>
+    </div>
     <div id="poL">${rows.length?rows.map(r=>poseCard(r,coach,annMap[r.id])).join(""):emptyBox("🎬","لسه مفيش فيديوهات",coach?"مفيش فيديوهات للعميل ده لسه — ارفع واحد من فوق أو استنى هو يرفع.":"صوّر البوزات وارفعها من فوق عشان الكوتش يراجع وقفتك.")}</div>`;
   { const rb=$("#poRef"); if(rb) rb.onclick=async()=>{ rb.disabled=true; rb.textContent="⏳ بيفتح…";
       try{ if(!window.openRefLib) await new Promise((ok,no)=>{ const sc=document.createElement("script"); sc.src="refLib.js?v=lic2-20261209"; sc.onload=ok; sc.onerror=no; document.head.appendChild(sc); }); window.openRefLib(); }
