@@ -429,7 +429,11 @@ async function viewRefs(el) {
       try {
         out.textContent = "…";
         if (typeof apDetectFrame !== "function" || !window.apLandmarker) {
-          try { await refEnsureImg(); } catch (e) { try { await refEnsure(); } catch (e2) {} }
+          if (!window.apInit) {
+            try { await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "pose-auto.js?v=3"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }); } catch (e) {}
+          }
+          for (let i = 0; i < 40 && typeof apInit !== "function"; i++) await new Promise(r => setTimeout(r, 200));
+          if (typeof apInit === "function" && !window.apLandmarker) { try { await apInit("lite", null, "IMAGE"); } catch (e) { try { await apInit("lite", null, "VIDEO"); } catch (e2) {} } }
         }
         const url = video.currentSrc || video.src;
         const lmsRaw = await refLmsAt(url, video.currentTime || 0);
