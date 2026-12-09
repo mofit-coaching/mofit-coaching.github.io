@@ -188,9 +188,11 @@
       var ws = spans.map(function (x) { return x.w; }).sort(function (x, y) { return x - y; });
       var s10 = ws[Math.floor(ws.length * 0.1)], s90 = ws[Math.floor(ws.length * 0.9)];
       if (s90 >= TURN_MIN_SPAN && s90 > 0 && s10 / s90 < 0.45) {
-        turning = true;
-        var cut = s10 * 1.5;
-        spans.forEach(function (x) { if (x.w <= cut) turnFrames[x.i] = 1; });
+        var cut = s10 * 1.5, hit = 0;
+        spans.forEach(function (x) { if (x.w <= cut) { turnFrames[x.i] = 1; hit++; } });
+        /* rotation across most of the clip poisons the angle series itself, so it still means "cannot
+           count"; rotation in a short stretch only spoils the reps inside that stretch. */
+        turning = (hit / spans.length) >= 0.3;
       }
     }
     var repClear = function (i0, i1) {
@@ -225,7 +227,7 @@
     };
     var best = null;
     cand.forEach(function (c) {
-      var rp = cycles(c);
+      var rp = turning ? [] : cycles(c);
       if (!best || rp.length > best.reps.length || (rp.length === best.reps.length && c.rom > best.c.rom)) best = { c: c, reps: rp };
     });
     var P = best ? best.c : null;
