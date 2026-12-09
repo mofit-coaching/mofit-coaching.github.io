@@ -172,6 +172,7 @@ function refCss() {
 .rfx-diff b{font-size:2.6rem;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .rfx-shot{position:relative;height:150px;background:linear-gradient(135deg,#1B2A45,#0B1220);overflow:hidden}
 .rfx-shot img{width:100%;height:100%;object-fit:cover;opacity:.9}
+.rfx-cap{position:absolute;inset-inline-start:8px;bottom:8px;background:rgba(11,18,32,.74);color:#CBD5E1;font-size:.62rem;padding:3px 7px;border-radius:7px;max-width:88%;line-height:1.5}
 .rfx-shot.empty{display:flex;align-items:center;justify-content:center}
 .rfx-shot.empty span{font-size:1.6rem;font-weight:800;color:#334155}
 .rfx-tl{display:flex;gap:4px;align-items:stretch;background:#0F172A;border:1px solid var(--rfx-line);border-radius:12px;padding:6px}
@@ -252,7 +253,7 @@ async function viewRefs(el) {
     const total = rows.length, analysed = rows.filter(r => r.reps != null).length;
     const tiles = rows.map(r => {
       const a = r.analysis || {};
-      return `<div class="rfx-tile" data-ex="${refEsc(r.exercise)}">${r.poster ? `<div class="rfx-shot"><img src="${refEsc(r.poster)}" alt="${refEsc(r.exercise)}"></div>` : `<div class="rfx-shot empty"><span>${refEsc(String(r.exercise).slice(0, 2))}</span></div>`}<div class="body">
+      return `<div class="rfx-tile" data-ex="${refEsc(r.exercise)}">${r.poster ? `<div class="rfx-shot"><img src="${refEsc(r.poster)}" alt="${refEsc(r.exercise)}">${r.poster_note ? `<span class="rfx-cap">${refEsc(r.poster_note)}</span>` : ""}</div>` : `<div class="rfx-shot empty"><span>${refEsc(String(r.exercise).slice(0, 2))}</span></div>`}<div class="body">
         <h3>${refEsc(r.exercise)} ${r.video_path ? `<span class="rfx-tag">جاهز للمقارنة</span>` : `<span class="rfx-tag grey">لينك خارجي</span>`}</h3>
         <div class="sub">${a.working ? "المفصل: " + refEsc(a.working.name) : "من غير تحليل رقمي"}</div>
         <div class="rfx-nums">
