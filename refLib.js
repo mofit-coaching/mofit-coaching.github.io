@@ -428,7 +428,9 @@ async function viewRefs(el) {
       if (!video || !video.src || !canvas) return;
       try {
         out.textContent = "…";
-        if (typeof apDetectFrame !== "function") { await refEnsureImg(); }
+        if (typeof apDetectFrame !== "function" || !window.apLandmarker) {
+          try { await refEnsureImg(); } catch (e) { try { await refEnsure(); } catch (e2) {} }
+        }
         const url = video.currentSrc || video.src;
         const lmsRaw = await refLmsAt(url, video.currentTime || 0);
         if (!lmsRaw) { out.textContent = "مفيش جسم"; st[which] = null; updDiff(); return; }
