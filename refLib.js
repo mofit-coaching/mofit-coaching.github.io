@@ -333,7 +333,7 @@ async function viewRefs(el) {
       <div class="rfx-stage-top"><button class="rfx-back" data-r="back">→ المكتبة</button><h3>${refEsc(row.exercise)}</h3></div>
       <div class="rfx-panes">
         <div class="rfx-pane"><div class="lbl"><b>المرجع</b><span class="deg" data-p="rd">—</span></div>
-          <div class="rfx-wrap" data-p="rw">${refUrl ? `<video crossorigin="anonymous" data-p="rv" src="${refEsc(refUrl)}" playsinline preload="auto" controls></video>` : `<div class="rfx-empty">المرجع ده لينك خارجي${row.source_url ? ` — <a href="${refEsc(row.source_url)}" target="_blank" rel="noopener" style="color:#FDBA74">شوفه من مصدره</a>` : ""}<br>التحليل الرقمي بيشتغل على الملفات المرفوعة بس</div>`}<canvas data-p="rc"></canvas></div></div>
+          <div class="rfx-wrap" data-p="rw">${refUrl ? `<video crossorigin="anonymous" data-p="rv" playsinline preload="auto" controls></video>` : `<div class="rfx-empty">المرجع ده لينك خارجي${row.source_url ? ` — <a href="${refEsc(row.source_url)}" target="_blank" rel="noopener" style="color:#FDBA74">شوفه من مصدره</a>` : ""}<br>التحليل الرقمي بيشتغل على الملفات المرفوعة بس</div>`}<canvas data-p="rc"></canvas></div></div>
         <div class="rfx-pane"><div class="lbl"><b>العميل</b><span class="deg" data-p="cd">—</span></div>
           <div class="rfx-wrap" data-p="cw"><video crossorigin="anonymous" data-p="cv" playsinline preload="auto" controls></video><canvas data-p="cc"></canvas><div class="rfx-empty" data-p="cempty">اختار عميل وفيديو من تحت</div></div></div>
       </div>
@@ -373,9 +373,15 @@ async function viewRefs(el) {
     };
 
     /* ---- stage interaction: angle overlay on both panes + difference ---- */
+    const loadInto = async (video, url) => {
+      if (!video || !url) return;
+      try { const b = await (await fetch(url)).blob(); video.src = URL.createObjectURL(b); }
+      catch (e) { video.src = url; }
+    };
     const q = k => root.querySelector(`[data-p="${k}"]`);
     const rv = q("rv"), cv = q("cv"), rc = q("rc"), cc = q("cc");
     const st = { joint: 0, r: null, c: null };
+    if (rv && refUrl) loadInto(rv, refUrl);
     const fit = (wrap, video, canvas) => {
       if (!wrap || !video || !canvas) return;
       if (video.videoWidth && video.videoHeight) wrap.style.aspectRatio = video.videoWidth + "/" + video.videoHeight;
@@ -465,7 +471,7 @@ async function viewRefs(el) {
       if (!p) return;
       const u = await refSigned(p);
       if (!u) return toast("الفيديو مش متاح");
-      cv.src = u; const em = q("cempty"); if (em) em.remove();
+      await loadInto(cv, u); const em = q("cempty"); if (em) em.remove();
       q("cd").textContent = "…";
     };
   };
