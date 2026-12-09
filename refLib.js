@@ -333,9 +333,9 @@ async function viewRefs(el) {
       <div class="rfx-stage-top"><button class="rfx-back" data-r="back">→ المكتبة</button><h3>${refEsc(row.exercise)}</h3></div>
       <div class="rfx-panes">
         <div class="rfx-pane"><div class="lbl"><b>المرجع</b><span class="deg" data-p="rd">—</span></div>
-          <div class="rfx-wrap" data-p="rw">${refUrl ? `<video data-p="rv" src="${refEsc(refUrl)}" playsinline preload="auto" controls></video>` : `<div class="rfx-empty">المرجع ده لينك خارجي${row.source_url ? ` — <a href="${refEsc(row.source_url)}" target="_blank" rel="noopener" style="color:#FDBA74">شوفه من مصدره</a>` : ""}<br>التحليل الرقمي بيشتغل على الملفات المرفوعة بس</div>`}<canvas data-p="rc"></canvas></div></div>
+          <div class="rfx-wrap" data-p="rw">${refUrl ? `<video crossorigin="anonymous" data-p="rv" src="${refEsc(refUrl)}" playsinline preload="auto" controls></video>` : `<div class="rfx-empty">المرجع ده لينك خارجي${row.source_url ? ` — <a href="${refEsc(row.source_url)}" target="_blank" rel="noopener" style="color:#FDBA74">شوفه من مصدره</a>` : ""}<br>التحليل الرقمي بيشتغل على الملفات المرفوعة بس</div>`}<canvas data-p="rc"></canvas></div></div>
         <div class="rfx-pane"><div class="lbl"><b>العميل</b><span class="deg" data-p="cd">—</span></div>
-          <div class="rfx-wrap" data-p="cw"><video data-p="cv" playsinline preload="auto" controls></video><canvas data-p="cc"></canvas><div class="rfx-empty" data-p="cempty">اختار عميل وفيديو من تحت</div></div></div>
+          <div class="rfx-wrap" data-p="cw"><video crossorigin="anonymous" data-p="cv" playsinline preload="auto" controls></video><canvas data-p="cc"></canvas><div class="rfx-empty" data-p="cempty">اختار عميل وفيديو من تحت</div></div></div>
       </div>
       <div class="rfx-diff"><span>الفرق بين الزاويتين</span><b data-p="diff">—</b><button class="rfx-btn" data-p="sync" style="margin-inline-start:auto">▶ شغّل الاتنين</button></div>
       <div class="rfx-joints">${REF_J.map((j, i) => `<button class="rfx-j${i === 0 ? " on" : ""}" data-j="${i}">${j[0]}</button>`).join("")}</div>
