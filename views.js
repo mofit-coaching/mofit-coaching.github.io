@@ -434,7 +434,9 @@ function openFoodPicker(title, onPick, opts={}){
       const cost=fbp?fbp.perUnit*qv:null;
       $("#fpPrev").innerHTML=`<div class="between"><b>${fmt(qv,1)} ${esc(food.unit)}</b><b style="color:var(--acc)" class="num">${fmt(c.kcal)} kcal</b></div><div class="muted">بروتين ${fmt(c.protein,1)} · كارب ${fmt(c.carbs,1)} · دهون ${fmt(c.fat,1)} جم</div>${mineralLine(food,qv)}${cost!=null?`<div class="muted" style="margin-top:4px"><span class="pill ${fbp.tier.cls}">${fbp.tier.ar}</span> تقدير السعر: <b>${fbMoney(cost)}</b> · ${fbMoney(fbp.c100)} لكل ١٠٠ سعرة (${esc(fbp.cat.ar)})</div>`:""}`; };
     qi.oninput=prev; prev();
-    body.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{ qi.value=Math.max(0,(num(qi.value)||0)+(+b.dataset.s)*step); prev(); });
+    body.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{ const s=+b.dataset.s, cur=num(qi.value)||0;
+      const st=svG===1?qtyStep(food.unit,cur):step, fl=svG===1?qtyFloor(food.unit):0.5;
+      qi.value=Math.max(fl,+(cur+s*st).toFixed(2)); prev(); });
     bindChips();
     body.querySelector("[data-close]").onclick=closeSheet;
     body.querySelector("[data-back]").onclick=()=>openFoodPicker(title,onPick,opts);
@@ -565,12 +567,13 @@ async function renderMeals(el,{mode}){
         draw(); drawTot(); });
       box.querySelector("[data-all]")&&(box.querySelector("[data-all]").onclick=async()=>{ for(const r of planRows) if(!r.hit) await logOne(r.pi); draw(); drawTot(); toast("✓ اتسجلت الوجبة"); });
       const qBox=box.querySelector("[data-qk]");
-      if(qBox&&qEdit){ const q=qEdit, step=COUNT_UNITS(q.unit)?0.5:10, base=+q.qty||0;
+      if(qBox&&qEdit){ const q=qEdit, base=+q.qty||0;
         const inp=qBox.querySelector("[data-qi]"), prev=qBox.querySelector(".qprev");
         const paint=()=>{ const v=num(inp.value)||0, k=base?v/base:0;
           prev.innerHTML=`<b class="num">${fmt((+q.kcal||0)*k)} kcal</b> · ب ${fmt((+q.protein||0)*k,1)} · ك ${fmt((+q.carbs||0)*k,1)} · د ${fmt((+q.fat||0)*k,1)}`; };
         inp.oninput=paint; paint(); try{ inp.focus({preventScroll:true}); inp.select(); }catch(_){}
-        qBox.querySelectorAll("[data-qs]").forEach(x=>x.onclick=()=>{ inp.value=Math.max(0,(num(inp.value)||0)+(+x.dataset.qs)*step); paint(); });
+        qBox.querySelectorAll("[data-qs]").forEach(x=>x.onclick=()=>{ const cur=num(inp.value)||0;
+          inp.value=Math.max(qtyFloor(q.unit),+(cur+(+x.dataset.qs)*qtyStep(q.unit,cur)).toFixed(2)); paint(); });
         qBox.querySelector("[data-qcan]").onclick=()=>{ qEdit=null; draw(); };
         qBox.querySelector("[data-qsav]").onclick=async()=>{ const v=num(inp.value)||0; if(!(v>0)||v>10000) return toast("اكتب كمية صح");
           const b=qBox.querySelector("[data-qsav]"), lbl=b.textContent; b.disabled=true; b.textContent="…";
