@@ -400,7 +400,7 @@ function openFoodPicker(title, onPick, opts={}){
     const term=q.value.trim(); if(term.length<2){ showFavs(); return; }
     const { data:f } = await sb.rpc("search_foods",{q:term});
     const fs=(f||[]).filter(keep), hid=(f||[]).length-fs.length;
-    res.innerHTML=fs.length?fs.map(rowHTML).join("")+(bud&&hid?`<p class="hint">${hid} نتيجة تانية مش معروف سعرها</p>`:"")
+    res.innerHTML=fs.length?fs.map(rowHTML).join("")+(bud&&hid?`<p class="hint">${hid} نتيجة تانية في مستوى تاني أو من غير سعر</p>`:"")
       :emptyBox("🔎",bud?"مفيش صنف في المستوى ده بالاسم دا – جرّب مستوى تاني.":("مفيش نتائج – اكتب الاسم بشكل تاني"+(S.me.role==="coach"?"، أو ضيفه من تبويب الأطعمة":"")+"."));
     res.querySelectorAll("[data-id]").forEach(d=>d.onclick=()=>pickQty(fs.find(x=>x.id==d.dataset.id)));
   },250); };
