@@ -414,6 +414,17 @@ async function viewRefs(el) {
       if (!video || !video.src || !canvas) return;
       try {
         out.textContent = "…";
+        if (video && /^https?:/i.test(video.src || "") && video.dataset.blobbed !== "1") {
+          video.dataset.blobbed = "1";
+          try {
+            const t0 = video.currentTime || 0;
+            const b = await (await fetch(video.src)).blob();
+            video.src = URL.createObjectURL(b);
+            await new Promise(ok => { video.addEventListener("loadeddata", ok, { once: true }); setTimeout(ok, 4000); });
+            try { video.currentTime = t0; } catch (e) {}
+            await new Promise(ok => { video.addEventListener("seeked", ok, { once: true }); setTimeout(ok, 3000); });
+          } catch (e) {}
+        }
         await refEnsureImg();
         try { if (window.apLandmarker) apLandmarker.setOptions({ runningMode: "IMAGE", minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 }); } catch (e) {}
         const det = await apDetect(video);
