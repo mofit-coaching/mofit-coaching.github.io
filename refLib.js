@@ -31,7 +31,7 @@ const refVis = (lms, ia, ib, ic) => Math.min(lms[ia] ? lms[ia][2] : 0, lms[ib] ?
 /* Rep counting on the joint that actually moves most in the clip.
    Hysteresis between 30% and 70% of the joint's own range: a rep is one full
    down-and-up cycle, recorded at its bottom (the position the coach marks). */
-async function refAnalyse(video, onProgress) {
+async function refAnalyse(video, onProgress, jointIdx) {
   await refEnsure();
   const tr = await apTrack(video, 6, onProgress);
   const frames = (tr && tr.frames) || [];
@@ -46,11 +46,22 @@ async function refAnalyse(video, onProgress) {
   if (!series.length) return { ok: false, reason: "الجسم ظاهر بس الزوايا مش مقروءة — جرّب فيديو أوضح", samples: frames.length };
 
   let work = null;
-  series.forEach(s => {
+  if (jointIdx != null && REF_JOINTS[jointIdx]) {
+    const want = REF_JOINTS[jointIdx][0];
+    const picked = series.find(s => s.name === want);
+    if (picked) {
+      const v = picked.pts.map(p => p.deg).sort((a, b) => a - b);
+      work = { ...picked, lo: v[Math.floor(v.length * 0.1)], hi: v[Math.floor(v.length * 0.9)] };
+      work.span = work.hi - work.lo;
+      work.chosen = true;
+    }
+  }
+  if (!work) series.forEach(s => {
     const v = s.pts.map(p => p.deg).sort((a, b) => a - b);
     const lo = v[Math.floor(v.length * 0.1)], hi = v[Math.floor(v.length * 0.9)], span = hi - lo;
     if (!work || span > work.span) work = { ...s, lo, hi, span };
   });
+  if (!work) return { ok: false, reason: "مقدرتش أحدد المفصل اللي بيتحرك", samples: frames.length };
 
   const smooth = s => s.map((p, i) => {
     const w = s.slice(Math.max(0, i - 1), Math.min(s.length, i + 2));
@@ -95,7 +106,7 @@ async function refAnalyse(video, onProgress) {
   return {
     ok: true, v: 1, duration: +(Number(video.duration) || 0).toFixed(2), fps: tr.fps || 6,
     samples: frames.length, expected,
-    working: { name: work.name, joint: work.ib }, span, lo, hi,
+    working: { name: work.name, joint: work.ib, chosen: !!work.chosen }, span, lo, hi,
     reps: reps.map((r, i) => ({ n: i + 1, start: r.start, bottom: r.bottom, end: r.end, deg: r.deg, top: r.top, vis: r.vis })),
     repCount: reps.length, tempo, descent, ascent,
     anglesAtBottom, warnings
@@ -221,6 +232,7 @@ async function viewRefs(el) {
       <details class="rfx-add"><summary>➕ ضيف مرجع</summary><div class="in">
         <div style="font-size:.72rem;color:#94A3B8;line-height:1.8">ارفع ملف فيديو للتحليل التلقائي، أو سجّل مرجع خارجي (يوتيوب) بيتشاف جنب فيديو العميل.</div>
         <input class="rfx-in" data-r="name" placeholder="اسم التمرين" maxlength="40">
+        <select class="rfx-in" data-r="joint"><option value="">المفصل: تلقائي (أكبر حركة في الفيديو)</option>${REF_JOINTS.map((j, i) => `<option value="${i}">المفصل: ${j[0]}</option>`).join("")}</select>
         <button class="rfx-btn pri" data-r="pick">ارفع فيديو وحلّله</button>
         <div class="rfx-bar" data-r="bar" style="display:none"><i></i></div>
         <div class="rfx-bar" data-r="bar2" style="display:none;background:transparent;height:auto;color:#FDBA74;font-size:.74rem"></div>
@@ -266,7 +278,9 @@ async function viewRefs(el) {
     try {
       await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = () => no(new Error("video")); setTimeout(ok, 8000); });
       if (!v.duration) throw new Error("duration");
-      const a = await refAnalyse(v, p => { bar.querySelector("i").style.width = Math.round(8 + p * 82) + "%"; msg.textContent = "بيحلّل " + Math.round(p * 100) + "%"; });
+      const jsel = root.querySelector('[data-r="joint"]');
+      const jidx = jsel && jsel.value !== "" ? +jsel.value : null;
+      const a = await refAnalyse(v, p => { bar.querySelector("i").style.width = Math.round(8 + p * 82) + "%"; msg.textContent = "بيحلّل " + Math.round(p * 100) + "%"; }, jidx);
       if (!a.ok) { msg.textContent = ""; bar.style.display = "none"; toast("⚠️ " + a.reason); return; }
       const ext = (f.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "mp4";
       const path = `ref/${encodeURIComponent(name).replace(/%/g, "").slice(0, 30)}-${Date.now().toString(36)}.${ext}`;
@@ -304,7 +318,7 @@ async function viewRefs(el) {
         ${a && a.ok ? `<div class="rfx-nums">${statTile("تكرار", a.repCount, true)}${statTile("ثانية/تكرار", a.tempo != null ? a.tempo : "—")}${statTile("مدى الحركة", a.span + "°")}${statTile("أقل زاوية", a.lo + "°")}${statTile("أعلى زاوية", a.hi + "°")}</div>
           <div class="rfx-reps" style="margin-top:10px">${(a.reps || []).map(r => `<div class="rfx-rep"><b>${r.deg}°</b><i>تكرار ${r.n} · ${r.bottom}ث</i></div>`).join("")}</div>
           ${(a.warnings || []).length ? `<div class="rfx-warn">${a.warnings.map(refEsc).join("<br>")}</div>` : ""}
-          <div class="rfx-note">الزوايا من تتبع الجسم على ${a.samples} لقطة من ${a.expected} (${a.fps} لقطة/ثانية). على المستوى اللي قدام الكاميرا — زاوية تصوير مختلفة بتغيّر الفرق.${a.editedAt ? " · معدّل يدوي" : ""}</div>` : `<div class="rfx-note">مفيش تحليل رقمي للمرجع ده.</div>`}
+          <div class="rfx-note">الزوايا من تتبع الجسم على ${a.samples} لقطة من ${a.expected} (${a.fps} لقطة/ثانية). على المستوى اللي قدام الكاميرا — زاوية تصوير مختلفة بتغيّر الفرق.${a.editedAt ? " · معدّل يدوي" : ""}${a.working && a.working.chosen ? " · المفصل مختار يدوي" : ""}</div>` : `<div class="rfx-note">مفيش تحليل رقمي للمرجع ده.</div>`}
       </div>
       ${row.coach_note ? `<div class="rfx-note">📝 ${refEsc(row.coach_note)}</div>` : ""}
       ${row.source_name ? `<div class="rfx-src">مرجع <b>${refEsc(row.source_name)}</b>${row.source_credential ? " · " + refEsc(row.source_credential) : ""}${row.source_url ? ` · <a href="${refEsc(row.source_url)}" target="_blank" rel="noopener">المصدر</a>` : ""}</div>` : ""}
