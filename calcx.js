@@ -29,7 +29,7 @@
     ["zinc","زنك","مجم",11,8]
   ];
 
-  const n=v=>{ const x=+v; return isFinite(x)?x:null; };
+  const n=v=>{ if(v===null||v===undefined||v==="") return null; const x=+v; return isFinite(x)?x:null; };
   const r0=v=>v==null?"—":Math.round(v).toLocaleString("en-US");
   const r1=v=>v==null?"—":(Math.round(v*10)/10).toFixed(1);
   const isMale=sex=>String(sex||"").trim()==="ذكر";
@@ -86,7 +86,7 @@
   function fromProfile(p){
     return {
       sex:p.sex||"", age:n(p.age), height:n(p.height_cm),
-      weight:n(p.start_weight), bf:n(p.body_fat_pct),
+      weight:n(p.start_weight), bf:(n(p.body_fat_pct)>0?n(p.body_fat_pct):null),
       act:n(p.activity_factor)||1.2,
       goal:(GOALS.find(g=>g[0]===p.goal)||GOALS[1])[0],
       goalF:(GOALS.find(g=>g[0]===p.goal)||GOALS[1])[1]
