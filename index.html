@@ -267,6 +267,7 @@
 <script defer src="dashfix.js?v=navfix-20261204a"></script>
 <script src="navreveal.js?v=rv1" defer></script>
 <script src="training.js?v=speed20261128" defer></script><script src="progbuilder.js?v=progbuilder-20261127" defer></script>
+<script src="referral.js?v=gym20261127" defer></script><script src="transform.js?v=gym20261127" defer></script>
 
 <!-- App-only scripts: loaded once the first screen is interactive.
      None of them runs at load and none is needed to draw the login, the home,
@@ -274,8 +275,7 @@
      defines what a screen or a button uses when it is opened. -->
 <script>
 (function(){
-  var L=["invite.js?v=gym20261127","referral.js?v=gym20261127",
-         "transform.js?v=gym20261127","photos.js?v=gym20261127",
+  var L=["invite.js?v=gym20261127","photos.js?v=gym20261127",
          "diet-pdf.js","xlsx-export.js"];
   function go(){ for(var i=0;i<L.length;i++){ var s=document.createElement('script'); s.src=L[i]; s.async=false; document.body.appendChild(s); } }
   function kick(){ if(window.requestIdleCallback) requestIdleCallback(go,{timeout:2500}); else setTimeout(go,300); }
