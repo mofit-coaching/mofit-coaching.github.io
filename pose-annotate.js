@@ -553,6 +553,15 @@ function anLoadScript(src) {
     document.head.appendChild(sc);
   });
 }
+/* One shared load for pose-auto.js. The auto scan and the compare panel used to inject it
+   independently, so the second <script> re-declared AP_BUNDLE and died with
+   "Identifier 'AP_BUNDLE' has already been declared" while the first copy carried on. */
+let anAutoScriptP = null;
+function anAutoScript() {
+  if (window.apInit) return Promise.resolve();
+  if (!anAutoScriptP) anAutoScriptP = anLoadScript("pose-auto.js").catch(e => { anAutoScriptP = null; throw e; });
+  return anAutoScriptP;
+}
 const anPhotoCache = {};
 function anPhotoImg(path) {
   let e = anPhotoCache[path];
@@ -734,7 +743,7 @@ video.addEventListener("loadedmetadata", anRestoreAuto, { once: true });
 const anEnsureAuto = async mode => {
   if (!window.apInit) {
     toast("⏳ بيحمّل نموذج التحليل أول مرة (~١٧ ميجا، بعدها بيشتغل فوراً حتى أوفلاين)…");
-    await anLoadScript("pose-auto.js");
+    await anAutoScript();
   }
   return apInit(AN.auto.variant, null, mode);
 };
@@ -1071,7 +1080,7 @@ const cmpAngle = (a, b, c) => {
 let cmpModel = null;
 async function cmpEnsure() {
   if (cmpModel) return cmpModel;
-  if (!window.apInit) await anLoadScript("pose-auto.js");
+  if (!window.apInit) await anAutoScript();
   cmpModel = apInit("lite", null, "IMAGE");
   return cmpModel;
 }
@@ -1176,7 +1185,7 @@ async function openCompare(clientUrl) {
 
   const detect = async (video, canvas, degEl, which) => {
     try {
-      degEl.textContent = "…";
+      degEl.textContent = cmpModel ? "…" : "بيحمّل الموديل…";
       await cmpEnsure();
       const det = await apDetect(video);
       if (!det || !det.landmarks) { degEl.textContent = "مفيش جسم واضح في اللقطة دي"; state[which] = null; updateDiff(); return; }
