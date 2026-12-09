@@ -501,6 +501,7 @@ window.refAnalyse = refAnalyse;
     const obs = new MutationObserver(fixNavIcon);
     const attach = () => { const n = document.getElementById("nav"); if (n) { obs.observe(n, { childList: true, subtree: true }); fixNavIcon(); return true; } return false; };
     if (!attach()) document.addEventListener("DOMContentLoaded", attach);
+    let n = 0; const iv = setInterval(() => { fixNavIcon(); if (++n > 40) clearInterval(iv); }, 400);
   } catch (e) {}
   if (typeof ICON !== "undefined") ICON.refs = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19v3H6.5"/><path d="M9 8h6"/></svg>';
 })();
