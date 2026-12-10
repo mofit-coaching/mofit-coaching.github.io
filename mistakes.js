@@ -97,7 +97,7 @@
     var fam = FAM[joint] || "elbow";
     var P = S.primary || null;
     var checks = [];
-    var baseNote = "", bSpread = 0, bottoms = [];
+    var baseNote = "", bandNote = "", bSpread = 0, bottoms = [];
     /* A rep the counter flagged as deep (bottom under 25 degrees on a knee or an elbow) is a
        collapsed reading, not a position a human reached, so it is left out of the comparison and
        named. Including it printed "the deepest rep went to 16 degrees" on his own bench clip,
@@ -130,7 +130,119 @@
     var cleanSteps = [];
     clean.forEach(function (i) { cleanSteps.push(stepAt(botIdx[i])); });
     var medStep = med(cleanSteps);
-    var stepGuard = Math.max(0, medStep * 2);
+
+    /* The true turning point of a rep sits between two samples. A parabola through the three samples
+       around the raw extreme estimates where the joint actually turned and how deep it got, which is
+       finer resolution than the frame rate without inventing data. The fit is only used when its
+       vertex lands between the samples and in a range a joint can reach; otherwise the raw reading
+       stands and says so. `sharp` is how far the vertex sits below the raw minimum: a sharp turn is
+       read closely, a flat bottom is not. */
+    var SIGMA = 7; /* one frame reading, as stated on the card */
+    /* Below this a difference is not called at all. The noise test on a coach's own bench set
+       showed a set that never changed depth producing spreads of 23 to 43 degrees, so only a
+       gross difference (a half rep, a collapsed lock) clears the tracker at this frame rate. */
+    var GROSS = 40;
+    var refine = function (idx, rep) {
+      if (!P || !P.sm) return { v: null, sharp: 0, ok: false };
+      /* both neighbours have to belong to this rep: at the very first or last sample of a rep the
+         neighbour is the adjacent rep's top, and a parabola across that boundary invents a bottom */
+      if (rep && (idx <= rep.i0 || idx >= rep.i1)) return { v: null, sharp: 0, ok: false };
+      var y0 = P.sm[idx - 1], y1 = P.sm[idx], y2 = P.sm[idx + 1];
+      if (y1 == null) return { v: null, sharp: 0, ok: false };
+      if (y0 == null || y2 == null) return { v: y1, sharp: 0, ok: false };
+      var a = (y0 + y2) / 2 - y1, b = (y2 - y0) / 2;
+      if (Math.abs(a) < 1e-6) return { v: y1, sharp: 0, ok: false };
+      var dx = -b / (2 * a);
+      if (dx < -1 || dx > 1) return { v: y1, sharp: Math.abs(a), ok: false };
+      var v = y1 - (b * b) / (4 * a);
+      if (!isFinite(v) || v < 0 || v > 180) return { v: y1, sharp: Math.abs(a), ok: false };
+      return { v: v, sharp: Math.abs(a), ok: true };
+    };
+    /* Uncertainty of each rep's bottom: a fitted vertex is worth about one frame reading, while an
+       unfitted bottom is only good to half a step between samples. The guard is twice the larger of
+       the two, so a difference has to be bigger than the measurement can explain. */
+    var botU = list.map(function (r, i) {
+      var f = refine(botIdx[i], list[i]);
+      return f.ok ? SIGMA : Math.max(SIGMA, stepAt(botIdx[i]) / 2);
+    });
+    var botVal = list.map(function (r, i) {
+      var f = refine(botIdx[i], list[i]);
+      return f.v != null ? f.v : r.bottom;
+    });
+    var uMed = med(clean.map(function (i) { return botU[i]; }));
+    var stepGuard = Math.max(14, uMed * 2);
+
+    /* ---------- the band, measured on this clip instead of assumed ----------
+       A fixed plus or minus 7 degrees was a guess about the tracker, and the test proved it: with
+       that guard a set whose depth never changed still fired 3 times out of 8. So the clip is
+       re-measured with its own landmark jitter put back (5-frame residual on the arms and hips,
+       which is how much the tracker wanders between neighbouring samples), and a check only fires
+       if the same spread shows up in most of the resamples. If it does not, the card says the
+       difference is inside the reading's own wobble and names the band. */
+    var NOISE = (function () {
+      var idx = [11, 12, 13, 14, 15, 16, 23, 24], sx = [], sy = [];
+      idx.forEach(function (j) {
+        [0, 1].forEach(function (c) {
+          var v = [], i, ok = true;
+          for (i = 0; i < track.frames.length; i++) { var p = track.frames[i].lms && track.frames[i].lms[j]; if (!p) { ok = false; break; } v.push(p[c]); }
+          if (!ok || v.length < 7) return;
+          var res = [];
+          for (i = 2; i < v.length - 2; i++) { var m = (v[i - 2] + v[i - 1] + v[i] + v[i + 1] + v[i + 2]) / 5; res.push(v[i] - m); }
+          var sd = 0; res.forEach(function (d) { sd += d * d; }); sd = Math.sqrt(sd / Math.max(1, res.length));
+          (c ? sy : sx).push(sd);
+        });
+      });
+      return { x: med(sx) || 0, y: med(sy) || 0 };
+    })();
+    var seeded = function (a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+    var gaussOf = function (r) { var u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.283185307 * v); };
+    var jittered = function (k, seed) {
+      var r = seeded(seed), out = [];
+      track.frames.forEach(function (f) {
+        out.push({ t: f.t, lms: f.lms.map(function (p) { return [p[0] + k * gaussOf(r) * NOISE.x, p[1] + k * gaussOf(r) * NOISE.y, p[2]]; }) });
+      });
+      return { fps: track.fps, ar: track.ar, frames: out, errors: 0, series: [] };
+    };
+    /* the same two spreads read off any measured set, so a resample is compared like for like */
+    var spreadOf = function (S2) {
+      var R2 = S2 && S2.reps, L2 = (R2 && R2.list) || [], P2 = S2 && S2.primary;
+      if (!P2 || !P2.sm || L2.length < MIN_REPS) return null;
+      var c2 = [], i;
+      for (i = 0; i < L2.length; i++) if (!L2[i].deep) c2.push(i);
+      if (c2.length < MIN_REPS) return null;
+      var botAt = function (r) { var k = r.i0, bv = Infinity; for (var j = r.i0; j <= r.i1; j++) { var v = P2.sm[j]; if (v != null && v < bv) { bv = v; k = j; } } return k; };
+      var rf2 = function (k, r) {
+        if (!r || k <= r.i0 || k >= r.i1) return { v: null, ok: false };
+        var y0 = P2.sm[k - 1], y1 = P2.sm[k], y2 = P2.sm[k + 1];
+        if (y1 == null || y0 == null || y2 == null) return { v: y1 == null ? null : y1, ok: false };
+        var a = (y0 + y2) / 2 - y1, b = (y2 - y0) / 2;
+        if (Math.abs(a) < 1e-6) return { v: y1, ok: false };
+        var dx = -b / (2 * a);
+        if (dx < -1 || dx > 1) return { v: y1, ok: false };
+        var vv = y1 - (b * b) / (4 * a);
+        if (!isFinite(vv) || vv < 0 || vv > 180) return { v: y1, ok: false };
+        return { v: vv, ok: true };
+      };
+      var bv = c2.map(function (i) { var f = rf2(botAt(L2[i]), L2[i]); return f.v != null ? f.v : L2[i].bottom; });
+      var tv2 = c2.map(function (i) { var r = L2[i], mx = -Infinity; for (var j = r.i0; j <= r.i1; j++) { var v = P2.sm[j]; if (v != null && v > mx) mx = v; } return isFinite(mx) ? mx : null; }).filter(function (v) { return v != null; });
+      return { b: Math.max.apply(null, bv) - Math.min.apply(null, bv), t: tv2.length >= MIN_REPS ? Math.max.apply(null, tv2) - Math.min.apply(null, tv2) : 0 };
+    };
+    var K = 8, HOLD = 7;
+    var gate = function (key, thr) {
+      /* timing is a clock, not a landmark reading, so landmark jitter cannot move it */
+      if (key === "tempo") return { ok: K, of: K, pass: true };
+      var hit = 0;
+      for (var s = 1; s <= K; s++) {
+        var S2 = null;
+        try { S2 = R.summarize(jittered(1, s * 7919), { exercise: opts.exercise || "" }); } catch (e) { S2 = null; }
+        var sp = spreadOf(S2);
+        if (!sp) continue;
+        if (key === "depth" && sp.b >= thr) hit++;
+        if (key === "top" && sp.t >= thr) hit++;
+      }
+      return { ok: hit, of: K, pass: hit >= HOLD };
+    };
+    var tStepG = 0;
 
     /* 1. the bottom of every rep is not the same depth.
        A rep the counter flagged as deep (bottom under 25 degrees on a knee or an elbow) is a
@@ -139,26 +251,28 @@
        which is exactly the undefendable number this tool must never show. */
     var skipped = list.length - clean.length;
     if (skipped) baseNote = (baseNote ? baseNote + " " : "") + (skipped === 1 ? "عدّة واحدة" : skipped + " عدّات") + " قرايتها مش متتبَّعة (نزلت لزاوية مستحيلة) فمش داخلة في المقارنة.";
-    var bottoms = clean.map(function (i) { return list[i].bottom; });
+    var bottoms = clean.map(function (i) { return botVal[i]; });
     if (bottoms.length >= MIN_REPS) {
       var bMin = Math.min.apply(null, bottoms), bMax = Math.max.apply(null, bottoms);
       var bSpread = bMax - bMin, bMed = med(bottoms), rom = RR.rom || 0;
-      if (bSpread >= Math.max(DEPTH_SPREAD, stepGuard) && (!rom || bSpread / rom >= 0.15)) {
+      if (bSpread >= Math.max(GROSS, DEPTH_SPREAD, stepGuard) && (!rom || bSpread / rom >= 0.15)) {
         var shallow = clean[0];
-        clean.forEach(function (i) { if (list[i].bottom > list[shallow].bottom) shallow = i; });
+        clean.forEach(function (i) { if (botVal[i] > botVal[shallow]) shallow = i; });
         /* counted against the deepest rep, which is the coach's own best rep in that set, and only
            when the gap is bigger than the sampling step: "did not get as low as your deepest rep"
            is a statement about the set, while "differs from the median" would also count the
            deepest rep as the odd one out. */
-        var dGuard = Math.max(10, medStep * 2);
-        var hitD = clean.filter(function (i) { return list[i].bottom - bMin > dGuard; });
+        var dGuard = Math.max(12, uMed * 2);
+        var hitD = clean.filter(function (i) { return botVal[i] - bMin > dGuard; });
         checks.push({
           key: "depth", n: hitD.length, label: NAME[fam].depth, fix: FIX[fam].depth, pri: 1,
           rep: shallow,
           detail: "أعمق عدّة نزلت لـ" + r0(bMin) + "°، والعدّة " + (shallow + 1) + " نزلت لـ" + r0(bMax) + "° بس (" + r0(bSpread) + "° فرق)."
         });
-      } else if (bSpread > 0 && bSpread < Math.max(DEPTH_SPREAD, stepGuard)) {
-        baseNote = (baseNote ? baseNote + " " : "") + "العدّات نزلت لزوايا مختلفة بفرق " + r0(bSpread) + "°، والقياس نفسه بيتحرك " + r0(medStep) + "° بين لقطتين، فالفرق ده مش أكبر من اللي القياس يفوّته — مش هنسمّيه غلطة.";
+      } else if (bSpread > 0) {
+        /* kept aside: it only belongs on the card when nothing else fired, otherwise it reads as a
+           contradiction next to a named fault */
+        bandNote = "العدّات نزلت لزوايا مختلفة بفرق " + r0(bSpread) + "°، وأقل من " + GROSS + "° مش مقاس بالدقة دي (قراية الكاميرا نفسها ±" + r0(uMed) + "°) — مش هنسمّيه غلطة.";
       }
     }
 
@@ -167,7 +281,8 @@
     if (tv.length >= MIN_REPS) {
       var tMin = Math.min.apply(null, tv), tMax = Math.max.apply(null, tv), tSpread = tMax - tMin, tMed = med(tv);
       var tStep = med(clean.map(function (i) { return tops[i].v != null ? stepAt(tops[i].i) : 0; }));
-      if (tSpread >= Math.max(TOP_SPREAD, tStep * 2)) {
+      tStepG = tStep;
+      if (tSpread >= Math.max(GROSS, TOP_SPREAD, tStep * 2)) {
         var lowTop = clean[0], lowV = Infinity;
         clean.forEach(function (i) { if (tops[i].v != null && tops[i].v < lowV) { lowV = tops[i].v; lowTop = i; } });
         var hitT = clean.filter(function (i) { return tops[i].v != null && Math.abs(tops[i].v - tMed) >= Math.max(10, tSpread * 0.25); });
@@ -193,10 +308,22 @@
       });
     }
 
+    /* every check has to survive the clip's own noise before it is allowed to name a fault */
+    var dropped = [];
+    checks = checks.filter(function (c) {
+      var thr = c.key === "depth" ? Math.max(GROSS, stepGuard) : c.key === "top" ? Math.max(GROSS, tStepG * 2) : 0;
+      var g = gate(c.key, thr);
+      c.gate = g;
+      if (!g.pass) dropped.push(c);
+      return g.pass;
+    });
+    if (!checks.length && bandNote) baseNote = (baseNote ? baseNote + " " : "") + bandNote;
+    if (dropped.length) baseNote = (baseNote ? baseNote + " " : "") + "شفنا فرق في " + dropped.map(function (c) { return c.label; }).join(" و") + " بس ما ثبتش لما أعدنا القياس بنفس اهتزاز التراكينج — مش هنسمّيه غلطة.";
+
     var base = {
       ok: true, count: list.length, joint: joint, side: RR.side || "يمين", rom: rom,
       blind: BLIND[fam] + "، وأي حاجة برة مستوى الكاميرا",
-      checked: "العمق، ثبات القفل، سرعة النزول", version: 1
+      checked: "العمق، ثبات القفل، سرعة النزول — والفروق أقل من " + GROSS + "° مش مقاسة بالدقة دي (قراية الكاميرا ±" + r0(uMed) + "°)", version: 2
     };
     if (baseNote) base.note = baseNote;
     if (!checks.length) {
@@ -345,5 +472,16 @@
       "</div>";
   }
 
-  window.MofitMistakes = { analyze: analyze, draw: draw, card: card, section: section, version: "miss1-20261210" };
+  /* analyze runs a noise resample, so the same track is not measured twice for the same view */
+  var memo = typeof WeakMap === "function" ? new WeakMap() : null;
+  var cached = function (track, opts) {
+    var ex = (opts && opts.exercise) || "";
+    if (!memo || !track || typeof track !== "object") return analyze(track, opts);
+    var hit = memo.get(track);
+    if (hit && hit.ex === ex) return hit.M;
+    var M = analyze(track, opts);
+    memo.set(track, { ex: ex, M: M });
+    return M;
+  };
+  window.MofitMistakes = { analyze: cached, draw: draw, card: card, section: section, version: "miss5-20261210" };
 })();
