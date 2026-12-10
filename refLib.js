@@ -693,11 +693,13 @@ async function viewRefs(el) {
         if (typeof anAutoScript === "function") { try { await anAutoScript(); } catch (e) {} }
         if (typeof apInit === "function") { try { await apInit("lite", null, "IMAGE"); } catch (e) {} }
         const tR = gv.currentTime || 0, tC = gcv.currentTime || 0;
-        const lr = await refLmsAt(gv.currentSrc || gv.src, tR);
-        const lc = await refLmsAt(gcv.currentSrc || gcv.src, tC);
+        const norm = (lms) => lms ? lms.map(p => Array.isArray(p) ? [p[0], p[1], p[2] == null ? 1 : p[2]] : [p.x, p.y, p.visibility == null ? 1 : p.visibility]) : null;
+        const lr = norm(await refLmsAt(gv.currentSrc || gv.src, tR));
+        const lc = norm(await refLmsAt(gcv.currentSrc || gcv.src, tC));
         const br = bodyBox(lr), bc = bodyBox(lc);
         if (!br || !bc) { if (gnote) gnote.textContent = (!lr && !lc) ? "محرك التتبع مش محمّل — جرّب المحاذاة تاني" : "مفيش جسم واضح في اللقطة دي"; return; }
         const k = br.h / bc.h;
+        if (!isFinite(k) || k <= 0) { if (gnote) gnote.textContent = "مقدرتش أحسب الحجم — جرّب لقطة تانية"; return; }
         const dx = (br.cx - bc.cx) * 100, dy = (br.cy - bc.cy) * 100;
         gcv.style.transform = "translate(" + dx.toFixed(2) + "%, " + dy.toFixed(2) + "%) scale(" + k.toFixed(3) + ")";
         if (gnote) gnote.textContent = "متظبط · المرجع " + tR.toFixed(2) + "ث · العميل " + tC.toFixed(2) + "ث · حجم " + (Math.round(k * 100) / 100) + "×";
