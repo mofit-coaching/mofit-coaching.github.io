@@ -887,6 +887,34 @@
   const FL_RG = { squat: 1, deadlift: 1, hinge: 1, lunge: 1, bench: 1, hpress: 1, ohp: 1, vpress: 1, curl: 1, extend: 1 };
 
   /* the result sheet, used right after a scan (with live video+track) and from history (metrics only) */
+  /* منحنى زاوية المفصل على التكرارات: كل نقطة هي زاوية المفصل عند قاع تكرار حقيقي،
+     والتكرار اللي بعيد عن وسيط المجموعة بيتعلّم عليه. */
+  function flRepChart(repList, jointName) {
+    const pts = (repList || []).map((r, i) => ({ n: i + 1, deg: r.bottom })).filter(p => p.deg != null && isFinite(p.deg));
+    if (pts.length < 2) return "";
+    const sorted = pts.map(p => p.deg).sort((a, b) => a - b);
+    const med = sorted.length % 2 ? sorted[(sorted.length - 1) / 2] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
+    let worst = null;
+    pts.forEach(p => { const d = Math.abs(p.deg - med); if (!worst || d > worst.d) worst = { n: p.n, deg: p.deg, d: d }; });
+    const mark = worst && worst.d >= 8 ? worst : null;
+    const lo = Math.min.apply(null, pts.map(p => p.deg)) - 6, hi = Math.max.apply(null, pts.map(p => p.deg)) + 6;
+    const W = 320, H = 120, pad = 14;
+    const X = i => pad + (pts.length === 1 ? 0 : i * (W - pad * 2) / (pts.length - 1));
+    const Y = d => H - pad - ((d - lo) / Math.max(1, hi - lo)) * (H - pad * 2);
+    const path = pts.map((p, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(p.deg).toFixed(1)).join(" ");
+    const dots = pts.map((p, i) => {
+      const on = mark && mark.n === p.n;
+      return '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(p.deg).toFixed(1) + '" r="' + (on ? 5.5 : 3.4) + '" fill="' + (on ? "#F43F5E" : "#F97316") + '"></circle>';
+    }).join("");
+    const lab = mark ? '<text x="' + X(mark.n - 1).toFixed(1) + '" y="' + (Y(mark.deg) - 10).toFixed(1) + '" font-size="11" font-weight="800" fill="#F43F5E" text-anchor="middle">' + mark.deg + '°</text>' : "";
+    return '<div class="card" style="box-shadow:none;border:1px solid var(--soft2,#EEF2F7);margin-top:10px"><div class="card-h"><div class="ic acc">📈</div><h2>الزاوية على التكرارات</h2></div>' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="120" preserveAspectRatio="none" role="img" aria-label="زاوية المفصل عند قاع كل تكرار">' +
+      '<path d="' + path + '" fill="none" stroke="#FDBA74" stroke-width="2"></path>' + dots + lab + '</svg>' +
+      '<div class="fl-note" style="margin-top:4px">زاوية ' + flEsc(jointName || "المفصل") + ' عند قاع كل تكرار · الوسيط ' + Math.round(med) + '° · ' +
+      (mark ? 'التكرار اللي كسر النمط: ' + mark.n + ' (' + mark.deg + '°، فارق ' + Math.round(mark.d) + '° عن الوسيط)' : 'التكرارات متساوية، مفيش تكرار شاذ') +
+      ' · القراية من لقطة واحدة بتفرق حوالي ±٧°</div></div>';
+  }
+
   function flResultSheet(o) {
     flCss();
     const L = flLiftOf(o.lift);
@@ -903,6 +931,7 @@
       <div class="card" style="box-shadow:none;border:1px solid var(--soft2,#EEF2F7)"><div class="card-h"><div class="ic acc">✅</div><h2>تفاصيل التقييم</h2></div>
         ${checks.map(c => `<div class="fl-check"><span class="fl-dot ${c.tone}"></span><div class="fl-cb"><b>${flEsc(c.label)}</b><small>${flEsc(c.val)}</small>${c.tip && c.tone !== "ok" ? `<span class="fl-ct">💡 ${flEsc(c.tip)}</span>` : ""}</div>${c.tone === "na" ? `<b style="color:#94A3B8">—</b>` : c.pts ? `<b style="color:#BE123C">-${c.pts}</b>` : `<b style="color:#15803D">✓</b>`}</div>`).join("")}</div>
       ${o.barPath ? flBarPathSVG(o.barPath, o.lift) : ""}
+      ${repList.length > 1 ? flRepChart(repList, (L && L.joint) || null) : ""}
       ${repList.length ? `<div class="card" style="box-shadow:none;border:1px solid var(--soft2,#EEF2F7);margin-top:10px"><div class="card-h"><div class="ic dark">🔁</div><h2>العدات (${repList.length})</h2></div><div class="fl-reps">
         ${repList.map((r, i) => `<div class="fl-rep" data-t="${r.t0}"><span class="n">${i + 1}</span><div><b>${r.peak ? "ارتفاع" : "عمق"} ${flN(r.bottom)}°</b> <small>· نزول ${flN(r.down, 1)} ث · طلوع ${flN(r.up, 1)} ث · ${flN(r.dur, 1)} ث</small></div></div>`).join("")}</div></div>` : ""}
       <div id="flVidHost"></div>
