@@ -898,17 +898,17 @@
     pts.forEach(p => { const d = Math.abs(p.deg - med); if (!worst || d > worst.d) worst = { n: p.n, deg: p.deg, d: d }; });
     const mark = worst && worst.d >= 8 ? worst : null;
     const lo = Math.min.apply(null, pts.map(p => p.deg)) - 6, hi = Math.max.apply(null, pts.map(p => p.deg)) + 6;
-    const W = 320, H = 120, pad = 14;
+    const W = 600, H = 170, pad = 18;
     const X = i => pad + (pts.length === 1 ? 0 : i * (W - pad * 2) / (pts.length - 1));
     const Y = d => H - pad - ((d - lo) / Math.max(1, hi - lo)) * (H - pad * 2);
     const path = pts.map((p, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(p.deg).toFixed(1)).join(" ");
     const dots = pts.map((p, i) => {
       const on = mark && mark.n === p.n;
-      return '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(p.deg).toFixed(1) + '" r="' + (on ? 5.5 : 3.4) + '" fill="' + (on ? "#F43F5E" : "#F97316") + '"></circle>';
+      return '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(p.deg).toFixed(1) + '" r="' + (on ? 7 : 4.6) + '" fill="' + (on ? "#F43F5E" : "#F97316") + '"></circle>';
     }).join("");
     const lab = mark ? '<text x="' + X(mark.n - 1).toFixed(1) + '" y="' + (Y(mark.deg) - 10).toFixed(1) + '" font-size="11" font-weight="800" fill="#F43F5E" text-anchor="middle">' + mark.deg + '°</text>' : "";
     return '<div class="card" style="box-shadow:none;border:1px solid var(--soft2,#EEF2F7);margin-top:10px"><div class="card-h"><div class="ic acc">📈</div><h2>الزاوية على التكرارات</h2></div>' +
-      '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="120" preserveAspectRatio="none" role="img" aria-label="زاوية المفصل عند قاع كل تكرار">' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;height:auto" preserveAspectRatio="xMidYMid meet" role="img" aria-label="زاوية المفصل عند قاع كل تكرار">' +
       '<path d="' + path + '" fill="none" stroke="#FDBA74" stroke-width="2"></path>' + dots + lab + '</svg>' +
       '<div class="fl-note" style="margin-top:4px">زاوية ' + flEsc(jointName || "المفصل") + ' عند قاع كل تكرار · الوسيط ' + Math.round(med) + '° · ' +
       (mark ? 'التكرار اللي كسر النمط: ' + mark.n + ' (' + mark.deg + '°، فارق ' + Math.round(mark.d) + '° عن الوسيط)' : 'التكرارات متساوية، مفيش تكرار شاذ') +
