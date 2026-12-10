@@ -292,8 +292,8 @@ function apHit(lms, x, y, W, H, radiusPx) {
    dense window around it: about nine frames per rep instead of re-reading the whole clip. Nothing
    here feeds the rep counter, the chart or the plausibility floor; those keep the coarse frames. */
 async function apTrackTimes(video, times, onProgress) {
-  const frames = [], errors = [], ph = { seek: 0, ready: 0, det: 0, n: 0 };
-  if (!video || !times || !times.length) return { frames, errors, ph };
+  const frames = [], errors = [];
+  if (!video || !times || !times.length) return { frames, errors };
   const duration = Number(video.duration) || 0;
   const vw = video.videoWidth || 640, vh = video.videoHeight || 360, m = Math.max(vw, vh), sc = m > 960 ? 960 / m : 1;
   const cv = document.createElement("canvas");
@@ -301,38 +301,25 @@ async function apTrackTimes(video, times, onProgress) {
   const ctx = cv.getContext("2d");
   const wasMuted = video.muted;
   try { video.muted = true; } catch (_) {}
-  /* Same seek contract as the main pass, including its early return: a target that is already the
-     decoded frame fires no "seeked" event at all, and waiting out the fallback for it is what made
-     the first version of this pass take eight minutes. */
-  const seek = async t => {
-    if (Math.abs(video.currentTime - t) < 0.005 && !video.seeking && video.readyState >= 2) return;
-    await new Promise(resolve => {
-      let timer, done = false;
-      const fin = () => { if (done) return; done = true; clearTimeout(timer); video.removeEventListener("seeked", fin); resolve(); };
-      video.addEventListener("seeked", fin, { once: true });
-      timer = setTimeout(fin, 600);
-      try { video.currentTime = Math.min(duration || t, Math.max(0, t)); } catch (e) { fin(); }
-    });
-  };
   for (let i = 0; i < times.length; i++) {
     const t = Math.min(duration || times[i], Math.max(0, times[i]));
     try {
-      const s0 = performance.now();
-      await seek(t);
-      const s1 = performance.now();
-      for (let k = 0; k < 6 && video.readyState < 2; k++) await new Promise(r => setTimeout(r, 50));
-      const s2 = performance.now();
+      await new Promise(resolve => {
+        let timer, done = false;
+        const fin = () => { if (done) return; done = true; clearTimeout(timer); video.removeEventListener("seeked", fin); resolve(); };
+        video.addEventListener("seeked", fin, { once: true });
+        timer = setTimeout(fin, 3000);
+        try { video.currentTime = t; } catch (e) { fin(); }
+      });
+      for (let k = 0; k < 30 && video.readyState < 2; k++) await new Promise(r => setTimeout(r, 50));
       ctx.drawImage(video, 0, 0, cv.width, cv.height);
-      if (!apBlank(cv)) {
-        const res = apLandmarker.detect(cv);
-        const lms = (res && res.landmarks && res.landmarks[0]) || null;
-        if (lms) frames.push({ t: +t.toFixed(3), lms: apPack(lms) });
-      }
-      const s3 = performance.now();
-      ph.seek += s1 - s0; ph.ready += s2 - s1; ph.det += s3 - s2; ph.n++;
+      if (apBlank(cv)) continue;
+      const res = apLandmarker.detect(cv);
+      const lms = (res && res.landmarks && res.landmarks[0]) || null;
+      if (lms) frames.push({ t: +t.toFixed(3), lms: apPack(lms) });
     } catch (e) { errors.push(String(e && e.message || e)); }
     if (onProgress) onProgress((i + 1) / times.length, "dense");
   }
   try { video.muted = wasMuted; } catch (_) {}
-  return { frames, errors, ph };
+  return { frames, errors };
 }
