@@ -98,36 +98,67 @@
     var P = S.primary || null;
     var checks = [];
     var baseNote = "", bSpread = 0, bottoms = [];
+    /* A rep the counter flagged as deep (bottom under 25 degrees on a knee or an elbow) is a
+       collapsed reading, not a position a human reached, so it is left out of the comparison and
+       named. Including it printed "the deepest rep went to 16 degrees" on his own bench clip,
+       which is exactly the undefendable number this tool must never show. */
+    var clean = [];
+    list.forEach(function (r, i) { if (!r.deep) clean.push(i); });
 
     /* top of every rep, read off the same smoothed series the counter used */
     var tops = list.map(function (r) {
       var mx = -Infinity, ti = r.i1;
       if (P && P.sm) for (var k = r.i0; k <= r.i1; k++) { var v = P.sm[k]; if (v != null && v > mx) { mx = v; ti = k; } }
-      return { v: isFinite(mx) ? mx : null, t: (P && P.t) ? P.t[ti] : r.t1 };
+      return { v: isFinite(mx) ? mx : null, t: (P && P.t) ? P.t[ti] : r.t1, i: ti };
     });
+
+    /* How much the series moves between two samples at an extreme. The clip is sampled at 5 to 6
+       frames per second, so the true bottom or top sits somewhere between two samples and the
+       reading can miss it by about half a step. A difference between reps that is not clearly
+       bigger than that step is measurement, not technique, and it must not become a fault: on a
+       coach's own demo clip a hair-trigger fault costs more than a missed one. */
+    var stepAt = function (idx) {
+      if (!P || !P.sm) return 0;
+      var v = P.sm[idx], a = P.sm[idx - 1], b = P.sm[idx + 1];
+      if (v == null) return 0;
+      var d = 0;
+      if (a != null) d = Math.max(d, Math.abs(v - a));
+      if (b != null) d = Math.max(d, Math.abs(v - b));
+      return d;
+    };
+    var botIdx = list.map(function (r) { var bi = r.i0, bv = Infinity; if (P && P.sm) for (var k = r.i0; k <= r.i1; k++) { var v = P.sm[k]; if (v != null && v < bv) { bv = v; bi = k; } } return bi; });
+    var cleanSteps = [];
+    clean.forEach(function (i) { cleanSteps.push(stepAt(botIdx[i])); });
+    var medStep = med(cleanSteps);
+    var stepGuard = Math.max(0, medStep * 2);
 
     /* 1. the bottom of every rep is not the same depth.
        A rep the counter flagged as deep (bottom under 25 degrees on a knee or an elbow) is a
        collapsed reading, not a position a human reached, so it is left out of the comparison and
        named. Including it printed "the deepest rep went to 16 degrees" on his own bench clip,
        which is exactly the undefendable number this tool must never show. */
-    var clean = [];
-    list.forEach(function (r, i) { if (!r.deep) clean.push(i); });
     var skipped = list.length - clean.length;
     if (skipped) baseNote = (baseNote ? baseNote + " " : "") + (skipped === 1 ? "عدّة واحدة" : skipped + " عدّات") + " قرايتها مش متتبَّعة (نزلت لزاوية مستحيلة) فمش داخلة في المقارنة.";
     var bottoms = clean.map(function (i) { return list[i].bottom; });
     if (bottoms.length >= MIN_REPS) {
       var bMin = Math.min.apply(null, bottoms), bMax = Math.max.apply(null, bottoms);
       var bSpread = bMax - bMin, bMed = med(bottoms), rom = RR.rom || 0;
-      if (bSpread >= DEPTH_SPREAD && (!rom || bSpread / rom >= 0.15)) {
+      if (bSpread >= Math.max(DEPTH_SPREAD, stepGuard) && (!rom || bSpread / rom >= 0.15)) {
         var shallow = clean[0];
         clean.forEach(function (i) { if (list[i].bottom > list[shallow].bottom) shallow = i; });
-        var hitD = clean.filter(function (i) { return Math.abs(list[i].bottom - bMed) >= Math.max(8, bSpread * 0.25); });
+        /* counted against the deepest rep, which is the coach's own best rep in that set, and only
+           when the gap is bigger than the sampling step: "did not get as low as your deepest rep"
+           is a statement about the set, while "differs from the median" would also count the
+           deepest rep as the odd one out. */
+        var dGuard = Math.max(10, medStep * 2);
+        var hitD = clean.filter(function (i) { return list[i].bottom - bMin > dGuard; });
         checks.push({
           key: "depth", n: hitD.length, label: NAME[fam].depth, fix: FIX[fam].depth, pri: 1,
           rep: shallow,
           detail: "أعمق عدّة نزلت لـ" + r0(bMin) + "°، والعدّة " + (shallow + 1) + " نزلت لـ" + r0(bMax) + "° بس (" + r0(bSpread) + "° فرق)."
         });
+      } else if (bSpread > 0 && bSpread < Math.max(DEPTH_SPREAD, stepGuard)) {
+        baseNote = (baseNote ? baseNote + " " : "") + "العدّات نزلت لزوايا مختلفة بفرق " + r0(bSpread) + "°، والقياس نفسه بيتحرك " + r0(medStep) + "° بين لقطتين، فالفرق ده مش أكبر من اللي القياس يفوّته — مش هنسمّيه غلطة.";
       }
     }
 
@@ -135,7 +166,8 @@
     var tv = clean.map(function (i) { return tops[i].v; }).filter(function (v) { return v != null; });
     if (tv.length >= MIN_REPS) {
       var tMin = Math.min.apply(null, tv), tMax = Math.max.apply(null, tv), tSpread = tMax - tMin, tMed = med(tv);
-      if (tSpread >= TOP_SPREAD) {
+      var tStep = med(clean.map(function (i) { return tops[i].v != null ? stepAt(tops[i].i) : 0; }));
+      if (tSpread >= Math.max(TOP_SPREAD, tStep * 2)) {
         var lowTop = clean[0], lowV = Infinity;
         clean.forEach(function (i) { if (tops[i].v != null && tops[i].v < lowV) { lowV = tops[i].v; lowTop = i; } });
         var hitT = clean.filter(function (i) { return tops[i].v != null && Math.abs(tops[i].v - tMed) >= Math.max(10, tSpread * 0.25); });
