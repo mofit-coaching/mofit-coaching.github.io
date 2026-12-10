@@ -744,7 +744,7 @@ function anLoadScript(src) {
 let anAutoScriptP = null;
 function anAutoScript() {
   if (window.apInit) return Promise.resolve();
-  if (!anAutoScriptP) anAutoScriptP = anLoadScript("pose-auto.js?v=miss7-20261210").catch(e => { anAutoScriptP = null; throw e; });
+  if (!anAutoScriptP) anAutoScriptP = anLoadScript("pose-auto.js?v=miss8-20261210").catch(e => { anAutoScriptP = null; throw e; });
   return anAutoScriptP;
 }
 const anPhotoCache = {};
@@ -1052,6 +1052,7 @@ AN.trackGo = async () => {
           track.dense = dres.frames;
           track.msDense = Math.round(performance.now() - d0);
           track.denseAsked = dtimes.length;
+          track.densePh = dres.ph || null;
         }
       }
     } catch (e) { console.warn("MOFIT dense pass skipped", e); }
