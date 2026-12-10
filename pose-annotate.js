@@ -610,8 +610,10 @@ function anDrawTools(root) {
   const cmpBtn = t.querySelector('[data-an="cmp"]');
   if (cmpBtn) cmpBtn.onclick = () => {
     const v = root.querySelector("video"); if (!v || !v.src) return;
-    const t = AN && AN.auto && AN.auto.track;
-    openCompare(v.src, (AN && AN.checkin && AN.checkin.exercise) || "", AN && AN.checkin && AN.checkin.id, (t && (t.seriesV1 || null)) || null);
+    const tr = (AN && AN.auto && AN.auto.track)
+      || (AN && AN.moments && (AN.moments.find(m => m.id === "__track") || {}).track)
+      || null;
+    openCompare(v.src, (AN && AN.checkin && AN.checkin.exercise) || "", AN && AN.checkin && AN.checkin.id, tr);
   };
   const vb = t.querySelector('[data-an="variant"]');
   if (vb && AN.auto) vb.textContent = AN.auto.variant === "lite" ? "⚙️ خفيف" : "⚙️ عالية";
@@ -1143,7 +1145,7 @@ function cmpCss() {
 }
 function cmpSlug(v) { return String(v || "").trim().replace(/\s+/g, "-").slice(0, 40); }
 
-async function openCompare(clientUrl, clientEx, checkinId, clientSeries) {
+async function openCompare(clientUrl, clientEx, checkinId, clientTrack) {
   cmpCss();
   if (document.getElementById("cmpRoot")) return;
   const root = document.createElement("div");
@@ -1179,7 +1181,7 @@ async function openCompare(clientUrl, clientEx, checkinId, clientSeries) {
   if (clientUrl && !/^(blob:|data:)/.test(clientUrl)) { // signed URL would taint the canvas; swap in a blob when fetch allows
     fetch(clientUrl).then(r => (r.ok ? r.blob() : null)).then(b => { if (b) cv.src = URL.createObjectURL(b); }).catch(() => {});
   }
-  const state = { cDeg: null, rDeg: null, joint: 0, clientEx: clientEx || "", refEx: "", clientSeries: clientSeries || null, refAnalysis: null };
+  const state = { cDeg: null, rDeg: null, joint: 0, clientEx: clientEx || "", refEx: "", clientTrack: clientTrack || null, refAnalysis: null };
   q("cex").value = state.clientEx;
   const close = () => { root.remove(); document.body.style.overflow = ""; };
   q("close").onclick = close;
@@ -1201,65 +1203,43 @@ async function openCompare(clientUrl, clientEx, checkinId, clientSeries) {
      rep, descending or ascending, and how far through. Both sides come from the stored angle series,
      so nothing is rescanned. Rep boundaries are found from the series with the same thresholds the
      library analysis uses. If a side has no series, or the joint barely moves, it says so. */
-  const seriesReps = (ser, k) => {
-    if (!ser || !ser.t || !ser.a) return null;
-    const raw = [];
-    for (let i = 0; i < ser.t.length; i++) { const row = ser.a[i]; const d = row ? row[k] : null; if (d != null) raw.push({ t: ser.t[i], deg: d }); }
-    if (raw.length < 6) return null;
-    /* Smooth first: single-frame jitter of a few degrees otherwise reads as extra reps and throws
-       the phase off. Same 3-point average the library analysis uses before it counts. */
-    const pts = raw.map((p, i) => {
-      const w = raw.slice(Math.max(0, i - 1), Math.min(raw.length, i + 2));
-      return { t: p.t, deg: w.reduce((a, b) => a + b.deg, 0) / w.length };
-    });
-    const vals = pts.map(p => p.deg).sort((a, b) => a - b);
-    const lo = vals[Math.floor(vals.length * 0.1)], hi = vals[Math.floor(vals.length * 0.9)], span = hi - lo;
-    /* 25° is the same floor the library uses to say a joint is actually moving. Below it the phase
-       is noise, so this returns null and the caller says the joint does not move instead of
-       inventing reps from jitter. */
-    if (span < 25) return { span: Math.round(span), reps: [] };
-    const downAt = lo + span * 0.3, upAt = lo + span * 0.7;
-    const reps = []; let ph = "up", segStart = null, lowPt = null;
-    for (const p of pts) {
-      if (ph === "up" && p.deg <= downAt) { ph = "down"; segStart = p.t; lowPt = p; }
-      else if (ph === "down") {
-        if (!lowPt || p.deg < lowPt.deg) lowPt = p;
-        if (p.deg >= upAt) { reps.push({ start: segStart, bottom: lowPt.t, end: p.t }); ph = "up"; lowPt = null; }
-      }
-    }
-    return { reps, pts, span: Math.round(span) };
-  };
-  const phaseAt = (model, t) => {
-    const reps = model.reps;
-    for (let i = 0; i < reps.length; i++) {
-      const r = reps[i];
-      if (t >= r.start && t <= r.end) {
-        const d = r.bottom - r.start, u = r.end - r.bottom;
-        return t <= r.bottom ? { rep: i, part: "down", f: d > 0 ? (t - r.start) / d : 0 } : { rep: i, part: "up", f: u > 0 ? (t - r.bottom) / u : 0 };
-      }
-    }
-    return t < reps[0].start ? { rep: 0, part: "down", f: 0 } : { rep: reps.length - 1, part: "up", f: 1 };
-  };
-  const phaseLabel = p => `${p.part === "down" ? "نزول" : "صعود"} ${Math.round(p.f * 100)}٪ من التكرار ${p.rep + 1}`;
+  /* Same-angle match, aligned on the rep phase rather than on the closest angle alone: a knee at 90°
+     on the way down and a knee at 90° on the way up are different positions of the lift. Both sides
+     read the app's own rep counter, MofitPoseResults.summarize — the same one that produced the rep
+     count stored with every reference and the count a client already sees on their results page — so
+     this panel cannot contradict those numbers. Nothing is rescanned: the client side reads the track
+     already in memory (or the saved one), the reference side reads the rep boundaries saved with the
+     reference. When the counter declines a clip (body turning, joint not moving, no full cycle) the
+     panel says that and leaves the reference where it is instead of inventing a phase. */
   const matchPhase = () => {
     const info = q("matInfo");
-    const k = state.joint;
-    const cModel = seriesReps(state.clientSeries, k);
+    const say = m => { if (info) info.textContent = m; };
+    const tr = state.clientTrack;
+    if (!tr || !tr.frames || !tr.frames.length) return say("فيديو العميل ملوش تتبع محفوظ — اضغط «📈 تتبع» الأول، والمطابقة بتقرا من التتبع مش من الفيديو");
+    if (!window.MofitPoseResults) return say("أداة العدّ لسه بتحمّل — استنى ثانية وجرّب تاني");
+    const cs = MofitPoseResults.summarize(tr);
+    const cr = cs && cs.reps;
+    if (!cr || !cr.count) return say((cr && cr.reason) || "مفيش تكرارات مقروءة في فيديو العميل، فمفيش مرحلة أطابق عليها");
     const row = state.refRows && state.refRows[q("sel").value];
-    const rSer = row && row.analysis && row.analysis.series;
-    const rModel = seriesReps(rSer, k);
-    if (!state.clientSeries) { if (info) info.textContent = "فيديو العميل ملوش تحليل محفوظ — شغّل «تحليل» الأول عشان الزوايا تتخزن"; return; }
-    if (!cModel) { if (info) info.textContent = "مفيش زوايا مقروءة للمفصل ده في فيديو العميل"; return; }
-    if (!cModel.reps.length) { if (info) info.textContent = `المفصل المختار مش متحرك في فيديو العميل (مداه ${cModel.span}°) — المطابقة بالمرحلة محتاجة مفصل بيتحرك، زي الكوع في السحب`; return; }
-    if (!rModel) { if (info) info.textContent = "المرجع مالوش تحليل زوايا محفوظ"; return; }
-    if (!rModel.reps.length) { if (info) info.textContent = `المفصل المختار مش متحرك في المرجع (مداه ${rModel.span}°) — اختار المفصل اللي بيتحرك`; return; }
-    const cp = phaseAt(cModel, q("cv").currentTime);
-    const r = rModel.reps[Math.min(cp.rep, rModel.reps.length - 1)];
-    const d = r.bottom - r.start, u = r.end - r.bottom;
-    const tRef = cp.part === "down" ? r.start + cp.f * d : r.bottom + cp.f * u;
-    q("rv").currentTime = Math.max(0, Math.min(tRef, q("rv").duration || tRef));
-    if (info) info.textContent = `العميل: ${phaseLabel(cp)} · المرجع وقف عند التكرار ${Math.min(cp.rep + 1, rModel.reps.length)} ${cp.part === "down" ? "نزول" : "صعود"} ${Math.round(cp.f * 100)}٪ (${tRef.toFixed(1)} ث)`;
-    if (cModel.reps.length !== rModel.reps.length && info) info.textContent += ` · عدد التكرارات مختلف (${cModel.reps.length} مقابل ${rModel.reps.length}) فالمطابقة على نفس رقم التكرار`;
+    const rr = row && row.analysis && row.analysis.reps;
+    if (!rr || !rr.length) return say("المرجع مالوش تكرارات محفوظة — أعد تحليله من مكتبة المراجع عشان المرحلة تتطابق");
+    const t = q("cv").currentTime;
+    const c = cr.list.find(x => t >= x.t0 - 0.06 && t <= x.t1 + 0.06);
+    if (!c) return say(`المؤشر على ${t.toFixed(1)} ث، وده برّه التكرارات اللي اتعدّت (${cr.list[0].t0.toFixed(1)}–${cr.list[cr.list.length - 1].t1.toFixed(1)} ث) — حط المؤشر جوّه تكرار`);
+    const down = t <= c.tBottom;
+    const span = down ? c.tBottom - c.t0 : c.t1 - c.tBottom;
+    const f = span > 0 ? Math.min(1, Math.max(0, (t - (down ? c.t0 : c.tBottom)) / span)) : 0;
+    const ci = cr.list.indexOf(c);
+    const ri = Math.min(ci, rr.length - 1);
+    const r = rr[ri];
+    const rs = down ? r.bottom - r.start : r.end - r.bottom;
+    const tRef = down ? r.start + f * rs : r.bottom + f * rs;
+    const dur = q("rv").duration || 0;
+    q("rv").currentTime = Math.max(0, Math.min(tRef, dur || tRef));
+    const pct = Math.round(f * 100);
+    let msg = `العميل: ${down ? "نزول" : "صعود"} ${pct}٪ من التكرار ${ci + 1} من ${cr.count} (${cr.name}) · المرجع: التكرار ${ri + 1} ${down ? "نزول" : "صعود"} ${pct}٪ (${tRef.toFixed(1)} ث)`;
+    if (cr.count !== rr.length) msg += ` · عدد التكرارات مختلف (${cr.count} مقابل ${rr.length}) فالمطابقة على نفس رقم التكرار`;
+    say(msg);
   };
   const drawAngle = (ctx, canvas, lms, spec) => {
     const W = canvas.width, H = canvas.height;
