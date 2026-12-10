@@ -265,7 +265,7 @@
     }
     /* Plausibility: a joint cannot travel further than its own anatomy. A rep whose travel is past that
        is a broken series, not a measurement, so it is refused instead of printed. Smoke alarm only. */
-    var MAXTRAVEL = { "الركبة": 120, "الكوع": 160, "الورك": 150 };
+    var MAXTRAVEL = { "الركبة": 120, "الكوع": 160, "الورك": 130 };
     var repClear = function () { return true; };
     var JV = { "الركبة": [23, 25, 27], "الكوع": [11, 13, 15], "الورك": [11, 23, 25] };
     var repVis = function (name, i0, i1) {
