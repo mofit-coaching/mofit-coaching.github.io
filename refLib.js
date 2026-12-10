@@ -700,9 +700,21 @@ async function viewRefs(el) {
         if (!br || !bc) { if (gnote) gnote.textContent = (!lr && !lc) ? "محرك التتبع مش محمّل — جرّب المحاذاة تاني" : "مفيش جسم واضح في اللقطة دي"; return; }
         const k = br.h / bc.h;
         if (!isFinite(k) || k <= 0) { if (gnote) gnote.textContent = "مقدرتش أحسب الحجم — جرّب لقطة تانية"; return; }
-        const dx = (br.cx - bc.cx) * 100, dy = (br.cy - bc.cy) * 100;
-        gcv.style.transform = "translate(" + dx.toFixed(2) + "%, " + dy.toFixed(2) + "%) scale(" + k.toFixed(3) + ")";
-        if (gnote) gnote.textContent = "متظبط · المرجع " + tR.toFixed(2) + "ث · العميل " + tC.toFixed(2) + "ث · حجم " + (Math.round(k * 100) / 100) + "×";
+        /* كل فيديو بيتعرض بـ object-fit:contain، فالنقاط المتطبّعة بتتحول لمساحة المحتوى الفعلية
+           قبل ما نحسب الإزاحة بالبكسل. التحريك بالبكسل مش بالنسبة عشان ميتضاعفش مع التكبير. */
+        const rect = ghostPad.getBoundingClientRect();
+        const cw = rect.width, ch = rect.height;
+        const box = (vw, vh) => {
+          const va = (vw || 1) / (vh || 1), ca = cw / ch;
+          return va > ca ? { w: cw, h: cw / va } : { w: ch * va, h: ch };
+        };
+        const bR = box(gv.videoWidth, gv.videoHeight), bC = box(gcv.videoWidth, gcv.videoHeight);
+        const kk = (br.h * bR.h) / (bc.h * bC.h);
+        const cxC = (cw - bC.w) / 2 + bc.cx * bC.w, cyC = (ch - bC.h) / 2 + bc.cy * bC.h;
+        const cxR = (cw - bR.w) / 2 + br.cx * bR.w, cyR = (ch - bR.h) / 2 + br.cy * bR.h;
+        const dxPx = cxR - (cw / 2 + kk * (cxC - cw / 2)), dyPx = cyR - (ch / 2 + kk * (cyC - ch / 2));
+        gcv.style.transform = "translate(" + dxPx.toFixed(1) + "px, " + dyPx.toFixed(1) + "px) scale(" + kk.toFixed(3) + ")";
+        if (gnote) gnote.textContent = "متظبط · المرجع " + tR.toFixed(2) + "ث · العميل " + tC.toFixed(2) + "ث · حجم " + (Math.round(kk * 100) / 100) + "×";
       } catch (e) { if (gnote) gnote.textContent = "المحاذاة فشلت"; }
     };
 
