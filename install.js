@@ -59,6 +59,7 @@
 
   function dismiss(el,btn){
     try{ document.body.classList.remove("has-install"); }catch(e){}
+    try{ document.documentElement.style.setProperty("--mofit-sheet","0px"); }catch(e){}
     try{ el.hideDialog&&el.hideDialog(); }catch(e){}
     try{ el.remove(); }catch(e){}
     if(btn&&btn.parentNode) btn.parentNode.removeChild(btn);
@@ -89,6 +90,12 @@
           const gap=navGap();
           document.documentElement.style.setProperty('--mofit-nav',gap+'px');
           el.style.setProperty('--mofit-nav',gap+'px');
+          /* Dec 10: the sheet covers the bottom of whatever screen is open, so the page needs that
+             much extra scroll room or the last control sits under it and taps land on the sheet. */
+          const sr=el.shadowRoot;
+          const sEl=sr&&(sr.querySelector('pwa-bottom-sheet')||sr.querySelector('.install-dialog'));
+          const sRect=sEl?sEl.getBoundingClientRect():null;
+          document.documentElement.style.setProperty('--mofit-sheet',(sRect&&sRect.height>0?Math.round(sRect.height):84)+'px');
           styleTree(el,SHADOW_CSS,'layout');
           styleTree(el,COMPACT_CSS,'compact');
         };
