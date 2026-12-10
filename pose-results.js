@@ -317,7 +317,12 @@
          away instead of quietly shortening the set. */
       var drop = { flat: 0, short: 0, nodescent: 0, lowvis: 0, travel: 0 };
       var kept = reps.filter(function (r) {
-        if (r.bottom < 25) { drop.flat++; return false; }
+        /* A bottom under 25 degrees on a knee or an elbow is not a position a human reaches: the
+           series has collapsed at the deepest point. That is a fault in the reading, not proof the
+           rep did not happen, so the rep stays and is flagged deep instead of being deleted. It is
+           the third filter caught deleting real reps, on his own clip and on the bench reference. */
+        if (r.bottom < 15) { drop.flat++; return false; }
+        if (r.bottom < 25) { r.deep = true; c.deepN = (c.deepN || 0) + 1; }
         if (r.dur < 0.6) { drop.short++; return false; }
         if (r.down < 0.15) { drop.nodescent++; return false; }
         if (repVis(c.name, r.i0, r.i1) < 0.5) { drop.lowvis++; return false; }
@@ -355,7 +360,7 @@
       var reps = best.reps;
       var res = { name: P.name, count: reps.length, list: reps, rom: P.rom, turning: P.turning, bodyTurn: bodyTurn,
         side: P.side, vis: P.vis, sideSwitches: P.switches, readFrac: Math.round(P.readFrac * 100) / 100,
-        dropped: P.dropped || null, longReps: P.longN || 0 };
+        dropped: P.dropped || null, longReps: P.longN || 0, deepReps: P.deepN || 0 };
       if (!reps.length) {
         res.reason = P.broken ? ("سلسلة الزاوية على " + P.name + " بتتحرك أكتر من اللي المفصل يقدر عليه (أكتر من " + P.maxTravel + "°) — دي قراية مكسورة مش عدد.")
           : P.turning ? ("المفصل اللي بنقيسه (" + P.name + ") مش ظاهر كفاية في جزء كبير من الفيديو، فمقدرناش نأكد دورة كاملة.")
@@ -503,6 +508,7 @@
         if (R.dropped.travel) cnt.push(R.dropped.travel + " حركة مستحيلة");
       }
       if (R.longReps) cnt.push(R.longReps + " عدّة طويلة بشكل غريب");
+      if (R.deepReps) cnt.push(R.deepReps + " عدّة المفصل مش مقروء في أعمق نقطة");
       if (cnt.length) h += '<div class="mpr-note">الفحص استبعد: ' + cnt.join(" · ") + ".</div>";
       if (R.gaps && R.gaps.length) h += '<div class="mpr-note">ممكن يكون فيه عدّة ناقصة: المسافة بين ' + n1(R.gaps[0].from) + ' و ' + n1(R.gaps[0].to) + ' ث أطول من إيقاع المجموعة (' + n1(R.gaps[0].sec) + ' ث).</div>';
     } else {
