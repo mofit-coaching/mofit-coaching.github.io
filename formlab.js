@@ -906,7 +906,7 @@
       const on = mark && mark.n === p.n;
       return '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(p.deg).toFixed(1) + '" r="' + (on ? 7 : 4.6) + '" fill="' + (on ? "#F43F5E" : "#F97316") + '"></circle>';
     }).join("");
-    const lab = mark ? '<text x="' + X(mark.n - 1).toFixed(1) + '" y="' + (Y(mark.deg) - 10).toFixed(1) + '" font-size="11" font-weight="800" fill="#F43F5E" text-anchor="middle">' + mark.deg + '°</text>' : "";
+    const lab = mark ? '<text x="' + X(mark.n - 1).toFixed(1) + '" y="' + (Y(mark.deg) - 17).toFixed(1) + '" font-size="11" font-weight="800" fill="#F43F5E" text-anchor="middle">' + mark.deg + '°</text>' : "";
     return '<div class="card" style="box-shadow:none;border:1px solid var(--soft2,#EEF2F7);margin-top:10px"><div class="card-h"><div class="ic acc">📈</div><h2>الزاوية على التكرارات</h2></div>' +
       '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;height:auto" preserveAspectRatio="xMidYMid meet" role="img" aria-label="زاوية المفصل عند قاع كل تكرار">' +
       '<path d="' + path + '" fill="none" stroke="#FDBA74" stroke-width="2"></path>' + dots + lab + '</svg>' +
