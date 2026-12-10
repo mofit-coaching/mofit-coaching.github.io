@@ -1,0 +1,299 @@
+/* MOFIT automatic mistake marking (coach video tool).
+   Finds the one fault that repeats most in a set and marks the frame where it happens.
+
+   Where the numbers come from: the same measured joint series the rep counter uses
+   (MofitPoseResults.summarize on the saved landmark frames). Nothing here guesses. A check
+   either fires on a reading taken off that series, or it is named as not measured. A clip whose
+   series is refused by the counter prints the counter's refusal instead of a fault, and a set
+   with fewer than three readable reps prints nothing at all: "most common" is not a claim you
+   can make from one rep.
+
+   Limits this module states out loud, on the card, every time: the reading is a camera-plane
+   joint angle at 5 to 6 frames per second, so a single frame is plus or minus 7 degrees and the
+   thresholds below sit well clear of that. Bar path, elbow flare, back rounding and knee valgus
+   are not in the series at all, so they are listed as not measured rather than dropped silently.
+
+   API (window.MofitMistakes):
+     analyze(track, opts)                -> finding (pure, testable)
+     draw(ctx, W, H, track, finding, t)  -> paints the marker on the studio overlay canvas
+     card(finding, onSeek)               -> DOM element for the studio
+     section(finding)                    -> HTML for the results sheet
+   opts: { exercise }   the tagged exercise name, same string the rep counter takes. */
+(function () {
+  "use strict";
+
+  var TRIPLE = {
+    "الركبة": [[23, 25, 27], [24, 26, 28]],
+    "الكوع": [[11, 13, 15], [12, 14, 16]],
+    "الورك": [[11, 23, 25], [12, 24, 26]]
+  };
+  var FAM = { "الركبة": "knee", "الكوع": "elbow", "الورك": "hip" };
+
+  /* Thresholds. Every one of them is a spread between reps of the same set, never a single frame,
+     and every one sits far above the plus or minus 7 degree single-frame reading error. */
+  var MIN_REPS = 3;
+  var DEPTH_SPREAD = 20;   /* degrees between the deepest and the shallowest rep bottom */
+  var TOP_SPREAD = 22;     /* degrees between the highest and the lowest rep top */
+  var FAST_DOWN_SEC = 0.55;
+  var FAST_DOWN_RATIO = 0.5;
+
+  var NAME = {
+    knee: { depth: "العمق مش ثابت", top: "الوقفة فوق مش ثابتة", tempo: "نزول سريع من غير تحكم" },
+    elbow: { depth: "الرجوع مش كامل كل عدّة", top: "القفل فوق مش ثابت", tempo: "نزول سريع من غير تحكم" },
+    hip: { depth: "مدى الحركة مش ثابت", top: "الوقوف مش ثابت", tempo: "نزول سريع من غير تحكم" }
+  };
+  var FIX = {
+    knee: {
+      depth: "انزل لنفس العمق كل عدّة: علّم على النقطة اللي وصلتها في أعمق عدّة، وكل عدّة تنزل لها.",
+      top: "قف لنفس الطول كل عدّة، مش عدّة كاملة وعدّة ناقصة.",
+      tempo: "انزل بتحكم في حوالي ثانيتين، من غير ما تسيب الوزن ينزل بسرعة."
+    },
+    elbow: {
+      depth: "رجّع البار لنفس النقطة كل عدّة، مش عدّة لصدرك وعدّة نص الطريق.",
+      top: "اقفل الكوع لنفس الطول كل عدّة قبل العدّة اللي بعدها.",
+      tempo: "انزل بتحكم في حوالي ثانيتين، من غير ما تسيب الوزن ينزل بسرعة."
+    },
+    hip: {
+      depth: "انزل لنفس النقطة كل عدّة، مش عدّة كاملة وعدّة نص.",
+      top: "اقف كامل في آخر كل عدّة، مش نص وقفة.",
+      tempo: "انزل بتحكم، من غير ما تسيب الوزن يشدّك لتحت."
+    }
+  };
+  var BLIND = {
+    knee: "مسار الركبة على الجنب، ثبات الكعب، تقويس الضهر",
+    elbow: "مسار البار، فتح الكوع، تقويس الضهر",
+    hip: "تقويس الضهر، البار بعيد عن الجسم، مسار الركبة"
+  };
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function med(a) { var v = a.filter(function (x) { return x != null; }).sort(function (x, y) { return x - y; }); return v.length ? v[Math.floor(v.length / 2)] : 0; }
+  function r0(v) { return Math.round(v); }
+  function f1(v) { return (Math.round(v * 10) / 10).toFixed(1); }
+
+  function frameNear(track, t) {
+    var fr = (track && track.frames) || [];
+    if (!fr.length) return null;
+    var lo = 0, hi = fr.length - 1;
+    while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (fr[mid].t <= t) lo = mid; else hi = mid - 1; }
+    return fr[lo];
+  }
+
+  /* ---------- the analysis ---------- */
+  function analyze(track, opts) {
+    opts = opts || {};
+    var R = window.MofitPoseResults;
+    if (!R || !R.summarize) return null;
+    if (!track || !track.frames || !track.frames.length) return { ok: false, why: "مفيش تحليل للفيديو ده لسه." };
+    var S = null;
+    try { S = R.summarize(track, { exercise: opts.exercise || "" }); } catch (e) { S = null; }
+    if (!S) return { ok: false, why: "التحليل مقدرش يقرا الفيديو ده." };
+    var RR = S && S.reps;
+    if (!RR || !RR.count) return { ok: false, why: (RR && RR.reason) || "مفيش عدّات مقروءة في الفيديو ده." };
+    var list = RR.list || [];
+    if (list.length < MIN_REPS)
+      return { ok: false, why: "المجموعة فيها " + list.length + " عدّة مقروءة بس — مش هنقول \"غلطة متكررة\" من أقل من " + MIN_REPS + ".", count: list.length };
+
+    var joint = RR.name || "";
+    var fam = FAM[joint] || "elbow";
+    var P = S.primary || null;
+    var checks = [];
+
+    /* top of every rep, read off the same smoothed series the counter used */
+    var tops = list.map(function (r) {
+      var mx = -Infinity, ti = r.i1;
+      if (P && P.sm) for (var k = r.i0; k <= r.i1; k++) { var v = P.sm[k]; if (v != null && v > mx) { mx = v; ti = k; } }
+      return { v: isFinite(mx) ? mx : null, t: (P && P.t) ? P.t[ti] : r.t1 };
+    });
+
+    /* 1. the bottom of every rep is not the same depth */
+    var bottoms = list.map(function (r) { return r.bottom; });
+    var bMin = Math.min.apply(null, bottoms), bMax = Math.max.apply(null, bottoms);
+    var bSpread = bMax - bMin, bMed = med(bottoms), rom = RR.rom || 0;
+    if (bSpread >= DEPTH_SPREAD && (!rom || bSpread / rom >= 0.15)) {
+      var shallow = 0;
+      list.forEach(function (r, i) { if (r.bottom > list[shallow].bottom) shallow = i; });
+      var hitD = list.map(function (r, i) { return Math.abs(r.bottom - bMed) >= Math.max(8, bSpread * 0.25) ? i : -1; }).filter(function (i) { return i >= 0; });
+      checks.push({
+        key: "depth", n: hitD.length, label: NAME[fam].depth, fix: FIX[fam].depth, pri: 1,
+        rep: shallow,
+        detail: "أعمق عدّة نزلت لـ" + r0(bMin) + "°، والعدّة " + (shallow + 1) + " نزلت لـ" + r0(bMax) + "° بس (" + r0(bSpread) + "° فرق)."
+      });
+    }
+
+    /* 2. the top of every rep is not the same height */
+    var tv = tops.map(function (x) { return x.v; }).filter(function (v) { return v != null; });
+    if (tv.length >= MIN_REPS) {
+      var tMin = Math.min.apply(null, tv), tMax = Math.max.apply(null, tv), tSpread = tMax - tMin, tMed = med(tv);
+      if (tSpread >= TOP_SPREAD) {
+        var lowTop = 0, lowV = Infinity;
+        tops.forEach(function (x, i) { if (x.v != null && x.v < lowV) { lowV = x.v; lowTop = i; } });
+        var hitT = tops.map(function (x, i) { return (x.v != null && Math.abs(x.v - tMed) >= Math.max(10, tSpread * 0.25)) ? i : -1; }).filter(function (i) { return i >= 0; });
+        checks.push({
+          key: "top", n: hitT.length, label: NAME[fam].top, fix: FIX[fam].top, pri: 2,
+          rep: lowTop,
+          detail: "أعلى قفل " + r0(tMax) + "°، والعدّة " + (lowTop + 1) + " وقفت عند " + r0(lowV) + "° (" + r0(tSpread) + "° فرق)."
+        });
+      }
+    }
+
+    /* 3. a rep dropped much faster than the rest of the set */
+    var downs = list.map(function (r) { return r.down; });
+    var dMed = med(downs);
+    var fast = [];
+    list.forEach(function (r, i) { if (r.down <= Math.max(0.3, dMed * FAST_DOWN_RATIO) && r.down < FAST_DOWN_SEC) fast.push(i); });
+    if (fast.length >= 2 || (fast.length === 1 && list.length <= 4)) {
+      var worst = fast.reduce(function (a, i) { return list[i].down < list[a].down ? i : a; }, fast[0]);
+      checks.push({
+        key: "tempo", n: fast.length, label: NAME[fam].tempo, fix: FIX[fam].tempo, pri: 3,
+        rep: worst,
+        detail: "العدّة " + (worst + 1) + " نزلت في " + f1(list[worst].down) + "ث، ومتوسط نزول المجموعة " + f1(dMed) + "ث."
+      });
+    }
+
+    var base = {
+      ok: true, count: list.length, joint: joint, side: RR.side || "يمين", rom: rom,
+      blind: BLIND[fam] + "، وأي حاجة برة مستوى الكاميرا",
+      checked: "العمق، ثبات القفل، سرعة النزول", version: 1
+    };
+    if (!checks.length) {
+      base.mark = null;
+      base.why = "مفيش غلطة متكررة في اللي بنقيسه: العمق فرقه " + r0(bSpread) + "°، والقفل " + (tv.length ? r0(Math.max.apply(null, tv) - Math.min.apply(null, tv)) + "°" : "—") + "، والنزول منتظم.";
+      return base;
+    }
+    checks.sort(function (a, b) { return (b.n - a.n) || (a.pri - b.pri); });
+    var win = checks[0], r = list[win.rep];
+    base.finding = { key: win.key, label: win.label, fix: win.fix, detail: win.detail, n: win.n };
+    base.others = checks.slice(1).map(function (c) { return { label: c.label, n: c.n, rep: c.rep + 1 }; });
+    base.mark = {
+      n: win.rep + 1, t0: r.t0, t1: r.t1, tBottom: r.tBottom,
+      joint: joint, side: base.side, key: win.key, label: win.label
+    };
+    return base;
+  }
+
+  /* ---------- drawing on the overlay canvas ---------- */
+  function draw(ctx, W, H, track, M, t) {
+    var mk = M && M.mark;
+    if (!mk || !track) return;
+    if (t < mk.t0 - 0.25 || t > mk.t1 + 0.25) return;
+    var f = frameNear(track, t);
+    if (!f || !f.lms) return;
+    var tri = (TRIPLE[mk.joint] || [])[mk.side === "شمال" ? 0 : 1];
+    if (!tri) return;
+    var P = function (i) { var p = f.lms[i]; if (!p) return null; var v = p[2] == null ? 1 : p[2]; return v >= 0.3 ? { x: p[0] * W, y: p[1] * H } : null; };
+    var a = P(tri[0]), v = P(tri[1]), b = P(tri[2]);
+    if (!v) return;
+    var R = Math.max(22, W * 0.05);
+    var RED = "#F43F5E", DARK = "rgba(10,16,32,.86)";
+    ctx.save();
+    ctx.lineCap = "round";
+    /* the arc across the measured joint */
+    if (a && b) {
+      var a1 = Math.atan2(a.y - v.y, a.x - v.x), a2 = Math.atan2(b.y - v.y, b.x - v.x);
+      var d = a2 - a1;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      ctx.strokeStyle = RED; ctx.lineWidth = Math.max(3, W * 0.007);
+      ctx.shadowColor = "rgba(244,63,94,.75)"; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(v.x, v.y, R, a1, a1 + d, d < 0); ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "rgba(244,63,94,.55)"; ctx.lineWidth = Math.max(1.5, W * 0.003);
+      ctx.setLineDash([5, 6]);
+      ctx.beginPath(); ctx.moveTo(v.x, v.y); ctx.lineTo(a.x, a.y); ctx.moveTo(v.x, v.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    /* ring on the joint itself */
+    ctx.fillStyle = RED; ctx.shadowColor = "rgba(244,63,94,.9)"; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.arc(v.x, v.y, Math.max(5, W * 0.009), 0, 7); ctx.fill();
+    ctx.shadowBlur = 0;
+
+    /* the callout */
+    var txt = "غلطة " + mk.n + " · " + mk.label;
+    var fs = Math.max(13, Math.round(W * 0.030));
+    ctx.font = "800 " + fs + "px system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif";
+    ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    var tw = ctx.measureText(txt).width;
+    var padX = fs * 0.55, padY = fs * 0.42;
+    var bw = tw + padX * 2 + fs * 0.9, bh = fs + padY * 2;
+    var bx = Math.min(W - bw - 6, Math.max(6, v.x - bw / 2));
+    var by = v.y - R - bh - fs * 0.9;
+    if (by < 6) by = Math.min(H - bh - 6, v.y + R + fs * 0.9);
+    ctx.fillStyle = DARK;
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, Math.min(12, bh / 2)); ctx.fill();
+    ctx.strokeStyle = "rgba(244,63,94,.85)"; ctx.lineWidth = Math.max(1.5, W * 0.0025); ctx.stroke();
+    ctx.fillStyle = "#F43F5E";
+    ctx.beginPath(); ctx.arc(bx + bw - padX * 0.7, by + bh / 2, fs * 0.16, 0, 7); ctx.fill();
+    ctx.fillStyle = "#FEE2E2";
+    ctx.fillText(txt, bx + bw - padX * 1.5, by + bh / 2 + 1);
+    /* leader line from the box down to the joint */
+    ctx.strokeStyle = "rgba(244,63,94,.8)"; ctx.lineWidth = Math.max(1.5, W * 0.0025);
+    ctx.beginPath();
+    var lx = Math.min(bx + bw - padX, Math.max(bx + padX, v.x));
+    ctx.moveTo(lx, by + (by < v.y ? bh : 0));
+    ctx.lineTo(v.x, v.y - Math.max(6, W * 0.009));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ---------- studio card ---------- */
+  var CSS_ID = "mm-css";
+  function css() {
+    if (document.getElementById(CSS_ID)) return;
+    var s = document.createElement("style"); s.id = CSS_ID;
+    s.textContent =
+      ".mm-card{direction:rtl;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;margin:8px 10px 2px;padding:12px 13px;border-radius:16px;background:linear-gradient(160deg,rgba(244,63,94,.13),rgba(255,255,255,.03));border:1px solid rgba(244,63,94,.38);color:#E5EEF9;text-align:right;box-shadow:0 0 24px rgba(244,63,94,.14)}" +
+      ".mm-h{font-size:11.5px;font-weight:800;color:#FDA4AF;letter-spacing:.2px;display:flex;align-items:center;gap:6px;justify-content:flex-start;direction:rtl}" +
+      ".mm-nm{font-size:16.5px;font-weight:900;color:#fff;margin:6px 0 3px;line-height:1.3}" +
+      ".mm-dt{font-size:12.5px;color:#CBD5E1;line-height:1.6}" +
+      ".mm-fx{font-size:12.5px;color:#FDE68A;line-height:1.6;margin-top:6px}" +
+      ".mm-ot{font-size:11.5px;color:#94A3B8;margin-top:6px;line-height:1.55}" +
+      ".mm-bl{font-size:11px;color:#64748B;margin-top:8px;line-height:1.55;border-top:1px dashed rgba(148,163,184,.25);padding-top:7px}" +
+      ".mm-go{margin-top:9px;border:1px solid rgba(244,63,94,.5);background:rgba(244,63,94,.16);color:#fff;border-radius:11px;padding:7px 12px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer}" +
+      ".mm-sec{direction:rtl;margin-bottom:12px;padding:14px;border-radius:20px;background:linear-gradient(160deg,rgba(244,63,94,.14),rgba(255,255,255,.02));border:1px solid rgba(244,63,94,.4);text-align:right;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif}" +
+      ".mm-sec .mm-h{font-size:12px}" +
+      ".mm-sec .mm-nm{font-size:20px}" +
+      ".mm-sec .mm-dt,.mm-sec .mm-fx{font-size:13.5px}";
+    document.head.appendChild(s);
+  }
+
+  function body(M) {
+    if (!M) return "";
+    if (!M.ok) return '<div class="mm-dt">' + esc(M.why) + "</div>";
+    var h = "";
+    if (!M.mark) {
+      h += '<div class="mm-nm" style="color:#A7F3D0">مفيش غلطة متكررة</div>';
+      h += '<div class="mm-dt">' + esc(M.why) + "</div>";
+    } else {
+      h += '<div class="mm-nm">' + esc(M.finding.label) + "</div>";
+      h += '<div class="mm-dt">' + esc(M.finding.detail) + " · في " + M.finding.n + " من " + M.count + " عدّات.</div>";
+      h += '<div class="mm-fx">اللي تعمله: ' + esc(M.finding.fix) + "</div>";
+    }
+    if (M.others && M.others.length) h += '<div class="mm-ot">وكان كمان: ' + M.others.map(function (o) { return esc(o.label) + " في " + o.n + " عدّة"; }).join(" · ") + "</div>";
+    h += '<div class="mm-bl">اللي بنقيسه: ' + esc(M.checked) + " على مفصل " + esc(M.joint) + ". مش مقيس هنا: " + esc(M.blind) + ". القراية زاوية على مستوى الكاميرا، فالفريم الواحد فيها ±٧°.</div>";
+    return h;
+  }
+
+  function card(M, onSeek) {
+    css();
+    var el = document.createElement("div");
+    el.className = "mm-card";
+    el.innerHTML = '<div class="mm-h">🎯 أشهر غلطة في المجموعة</div>' + body(M);
+    if (M && M.ok && M.mark && onSeek) {
+      var b = document.createElement("button");
+      b.className = "mm-go";
+      b.textContent = "شوف العدّة " + M.mark.n + " عند " + f1(M.mark.tBottom) + "ث";
+      b.onclick = function () { onSeek(M.mark.tBottom); };
+      el.appendChild(b);
+    }
+    return el;
+  }
+
+  function section(M) {
+    if (!M) return "";
+    return '<div class="mm-sec"><div class="mm-h">🎯 أشهر غلطة في المجموعة</div>' + body(M) +
+      (M.ok && M.mark ? '<button class="mm-go" data-mseek="' + M.mark.tBottom + '">شوف العدّة ' + M.mark.n + " عند " + f1(M.mark.tBottom) + "ث</button>" : "") +
+      "</div>";
+  }
+
+  window.MofitMistakes = { analyze: analyze, draw: draw, card: card, section: section, version: "miss1-20261210" };
+})();

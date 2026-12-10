@@ -611,6 +611,16 @@
     var S = summarize(track, opts);
     host.classList.add("mpr");
     host.innerHTML = '<div class="mpr-top"><div class="mpr-title"><i></i>نتيجة التحليل</div>' + (opts.onClose ? '<button class="mpr-x" data-x>✕ قفل</button>' : "") + "</div>" + build(S);
+    /* the automatic mistake marking sits above everything else: one fault, the one that repeats
+       most in the set, with the frame it happens on. mistakes.js reads the same measured series
+       this panel was built from, and prints the counter's refusal when the series is refused. */
+    try {
+      if (window.MofitMistakes && MofitMistakes.section) {
+        var mh = MofitMistakes.section(MofitMistakes.analyze(track, { exercise: opts.exercise }));
+        if (mh) { var hero = host.querySelector(".mpr-hero"); if (hero) hero.insertAdjacentHTML("beforebegin", mh); else host.insertAdjacentHTML("afterbegin", mh); }
+      }
+    } catch (e) {}
+    host.querySelectorAll("[data-mseek]").forEach(function (el) { el.onclick = function () { if (opts.onSeek) opts.onSeek(+el.getAttribute("data-mseek")); }; });
     var x = host.querySelector("[data-x]"); if (x) x.onclick = opts.onClose;
     host.querySelectorAll("[data-seek]").forEach(function (el) { el.onclick = function () { if (opts.onSeek) opts.onSeek(+el.getAttribute("data-seek")); }; });
     var sp = host.querySelector(".mpr-spark");

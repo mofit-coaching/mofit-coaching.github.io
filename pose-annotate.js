@@ -680,6 +680,17 @@ function anChartDraw(canvas, track, curT, selName) {
   const fmt = v => (unit === "°" ? Math.round(v) : +v.toFixed(1)) + unit; ctx.fillText(fmt(mx), 4 * dpr, 12 * dpr); ctx.fillText(fmt(mn), 4 * dpr, H - 2 * dpr);
   ctx.strokeStyle = "#38BDF8"; ctx.lineWidth = 1.5 * dpr;
   ctx.beginPath(); ctx.moveTo(X(curT), 0); ctx.lineTo(X(curT), H); ctx.stroke();
+  /* the rep the mistake marker points at, banded on the chart so it can be found again */
+  const mk = (typeof AN !== "undefined" && AN && AN.auto && AN.auto.mistakes && AN.auto.mistakes.mark) || null;
+  if (mk) {
+    const x0 = X(mk.t0), x1 = X(mk.t1);
+    ctx.fillStyle = "rgba(244,63,94,.16)"; ctx.fillRect(x0, 0, Math.max(2, x1 - x0), H);
+    ctx.strokeStyle = "#F43F5E"; ctx.lineWidth = 1.5 * dpr;
+    ctx.beginPath(); ctx.moveTo(X(mk.tBottom), 0); ctx.lineTo(X(mk.tBottom), H); ctx.stroke();
+    ctx.fillStyle = "#F43F5E"; ctx.font = `800 ${10 * dpr}px system-ui,sans-serif`;
+    ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.textBaseline = "alphabetic";
+    ctx.fillText("غلطة " + mk.n, W - 4 * dpr, H - 6 * dpr);
+  }
 }
 function anShowChart(root, video) {
   const bar = root.querySelector(".an-chartbar");
@@ -700,6 +711,20 @@ function anShowChart(root, video) {
     if (dur > 0) { video.pause(); video.currentTime = Math.min(dur, Math.max(0, (e.clientX - r.left) / r.width * dur)); }
   };
   anChartTick(root, video.currentTime);
+}
+/* The automatic mistake marking: one fault, the one that repeats most in the set, marked on the
+   frame where it happens. The analysis itself lives in mistakes.js and reads the same measured
+   series the counter uses, so a clip the counter refuses prints that refusal instead of a fault. */
+function anMistakeShow(root, video) {
+  const bar = root.querySelector(".an-chartbar");
+  if (!bar || !window.MofitMistakes || !AN.auto.track) return;
+  let M = null;
+  try { M = MofitMistakes.analyze(AN.auto.track, { exercise: (AN.checkin && AN.checkin.exercise) || "" }); } catch (e) { M = null; }
+  AN.auto.mistakes = M || null;
+  const old = root.querySelector(".mm-card"); if (old) old.remove();
+  if (!M) return;
+  const el = MofitMistakes.card(M, t => { try { video.pause(); video.currentTime = t; } catch (e) {} });
+  bar.insertAdjacentElement("afterend", el);
 }
 function anChartTick(root, curT) {
   const bar = root && root.querySelector(".an-chartbar");
@@ -886,6 +911,8 @@ async function openAnnotateStudio(checkin, videoUrl, moments, onSaved) {
         if (f && Math.abs(f.t - video.currentTime) < 0.4) { anSkeleton(ctx, W, H, { lms: f.lms, joints: [], angles: [] }, false, true); try { anbOverlay(ctx, W, H, f.lms, AN.auto.track, video.currentTime); } catch (_) {} }
       }
     }
+    /* the automatic mistake marker rides on the same overlay canvas, so it is in the export too */
+    try { if (AN.auto && AN.auto.mistakes && window.MofitMistakes) MofitMistakes.draw(ctx, W, H, AN.auto.track, AN.auto.mistakes, video.currentTime); } catch (_) {}
     anChartTick(root, video.currentTime);
     if (AN.drawing) anStroke(ctx, W, H, AN.drawing);
     // live angle guides while collecting points
@@ -1023,6 +1050,7 @@ AN.trackGo = async () => {
   AN.chartSel = null;
   AN.dirty = true;
   anShowChart(root, video);
+  anMistakeShow(root, video);
   const chip = document.createElement("button"); chip.className = "an-tool"; chip.textContent = "📊 النتيجة"; chip.onclick = () => window.MofitPoseResults && MofitPoseResults.open(track, { exercise: (AN && AN.checkin && AN.checkin.exercise) || "", onSeek: t => { video.currentTime = t; } });
   root.querySelector(".an-tools")?.appendChild(chip);
   if (window.MofitPoseResults) MofitPoseResults.open(track, { exercise: (AN && AN.checkin && AN.checkin.exercise) || "", onSeek: t => { video.currentTime = t; } });
