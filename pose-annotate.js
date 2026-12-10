@@ -1196,6 +1196,51 @@ async function openCompare(clientUrl, clientEx, checkinId, clientTrack) {
     window.addEventListener("resize", () => fit(q(w), v, c));
   });
 
+  /* Same-angle match, aligned on the rep phase rather than on the closest angle alone. Two angles
+     can be equal at different moments of a rep (a knee at 90° on the way down and on the way up are
+     different positions of the lift), so the match uses where the client is inside the rep: which
+     rep, descending or ascending, and how far through. Both sides come from the stored angle series,
+     so nothing is rescanned. Rep boundaries are found from the series with the same thresholds the
+     library analysis uses. If a side has no series, or the joint barely moves, it says so. */
+  /* Same-angle match, aligned on the rep phase rather than on the closest angle alone: a knee at 90°
+     on the way down and a knee at 90° on the way up are different positions of the lift. Both sides
+     read the app's own rep counter, MofitPoseResults.summarize — the same one that produced the rep
+     count stored with every reference and the count a client already sees on their results page — so
+     this panel cannot contradict those numbers. Nothing is rescanned: the client side reads the track
+     already in memory (or the saved one), the reference side reads the rep boundaries saved with the
+     reference. When the counter declines a clip (body turning, joint not moving, no full cycle) the
+     panel says that and leaves the reference where it is instead of inventing a phase. */
+  const matchPhase = () => {
+    const info = q("matInfo");
+    const say = m => { if (info) info.textContent = m; };
+    const tr = state.clientTrack;
+    if (!tr || !tr.frames || !tr.frames.length) return say("فيديو العميل ملوش تتبع محفوظ — اضغط «📈 تتبع» الأول، والمطابقة بتقرا من التتبع مش من الفيديو");
+    if (!window.MofitPoseResults) return say("أداة العدّ لسه بتحمّل — استنى ثانية وجرّب تاني");
+    const cs = MofitPoseResults.summarize(tr);
+    const cr = cs && cs.reps;
+    if (!cr || !cr.count) return say((cr && cr.reason) || "مفيش تكرارات مقروءة في فيديو العميل، فمفيش مرحلة أطابق عليها");
+    const row = state.refRows && state.refRows[q("sel").value];
+    const rr = row && row.analysis && row.analysis.reps;
+    if (!rr || !rr.length) return say("المرجع مالوش تكرارات محفوظة — أعد تحليله من مكتبة المراجع عشان المرحلة تتطابق");
+    const t = q("cv").currentTime;
+    const c = cr.list.find(x => t >= x.t0 - 0.06 && t <= x.t1 + 0.06);
+    if (!c) return say(`المؤشر على ${t.toFixed(1)} ث، وده برّه التكرارات اللي اتعدّت (${cr.list[0].t0.toFixed(1)}–${cr.list[cr.list.length - 1].t1.toFixed(1)} ث) — حط المؤشر جوّه تكرار`);
+    const down = t <= c.tBottom;
+    const span = down ? c.tBottom - c.t0 : c.t1 - c.tBottom;
+    const f = span > 0 ? Math.min(1, Math.max(0, (t - (down ? c.t0 : c.tBottom)) / span)) : 0;
+    const ci = cr.list.indexOf(c);
+    const ri = Math.min(ci, rr.length - 1);
+    const r = rr[ri];
+    const rs = down ? r.bottom - r.start : r.end - r.bottom;
+    const tRef = down ? r.start + f * rs : r.bottom + f * rs;
+    const dur = q("rv").duration || 0;
+    q("rv").currentTime = Math.max(0, Math.min(tRef, dur || tRef));
+    const pct = Math.round(f * 100);
+    let msg = `العميل: ${down ? "نزول" : "صعود"} ${pct}٪ من التكرار ${ci + 1} من ${cr.count} (${cr.name}) · المرجع: التكرار ${ri + 1} ${down ? "نزول" : "صعود"} ${pct}٪ (${tRef.toFixed(1)} ث)`;
+    if (cr.count !== rr.length) msg += ` · عدد التكرارات مختلف (${cr.count} مقابل ${rr.length}) فالمطابقة على نفس رقم التكرار`;
+    say(msg);
+  };
+  window.__anMatchPhase = matchPhase;
   const drawAngle = (ctx, canvas, lms, spec) => {
     const W = canvas.width, H = canvas.height;
     ctx.clearRect(0, 0, W, H);
