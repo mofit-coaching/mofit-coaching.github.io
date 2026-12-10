@@ -744,7 +744,7 @@ function anLoadScript(src) {
 let anAutoScriptP = null;
 function anAutoScript() {
   if (window.apInit) return Promise.resolve();
-  if (!anAutoScriptP) anAutoScriptP = anLoadScript("pose-auto.js").catch(e => { anAutoScriptP = null; throw e; });
+  if (!anAutoScriptP) anAutoScriptP = anLoadScript("pose-auto.js?v=miss7-20261210").catch(e => { anAutoScriptP = null; throw e; });
   return anAutoScriptP;
 }
 const anPhotoCache = {};
@@ -1023,6 +1023,7 @@ AN.trackGo = async () => {
     if (video && video.readyState < 2) await new Promise(r => { video.addEventListener("loadeddata", r, { once: true }); setTimeout(r, 8000); });
     await anEnsureAuto("VIDEO");
     const fps = /iPhone|iPad|Android/i.test(navigator.userAgent) ? 5 : 6;
+    const tCoarse = performance.now();
     const res = await apTrack(video, fps, (p, stage) => {
       if (label) label.textContent = stage === "warming" ? "جاري تجهيز النموذج…" : "جاري تحليل الفيديو";
       if (pct) pct.textContent = Math.round(p * 100) + "٪";
@@ -1030,6 +1031,30 @@ AN.trackGo = async () => {
     });
     const ar = (video.videoWidth && video.videoHeight) ? video.videoWidth / video.videoHeight : 0.5625;
     track = { fps: res.fps, ar, frames: res.frames, errors: res.errors.length, series: apSeries(res.frames).map(x => ({ ...x, unit: "°" })).concat(anbSeries(res.frames, ar)), seriesV1: anSeriesV1(res.frames, res.fps) };
+    track.msCoarse = Math.round(performance.now() - tCoarse);
+    /* Second pass: the coarse scan reads the clip every 1/6 s, so the true bottom of a rep sits
+       between two samples. Now that the reps are known, only those moments are measured again,
+       five times denser: about nine frames per rep instead of re-reading the whole clip. The
+       counter, the chart and the 25 degree floor keep reading the coarse frames; only the fault
+       check uses these, so a denser reading cannot move a number the coach already saw. */
+    try {
+      const S0 = (window.MofitPoseResults && MofitPoseResults.summarize) ? MofitPoseResults.summarize(track, { exercise: (AN.checkin && AN.checkin.exercise) || "" }) : null;
+      const reps0 = (S0 && S0.reps && S0.reps.list) || [];
+      const raw = [];
+      reps0.forEach(r => { for (let k = -4; k <= 4; k++) { const tt = +(r.tBottom + k * 0.05).toFixed(3); if (tt > 0.05 && tt < (video.duration || 0) - 0.05) raw.push(tt); } });
+      const dtimes = raw.filter((v, i) => raw.indexOf(v) === i).sort((a, b) => a - b);
+      if (dtimes.length && typeof apTrackTimes === "function") {
+        if (label) label.textContent = "جاري تدقيق لحظة كل عدّة";
+        if (pct) pct.textContent = "…";
+        const d0 = performance.now();
+        const dres = await apTrackTimes(video, dtimes, p => { if (bar) bar.style.width = Math.round(p * 100) + "%"; });
+        if (dres && dres.frames && dres.frames.length) {
+          track.dense = dres.frames;
+          track.msDense = Math.round(performance.now() - d0);
+          track.denseAsked = dtimes.length;
+        }
+      }
+    } catch (e) { console.warn("MOFIT dense pass skipped", e); }
     if (res.errors.length) console.warn("MOFIT pose scan detection errors:", res.errors.length, res.errors.slice(0, 3));
   } catch (e) {
     AN.auto.mode = "off";
