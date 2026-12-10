@@ -172,13 +172,30 @@
     /* reps: knee, elbow and hip are all tried, and the joint that actually produces plausible
        reps wins. A bench press has near-static knees, so a fixed "knee first" order used to pick a
        joint that never cycled and the count came out zero. */
+    /* Which side to read: a mirror or a bad angle leaves one arm far less visible than the other,
+       and averaging the two then mixes a clean reading with a guess. Read the more visible side on
+       every frame, and record which side carried the count and how visible it was, so a later
+       disagreement can be checked instead of argued. */
+    var JVI = { "الركبة": [[23, 25, 27], [24, 26, 28]], "الكوع": [[11, 13, 15], [12, 14, 16]], "الورك": [[11, 23, 25], [12, 24, 26]] };
+    var lmsVis = function (lms, ix) { var m = 1; for (var k = 0; k < ix.length; k++) { var p = lms[ix[k]]; m = Math.min(m, p ? (p[2] == null ? 1 : p[2]) : 0); } return m; };
     var cand = [];
     ["الركبة", "الكوع", "الورك"].forEach(function (nm) {
       var a0 = series[nm + "|0"], a1 = series[nm + "|1"];
       if (!a0) return;
-      var comb = a0.map(function (v, i) { var w = a1 ? a1[i] : null; return v != null && w != null ? (v + w) / 2 : (v != null ? v : w); });
+      var ix = JVI[nm] || [];
+      var vL = fr.map(function (f) { return ix.length ? lmsVis(f.lms, ix[0]) : 1; });
+      var vR = fr.map(function (f) { return ix.length ? lmsVis(f.lms, ix[1]) : 1; });
+      var leftN = 0, visSum = 0, visN = 0;
+      var comb = a0.map(function (v, i) {
+        var w = a1 ? a1[i] : null, lv = vL[i], rv = vR[i];
+        var useL = lv >= rv;
+        var pick = useL ? v : w;
+        if (pick != null) { visSum += useL ? lv : rv; visN++; if (useL) leftN++; }
+        if (v != null && w != null) return useL ? v : w;
+        return v != null ? v : w;
+      });
       var sm = smooth(comb, 1), vals = sm.filter(function (v) { return v != null; });
-      var st = stats(vals); if (st && st.n >= 6) cand.push({ name: nm, sm: sm, st: st, rom: st.max - st.min });
+      var st = stats(vals); if (st && st.n >= 6) cand.push({ name: nm, sm: sm, st: st, rom: st.max - st.min, side: leftN >= (visN - leftN) ? "شمال" : "يمين", vis: visN ? Math.round(visSum / visN * 100) / 100 : null });
     });
     /* Shoulder span is how we notice a body rotating out of frame. It only means something when the
        shoulders are actually apart in the frame: in a side-on or narrow view the span is a couple of
@@ -221,17 +238,39 @@
       var reps = [];
       if (c.rom < 25) return reps;
       var lo = c.st.min + c.rom * 0.35, hi = c.st.max - c.rom * 0.35;
-      var state = null, startI = 0, minV = Infinity, minI = 0;
+      /* A rep starts at the top of the movement, not at whichever frame first happened to be high.
+         Starting at the crossing let the setup and the unrack fold into the first descent: on a real
+         48 second clip that produced a single 21 second "rep" followed by six true ones. The start is
+         now the highest frame of the high stretch before the descent, so a plateau before the first
+         rep belongs to no rep at all. */
+      var state = null, startI = 0, hiMaxI = 0, hiMaxV = -Infinity, minV = Infinity, minI = 0;
       c.sm.forEach(function (v, i) {
         if (v == null) return;
-        if (state == null) { state = v >= hi ? "high" : v <= lo ? "low" : null; if (state) { startI = i; minV = v; minI = i; } return; }
-        if (state === "high" && v <= lo) { state = "low"; minV = v; minI = i; }
-        else if (state === "low") {
+        if (state == null) {
+          if (v >= hi) { state = "high"; hiMaxI = i; hiMaxV = v; }
+          else if (v <= lo) { state = "low"; minV = v; minI = i; }
+          return;
+        }
+        if (state === "high") {
+          if (v > hiMaxV) { hiMaxV = v; hiMaxI = i; }
+          if (v <= lo) { state = "low"; startI = hiMaxI; minV = v; minI = i; }
+        } else {
           if (v < minV) { minV = v; minI = i; }
-          if (v >= hi) { reps.push({ t0: fr[startI].t, t1: fr[i].t, tBottom: fr[minI].t, bottom: minV, dur: fr[i].t - fr[startI].t, down: fr[minI].t - fr[startI].t, up: fr[i].t - fr[minI].t, i0: startI, i1: i }); state = "high"; startI = i; minV = v; minI = i; }
+          if (v >= hi) {
+            reps.push({ t0: fr[startI].t, t1: fr[i].t, tBottom: fr[minI].t, bottom: minV, dur: fr[i].t - fr[startI].t, down: fr[minI].t - fr[startI].t, up: fr[i].t - fr[minI].t, i0: startI, i1: i });
+            state = "high"; hiMaxI = i; hiMaxV = v; minV = v; minI = i;
+          }
         }
       });
-      return reps.filter(function (r) { return r.bottom >= 25 && r.dur >= 0.6 && repClear(r.i0, r.i1) && repVis(c.name, r.i0, r.i1) >= 0.5; });
+      var kept = reps.filter(function (r) { return r.bottom >= 25 && r.dur >= 0.6 && repClear(r.i0, r.i1) && repVis(c.name, r.i0, r.i1) >= 0.5; });
+      /* A rep far longer than the set's own rhythm is still a boundary artifact. Judged against the
+         clip's own median so a slow set and a fast set are both allowed. */
+      if (kept.length >= 3) {
+        var ds = kept.map(function (r) { return r.dur; }).sort(function (a, b) { return a - b; });
+        var med = ds[Math.floor(ds.length / 2)];
+        kept = kept.filter(function (r) { return r.dur <= med * 2.5; });
+      }
+      return kept;
     };
     var best = null;
     cand.forEach(function (c) {
@@ -242,7 +281,7 @@
     if (P) {
       out.primary = { name: P.name, rom: P.rom, sm: P.sm, t: fr.map(function (f) { return f.t; }) };
       var reps = best.reps;
-      var res = { name: P.name, count: reps.length, list: reps, rom: P.rom, turning: turning };
+      var res = { name: P.name, count: reps.length, list: reps, rom: P.rom, turning: turning, side: P.side, vis: P.vis };
       if (!reps.length) {
         res.reason = turning ? "الجسم بيتلف في الكادر والكتف بيختفي، فمقدرناش نأكد دورة كاملة."
           : P.rom < 25 ? ("المفصل اللي بنقيسه (" + P.name + ") اتحرك " + n0(P.rom) + "° بس — أقل من اللازم لعدّ عدّة.")
