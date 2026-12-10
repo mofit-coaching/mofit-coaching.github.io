@@ -435,6 +435,12 @@ async function viewRefs(el) {
     if (!row) return renderGrid();
     const a = row.analysis || null;
     const refUrl = row.video_path ? await refSigned(row.video_path) : null;
+    /* المفصل بييجي من اسم التمرين مش من أول تاب في القايمة: بناخد اللي التحليل اختاره، وبعده خريطة التمرين */
+    const startJoint = (() => {
+      const w = a && a.working;
+      if (w && w.joint != null) { const i = REF_J.findIndex(j => j[2] === w.joint); if (i >= 0) return i; }
+      return 0;
+    })();
 
     root.innerHTML = `<div class="rfx-stage">
       <div class="rfx-stage-top"><button class="rfx-back" data-r="back">→ المكتبة</button><h3>${refEsc(row.label || row.exercise)}</h3></div>
@@ -453,7 +459,7 @@ async function viewRefs(el) {
         <span data-p="gnote">المرجع تحت، العميل فوق بشفافية</span>
       </div>
       <div class="rfx-diff"><span>الفرق بين الزاويتين</span><b data-p="diff">—</b><button class="rfx-btn" data-p="sync" style="margin-inline-start:auto">▶ شغّل الاتنين</button></div>
-      <div class="rfx-joints">${REF_J.map((j, i) => `<button class="rfx-j${i === 0 ? " on" : ""}" data-j="${i}">${j[0]}</button>`).join("")}</div>
+      <div class="rfx-joints">${REF_J.map((j, i) => `<button class="rfx-j${i === startJoint ? " on" : ""}" data-j="${i}">${j[0]}</button>`).join("")}</div>
       <div class="rfx-pick"><select data-p="clients"></select><select data-p="clips"></select><button class="rfx-btn" data-p="cup" style="white-space:nowrap">⬆️ ارفع من جهازك</button><input type="file" accept="video/*" data-p="cinp" style="display:none"></div>
       <div class="rfx-ana"><h4>تحليل المرجع</h4>
         ${row.technique_only ? `<div class="rfx-note">الفيديو متقطع — مشاهد مقربة بين اللقطات الواسعة. ده مرجع تقنية للمشاهدة، مش مجموعة كاملة، فمفيش عدّ تكرارات ولا إيقاع عليه. مدى الحركة اللي تحت محسوب على الفيديو كله، فخد بالك إنه بيخلط اللقطات.</div>` : ""}
@@ -502,7 +508,7 @@ async function viewRefs(el) {
     };
     const q = k => root.querySelector(`[data-p="${k}"]`);
     const rv = q("rv"), cv = q("cv"), rc = q("rc"), cc = q("cc");
-    const st = { joint: 0, r: null, c: null };
+    const st = { joint: startJoint, r: null, c: null };
     if (rv && refUrl) loadInto(rv, refUrl).then(ok => { if (!ok && q("rd")) q("rd").textContent = "تعذر التحميل"; });
     const fit = (wrap, video, canvas) => {
       if (!wrap || !video || !canvas) return;
@@ -530,6 +536,8 @@ async function viewRefs(el) {
     };
     const updDiff = () => {
       const d = q("diff");
+      const v = refVerdict();
+      if (v && !v.ok) { d.textContent = "— · المفصل مش متتبَّع في المرجع"; d.style.color = "#94A3B8"; return; }
       if (st.r == null || st.c == null) { d.textContent = "—"; d.style.color = "#F8FAFC"; return; }
       const diff = st.c - st.r;
       d.textContent = (diff > 0 ? "+" : "") + diff + "°";
@@ -580,7 +588,7 @@ async function viewRefs(el) {
       } catch (e) { out.textContent = "خطأ: " + String((e && e.message) || e).slice(0, 60); st[which] = null; updDiff(); }
     };
     if (rv) {
-      rv.addEventListener("loadedmetadata", () => fit(q("rw"), rv, rc));
+      rv.addEventListener("loadedmetadata", () => { fit(q("rw"), rv, rc); ensureRefTrack(); });
       ["pause", "seeked"].forEach(e => rv.addEventListener(e, () => detect(rv, rc, q("rd"), "r")));
     }
     if (cv) {
@@ -594,6 +602,37 @@ async function viewRefs(el) {
       if (cc) cc.getContext("2d").clearRect(0, 0, cc.width, cc.height);
       q("rd").textContent = "—"; q("cd").textContent = "—"; updDiff();
     });
+
+    /* سلسلة مفصل المرجع: بنحلّلها بنفس الكود اللي بيحلّل كليب العميل، عشان الفرق بالدرجات
+       مايتطبعش على سلسلة مرفوضة. النتيجة بتتحفظ في الجلسة بس، مش بتتكتب على الصف. */
+    let refTrack = null, refTrackBusy = false;
+    const refVerdict = () => {
+      const R = refTrack && refTrack.reps;
+      if (!refTrack) return null;
+      if (R && R.count === 0 && R.reason) return { ok: false, reason: R.reason };
+      return { ok: true };
+    };
+    const ensureRefTrack = async () => {
+      if (refTrack || refTrackBusy || !rv || !rv.src) return;
+      refTrackBusy = true;
+      const df = q("diff"); const old = df ? df.textContent : "";
+      try {
+        if (typeof anAutoScript === "function") { try { await anAutoScript(); } catch (e) {} }
+        if (typeof apInit === "function") { try { await apInit("lite", null, "IMAGE"); } catch (e) {} }
+        const url = rv.currentSrc || rv.src;
+        const v = document.createElement("video");
+        v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
+        v.style.cssText = "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
+        document.body.appendChild(v);
+        await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error("load")); setTimeout(ok, 8000); });
+        const tr = await apTrack(v, 6);
+        v.remove();
+        refTrack = MofitPoseResults.summarize(tr, { exercise: row.exercise });
+        updDiff();
+      } catch (e) { refTrack = null; }
+      refTrackBusy = false;
+      if (df && df.textContent === old) updDiff();
+    };
 
     const syncBtn = q("sync");
     if (syncBtn) syncBtn.onclick = async () => {
