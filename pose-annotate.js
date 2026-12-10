@@ -234,11 +234,17 @@ async function anExportRun(root, withVoice) {
     stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
     prog.remove();
     const type = (mime || "video/webm").split(";")[0];
+    v.muted = wasMuted;
     const blob = new Blob(chunks, { type });
     if (!blob.size) return toast("التصدير طلع فاضي — جرّب تاني");
     anExportDone(root, blob, type, micFailed);
   };
   v.pause();
+  /* the video's own sound is not what the file needs (the mic is), and an unmuted play() after the
+     awaits above can be refused because the tap's activation has expired by then. Muted playback is
+     always allowed, so the export never dies on autoplay policy. */
+  const wasMuted = v.muted;
+  v.muted = true;
   try { v.currentTime = 0; await new Promise(r => { const h = () => { v.removeEventListener("seeked", h); r(); }; v.addEventListener("seeked", h); setTimeout(r, 1500); }); } catch (e) {}
   rec.start(250);
   paint();
