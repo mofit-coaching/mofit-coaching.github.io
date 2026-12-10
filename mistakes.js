@@ -97,6 +97,7 @@
     var fam = FAM[joint] || "elbow";
     var P = S.primary || null;
     var checks = [];
+    var baseNote = "", bSpread = 0, bottoms = [];
 
     /* top of every rep, read off the same smoothed series the counter used */
     var tops = list.map(function (r) {
@@ -105,29 +106,39 @@
       return { v: isFinite(mx) ? mx : null, t: (P && P.t) ? P.t[ti] : r.t1 };
     });
 
-    /* 1. the bottom of every rep is not the same depth */
-    var bottoms = list.map(function (r) { return r.bottom; });
-    var bMin = Math.min.apply(null, bottoms), bMax = Math.max.apply(null, bottoms);
-    var bSpread = bMax - bMin, bMed = med(bottoms), rom = RR.rom || 0;
-    if (bSpread >= DEPTH_SPREAD && (!rom || bSpread / rom >= 0.15)) {
-      var shallow = 0;
-      list.forEach(function (r, i) { if (r.bottom > list[shallow].bottom) shallow = i; });
-      var hitD = list.map(function (r, i) { return Math.abs(r.bottom - bMed) >= Math.max(8, bSpread * 0.25) ? i : -1; }).filter(function (i) { return i >= 0; });
-      checks.push({
-        key: "depth", n: hitD.length, label: NAME[fam].depth, fix: FIX[fam].depth, pri: 1,
-        rep: shallow,
-        detail: "أعمق عدّة نزلت لـ" + r0(bMin) + "°، والعدّة " + (shallow + 1) + " نزلت لـ" + r0(bMax) + "° بس (" + r0(bSpread) + "° فرق)."
-      });
+    /* 1. the bottom of every rep is not the same depth.
+       A rep the counter flagged as deep (bottom under 25 degrees on a knee or an elbow) is a
+       collapsed reading, not a position a human reached, so it is left out of the comparison and
+       named. Including it printed "the deepest rep went to 16 degrees" on his own bench clip,
+       which is exactly the undefendable number this tool must never show. */
+    var clean = [];
+    list.forEach(function (r, i) { if (!r.deep) clean.push(i); });
+    var skipped = list.length - clean.length;
+    if (skipped) baseNote = (baseNote ? baseNote + " " : "") + (skipped === 1 ? "عدّة واحدة" : skipped + " عدّات") + " قرايتها مش متتبَّعة (نزلت لزاوية مستحيلة) فمش داخلة في المقارنة.";
+    var bottoms = clean.map(function (i) { return list[i].bottom; });
+    if (bottoms.length >= MIN_REPS) {
+      var bMin = Math.min.apply(null, bottoms), bMax = Math.max.apply(null, bottoms);
+      var bSpread = bMax - bMin, bMed = med(bottoms), rom = RR.rom || 0;
+      if (bSpread >= DEPTH_SPREAD && (!rom || bSpread / rom >= 0.15)) {
+        var shallow = clean[0];
+        clean.forEach(function (i) { if (list[i].bottom > list[shallow].bottom) shallow = i; });
+        var hitD = clean.filter(function (i) { return Math.abs(list[i].bottom - bMed) >= Math.max(8, bSpread * 0.25); });
+        checks.push({
+          key: "depth", n: hitD.length, label: NAME[fam].depth, fix: FIX[fam].depth, pri: 1,
+          rep: shallow,
+          detail: "أعمق عدّة نزلت لـ" + r0(bMin) + "°، والعدّة " + (shallow + 1) + " نزلت لـ" + r0(bMax) + "° بس (" + r0(bSpread) + "° فرق)."
+        });
+      }
     }
 
     /* 2. the top of every rep is not the same height */
-    var tv = tops.map(function (x) { return x.v; }).filter(function (v) { return v != null; });
+    var tv = clean.map(function (i) { return tops[i].v; }).filter(function (v) { return v != null; });
     if (tv.length >= MIN_REPS) {
       var tMin = Math.min.apply(null, tv), tMax = Math.max.apply(null, tv), tSpread = tMax - tMin, tMed = med(tv);
       if (tSpread >= TOP_SPREAD) {
-        var lowTop = 0, lowV = Infinity;
-        tops.forEach(function (x, i) { if (x.v != null && x.v < lowV) { lowV = x.v; lowTop = i; } });
-        var hitT = tops.map(function (x, i) { return (x.v != null && Math.abs(x.v - tMed) >= Math.max(10, tSpread * 0.25)) ? i : -1; }).filter(function (i) { return i >= 0; });
+        var lowTop = clean[0], lowV = Infinity;
+        clean.forEach(function (i) { if (tops[i].v != null && tops[i].v < lowV) { lowV = tops[i].v; lowTop = i; } });
+        var hitT = clean.filter(function (i) { return tops[i].v != null && Math.abs(tops[i].v - tMed) >= Math.max(10, tSpread * 0.25); });
         checks.push({
           key: "top", n: hitT.length, label: NAME[fam].top, fix: FIX[fam].top, pri: 2,
           rep: lowTop,
@@ -155,9 +166,10 @@
       blind: BLIND[fam] + "، وأي حاجة برة مستوى الكاميرا",
       checked: "العمق، ثبات القفل، سرعة النزول", version: 1
     };
+    if (baseNote) base.note = baseNote;
     if (!checks.length) {
       base.mark = null;
-      base.why = "مفيش غلطة متكررة في اللي بنقيسه: العمق فرقه " + r0(bSpread) + "°، والقفل " + (tv.length ? r0(Math.max.apply(null, tv) - Math.min.apply(null, tv)) + "°" : "—") + "، والنزول منتظم.";
+      base.why = "مفيش غلطة متكررة في اللي بنقيسه: العمق فرقه " + (bottoms.length >= MIN_REPS ? r0(bSpread) + "°" : "مش مقاس") + "، والقفل " + (tv.length ? r0(Math.max.apply(null, tv) - Math.min.apply(null, tv)) + "°" : "—") + "، والنزول منتظم.";
       return base;
     }
     checks.sort(function (a, b) { return (b.n - a.n) || (a.pri - b.pri); });
@@ -269,6 +281,7 @@
       h += '<div class="mm-fx">اللي تعمله: ' + esc(M.finding.fix) + "</div>";
     }
     if (M.others && M.others.length) h += '<div class="mm-ot">وكان كمان: ' + M.others.map(function (o) { return esc(o.label) + " في " + o.n + " عدّة"; }).join(" · ") + "</div>";
+    if (M.note) h += '<div class="mm-ot">' + esc(M.note) + "</div>";
     h += '<div class="mm-bl">اللي بنقيسه: ' + esc(M.checked) + " على مفصل " + esc(M.joint) + ". مش مقيس هنا: " + esc(M.blind) + ". القراية زاوية على مستوى الكاميرا، فالفريم الواحد فيها ±٧°.</div>";
     return h;
   }
