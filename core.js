@@ -425,12 +425,16 @@ document.addEventListener("scroll",s,{passive:true,capture:true});document.addEv
     if(reloaded(d.V)) return; mark(d.V); reloadWhenSafe();
   });
   try{
-    const pageV=([...document.scripts].map(s=>(s.src.match(/[?&]v=([0-9a-f]{8})/)||[])[1]).find(Boolean));
-    if(!pageV) return;
+    /* Is this page already on the served build? Ask whether any script it loaded carries the
+       same ?v= as sw.js's const V. Comparing a stray 8-hex run from an unrelated script (the
+       old test) could never answer that, and reloading on our own guess fired before the new
+       worker had installed, which then blocked the reload below for the rest of the session. */
+    const onBuild=v=>[...document.scripts].some(s=>(s.src.match(/[?&]v=([^&"#]+)/)||[])[1]===v);
     fetch("sw.js?cb="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{
-      const m=t.match(/const V="([^"]+)"/); if(!m||m[1]===pageV||reloaded(m[1])) return;
-      mark(m[1]);
-      navigator.serviceWorker.getRegistration().then(r=>(r?r.update():Promise.resolve()).finally(()=>reloadWhenSafe()));
+      const m=t.match(/const V="([^"]+)"/); if(!m||reloaded(m[1])||onBuild(m[1])) return;
+      /* older build: only ask the browser for the new worker. The activation message above
+         does the single guarded reload, once the new shell is really the active one. */
+      navigator.serviceWorker.getRegistration().then(r=>(r?r.update():Promise.resolve())).catch(()=>{});
     }).catch(()=>{});
   }catch(_){}
 })();
