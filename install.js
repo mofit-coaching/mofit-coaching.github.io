@@ -95,7 +95,7 @@
           const sr=el.shadowRoot;
           const sEl=sr&&(sr.querySelector('pwa-bottom-sheet')||sr.querySelector('.install-dialog'));
           const sRect=sEl?sEl.getBoundingClientRect():null;
-          document.documentElement.style.setProperty('--mofit-sheet',(sRect&&sRect.height>0?Math.round(sRect.height):84)+'px');
+          document.documentElement.style.setProperty('--mofit-sheet',(sRect&&sRect.height>0?Math.round(window.innerHeight-sRect.top):84)+'px');
           styleTree(el,SHADOW_CSS,'layout');
           styleTree(el,COMPACT_CSS,'compact');
         };
