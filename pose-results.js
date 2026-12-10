@@ -371,6 +371,18 @@
         res.consistency = Math.max(0, Math.min(100, 100 - sd / Math.max(10, P.rom) * 100 * 2));
         res.avgDown = reps.reduce(function (s, r) { return s + r.down; }, 0) / reps.length;
         res.avgUp = reps.reduce(function (s, r) { return s + r.up; }, 0) / reps.length;
+        /* A hole between two reps wider than the set's own rhythm is a question, not a rest: twice now
+           a real rep has been found by eye inside one. Report the window instead of leaving it to be
+           noticed. */
+        if (reps.length >= 2) {
+          var durs = reps.map(function (r) { return r.dur; }).sort(function (a2, b2) { return a2 - b2; });
+          var medRep = durs[Math.floor(durs.length / 2)];
+          res.gaps = [];
+          for (var gi = 1; gi < reps.length; gi++) {
+            var g = reps[gi].t0 - reps[gi - 1].t1;
+            if (g > medRep * 1.5) res.gaps.push({ from: Math.round(reps[gi - 1].t1 * 100) / 100, to: Math.round(reps[gi].t0 * 100) / 100, sec: Math.round(g * 100) / 100 });
+          }
+        }
         if (P.implausible) res.note = "شيلنا " + P.implausible + " عدّة سلسلتها مكسورة (حركة أكتر من " + P.maxTravel + "°).";
       }
       out.reps = res;
@@ -482,6 +494,17 @@
         '<span class="mpr-chip">نزول<b>' + n1(R.avgDown) + 'ث</b></span><span class="mpr-chip">طلوع<b>' + n1(R.avgUp) + 'ث</b></span>' +
         '<span class="mpr-chip">أعمق زاوية<b>' + n0(R.avgBottom) + '°</b></span>' +
         '<span class="mpr-chip">ثبات العدّات<b>' + n0(R.consistency) + '٪</b></span></div>';
+      var cnt = [];
+      if (R.dropped) {
+        if (R.dropped.nodescent) cnt.push(R.dropped.nodescent + " من غير نزول");
+        if (R.dropped.short) cnt.push(R.dropped.short + " أقصر من ٠.٦ ث");
+        if (R.dropped.lowvis) cnt.push(R.dropped.lowvis + " المفصل مش باين");
+        if (R.dropped.flat) cnt.push(R.dropped.flat + " أعمق من ٢٥°");
+        if (R.dropped.travel) cnt.push(R.dropped.travel + " حركة مستحيلة");
+      }
+      if (R.longReps) cnt.push(R.longReps + " عدّة طويلة بشكل غريب");
+      if (cnt.length) h += '<div class="mpr-note">الفحص استبعد: ' + cnt.join(" · ") + ".</div>";
+      if (R.gaps && R.gaps.length) h += '<div class="mpr-note">ممكن يكون فيه عدّة ناقصة: المسافة بين ' + n1(R.gaps[0].from) + ' و ' + n1(R.gaps[0].to) + ' ث أطول من إيقاع المجموعة (' + n1(R.gaps[0].sec) + ' ث).</div>';
     } else {
       h += '<div class="mpr-big">0</div><div class="mpr-bigl">مفيش عدّات واضحة</div><div class="mpr-note">' + ((R && R.reason) ? R.reason + " الزوايا والعزم تحت لسه شغالين. شوف الخطوات اللي فوق قبل ما تصوّر تاني." : "الحركة في الفيديو صغيرة أو الجسم مش باين كفاية. جرّب فيديو من الجنب والجسم كله باين.") + '</div>';
     }
