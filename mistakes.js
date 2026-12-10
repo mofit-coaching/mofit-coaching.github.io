@@ -251,24 +251,29 @@
     ctx.beginPath(); ctx.arc(v.x, v.y, Math.max(5, W * 0.009), 0, 7); ctx.fill();
     ctx.shadowBlur = 0;
 
-    /* the callout */
-    var txt = "غلطة " + mk.n + " · " + mk.label;
+    /* the callout: two short lines, sized to the frame, because the studio shows a portrait clip
+       in a narrow column and a single long line ran off the edge of the canvas */
     var fs = Math.max(13, Math.round(W * 0.030));
-    ctx.font = "800 " + fs + "px system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif";
+    var FONT = function (z) { return "800 " + z + "px system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif"; };
     ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
-    var tw = ctx.measureText(txt).width;
-    var padX = fs * 0.55, padY = fs * 0.42;
-    var bw = tw + padX * 2 + fs * 0.9, bh = fs + padY * 2;
-    var bx = Math.min(W - bw - 6, Math.max(6, v.x - bw / 2));
-    var by = v.y - R - bh - fs * 0.9;
-    if (by < 6) by = Math.min(H - bh - 6, v.y + R + fs * 0.9);
+    ctx.font = FONT(fs);
+    var maxW = W * 0.88;
+    var L1 = "غلطة " + mk.n, L2 = mk.label;
+    var w1 = ctx.measureText(L1).width, w2 = ctx.measureText(L2).width;
+    while (fs > 11 && Math.max(w1, w2) + fs * 2 > maxW) { fs -= 1; ctx.font = FONT(fs); w1 = ctx.measureText(L1).width; w2 = ctx.measureText(L2).width; }
+    var lines = [L1];
+    if (w2 + fs * 2 <= maxW) lines.push(L2);
+    var lh = fs * 1.32, padX = fs * 0.5, padY = fs * 0.36;
+    var bw = Math.min(maxW, Math.max.apply(null, lines.map(function (t) { return ctx.measureText(t).width; })) + padX * 2);
+    var bh = lh * lines.length + padY * 2;
+    var bx = Math.min(W - bw - 4, Math.max(4, v.x - bw / 2));
+    var by = v.y - R - bh - fs * 0.7;
+    if (by < 4) by = Math.min(H - bh - 4, v.y + R + fs * 0.7);
     ctx.fillStyle = DARK;
     ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, Math.min(12, bh / 2)); ctx.fill();
     ctx.strokeStyle = "rgba(244,63,94,.85)"; ctx.lineWidth = Math.max(1.5, W * 0.0025); ctx.stroke();
-    ctx.fillStyle = "#F43F5E";
-    ctx.beginPath(); ctx.arc(bx + bw - padX * 0.7, by + bh / 2, fs * 0.16, 0, 7); ctx.fill();
     ctx.fillStyle = "#FEE2E2";
-    ctx.fillText(txt, bx + bw - padX * 1.5, by + bh / 2 + 1);
+    lines.forEach(function (t, i) { ctx.fillText(t, bx + bw - padX, by + padY + lh * (i + 0.5)); });
     /* leader line from the box down to the joint */
     ctx.strokeStyle = "rgba(244,63,94,.8)"; ctx.lineWidth = Math.max(1.5, W * 0.0025);
     ctx.beginPath();
