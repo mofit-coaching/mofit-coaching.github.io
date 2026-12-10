@@ -1203,12 +1203,21 @@ async function openCompare(clientUrl, clientEx, checkinId, clientSeries) {
      library analysis uses. If a side has no series, or the joint barely moves, it says so. */
   const seriesReps = (ser, k) => {
     if (!ser || !ser.t || !ser.a) return null;
-    const pts = [];
-    for (let i = 0; i < ser.t.length; i++) { const row = ser.a[i]; const d = row ? row[k] : null; if (d != null) pts.push({ t: ser.t[i], deg: d }); }
-    if (pts.length < 6) return null;
+    const raw = [];
+    for (let i = 0; i < ser.t.length; i++) { const row = ser.a[i]; const d = row ? row[k] : null; if (d != null) raw.push({ t: ser.t[i], deg: d }); }
+    if (raw.length < 6) return null;
+    /* Smooth first: single-frame jitter of a few degrees otherwise reads as extra reps and throws
+       the phase off. Same 3-point average the library analysis uses before it counts. */
+    const pts = raw.map((p, i) => {
+      const w = raw.slice(Math.max(0, i - 1), Math.min(raw.length, i + 2));
+      return { t: p.t, deg: w.reduce((a, b) => a + b.deg, 0) / w.length };
+    });
     const vals = pts.map(p => p.deg).sort((a, b) => a - b);
     const lo = vals[Math.floor(vals.length * 0.1)], hi = vals[Math.floor(vals.length * 0.9)], span = hi - lo;
-    if (span < 15) return null;
+    /* 25° is the same floor the library uses to say a joint is actually moving. Below it the phase
+       is noise, so this returns null and the caller says the joint does not move instead of
+       inventing reps from jitter. */
+    if (span < 25) return { span: Math.round(span), reps: [] };
     const downAt = lo + span * 0.3, upAt = lo + span * 0.7;
     const reps = []; let ph = "up", segStart = null, lowPt = null;
     for (const p of pts) {
@@ -1218,7 +1227,7 @@ async function openCompare(clientUrl, clientEx, checkinId, clientSeries) {
         if (p.deg >= upAt) { reps.push({ start: segStart, bottom: lowPt.t, end: p.t }); ph = "up"; lowPt = null; }
       }
     }
-    return reps.length ? { reps, pts } : null;
+    return { reps, pts, span: Math.round(span) };
   };
   const phaseAt = (model, t) => {
     const reps = model.reps;
@@ -1240,8 +1249,10 @@ async function openCompare(clientUrl, clientEx, checkinId, clientSeries) {
     const rSer = row && row.analysis && row.analysis.series;
     const rModel = seriesReps(rSer, k);
     if (!state.clientSeries) { if (info) info.textContent = "فيديو العميل ملوش تحليل محفوظ — شغّل «تحليل» الأول عشان الزوايا تتخزن"; return; }
-    if (!cModel) { if (info) info.textContent = "المفصل ده مش متحرك كفاية في فيديو العميل — مقدرش أحدد التكرار"; return; }
-    if (!rModel) { if (info) info.textContent = "المرجع مالوش تحليل زوايا محفوظ للحركة دي"; return; }
+    if (!cModel) { if (info) info.textContent = "مفيش زوايا مقروءة للمفصل ده في فيديو العميل"; return; }
+    if (!cModel.reps.length) { if (info) info.textContent = `المفصل المختار مش متحرك في فيديو العميل (مداه ${cModel.span}°) — المطابقة بالمرحلة محتاجة مفصل بيتحرك، زي الكوع في السحب`; return; }
+    if (!rModel) { if (info) info.textContent = "المرجع مالوش تحليل زوايا محفوظ"; return; }
+    if (!rModel.reps.length) { if (info) info.textContent = `المفصل المختار مش متحرك في المرجع (مداه ${rModel.span}°) — اختار المفصل اللي بيتحرك`; return; }
     const cp = phaseAt(cModel, q("cv").currentTime);
     const r = rModel.reps[Math.min(cp.rep, rModel.reps.length - 1)];
     const d = r.bottom - r.start, u = r.end - r.bottom;
