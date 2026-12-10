@@ -8,6 +8,20 @@ $("#loginForm").addEventListener("submit", async e=>{
   boot();
 });
 async function logout(){ await sb.auth.signOut(); location.reload(); }
+/* Dec 10: with the phone keyboard open the login card can sit below the fold, so the دخول button is
+   off screen and the tap goes nowhere. As soon as a login field is focused, bring the button into view. */
+(function(){
+  const lv=document.getElementById("loginView"); if(!lv) return;
+  lv.addEventListener("focusin",function(e){
+    const t=e.target; if(!t||(t.id!=="loginEmail"&&t.id!=="loginPass")) return;
+    setTimeout(function(){
+      const btn=lv.querySelector("#loginForm .btn.primary");
+      if(!btn) return;
+      const r=btn.getBoundingClientRect();
+      if(r.top<0||r.bottom>window.innerHeight){ try{ btn.scrollIntoView({block:"end"}); }catch(_){ } }
+    },350);
+  },{passive:true});
+})();
 
 function skelCards(){ return [70,150,110].map(h=>`<div class="card"><div class="skel sk" style="height:20px;width:45%;margin-bottom:12px"></div><div class="skel sk" style="height:${h}px"></div></div>`).join(""); }
 function waitCard(host,retry,n=0){ host.innerHTML=skelCards()+`<p class="muted" style="text-align:center;font-weight:700">بنحمّل بياناتك... لحظة</p>`+(n>=5?`<button class="btn block" id="wRetry">جرّب تاني</button>`:""); if(n>=5){ $("#wRetry").onclick=()=>{ waitCard(host,retry,0); retry(); }; return; } setTimeout(()=>{ if(host.isConnected&&host.querySelector(".skel")) retry(n+1); },4000); }
@@ -942,4 +956,4 @@ async function homeCheckinCard(p,wk){
     `<div class="card"><div class="card-h"><div class="ic acc">📸</div><h2>متابعة الأسبوع ${wk}<small>${thisW?(thisW.reviewed_at?"✓✓ الكوتش رد":"✓ اتبعتت – مستنية رد الكوتش"):"لسه ما اتبعتتش – وزن + صور + إحساسك"}</small></h2><button class="btn sm ${thisW?"":"primary"}" id="goCI">${thisW?"عرض":"ابعت"}</button></div>
      ${lastReply?`<p class="hint" style="white-space:pre-wrap">💬 آخر رد (أسبوع ${lastReply.week}): ${esc(lastReply.coach_reply.slice(0,160))}${lastReply.coach_reply.length>160?"…":""}</p>`:""}</div>`;
   $("#goCI").onclick=()=>{ S.tab="body"; S.bodySeg="c"; S.ciWeek=wk; render(); };
-}
+                                                                                                                                                                                                                                     }
