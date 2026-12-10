@@ -651,11 +651,13 @@ async function viewRefs(el) {
       try { gv.pause(); gcv.pause(); } catch (e) {}
       if (gnote) gnote.textContent = "بيحاذي…";
       try {
+        if (typeof anAutoScript === "function") { try { await anAutoScript(); } catch (e) {} }
+        if (typeof apInit === "function") { try { await apInit("lite", null, "IMAGE"); } catch (e) {} }
         const tR = gv.currentTime || 0, tC = gcv.currentTime || 0;
         const lr = await refLmsAt(gv.currentSrc || gv.src, tR);
         const lc = await refLmsAt(gcv.currentSrc || gcv.src, tC);
         const br = bodyBox(lr), bc = bodyBox(lc);
-        if (!br || !bc) { if (gnote) gnote.textContent = "مفيش جسم واضح في واحدة من اللقطتين"; return; }
+        if (!br || !bc) { if (gnote) gnote.textContent = (!lr && !lc) ? "محرك التتبع مش محمّل — جرّب المحاذاة تاني" : "مفيش جسم واضح في اللقطة دي"; return; }
         const k = br.h / bc.h;
         const dx = (br.cx - bc.cx) * 100, dy = (br.cy - bc.cy) * 100;
         gcv.style.transform = "translate(" + dx.toFixed(2) + "%, " + dy.toFixed(2) + "%) scale(" + k.toFixed(3) + ")";
