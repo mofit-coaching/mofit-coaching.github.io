@@ -36,6 +36,7 @@
     ["ROW", "الكوع"], ["PULLDOWN", "الكوع"], ["PULL UP", "الكوع"], ["PULLUP", "الكوع"],
     ["CHIN UP", "الكوع"], ["CURL", "الكوع"], ["DIP", "الكوع"], ["FLY", "الكوع"], ["RAISE", "الكوع"],
     ["EXTENSION", "الكوع"], ["TRICEP", "الكوع"], ["BICEP", "الكوع"], ["LAT ", "الكوع"],
+    ["FACE PULL", "الكوع"], ["UPRIGHT ROW", "الكوع"],
     ["سكوات", "الركبة"], ["لانج", "الركبة"], ["رفعة ميتة", "الورك"], ["بنش", "الكوع"],
     ["سحب", "الكوع"], ["ضغط", "الكوع"], ["بايسبس", "الكوع"], ["ترايسبس", "الكوع"]
   ];
@@ -196,15 +197,20 @@
         label: ["خفيفة", "متوسطة", "عالية", "قصوى"][avgS < 0.35 ? 0 : avgS < 0.9 ? 1 : avgS < 1.6 ? 2 : 3] };
     }
 
-    /* reps: knee, elbow and hip are all tried, and the joint that actually produces plausible
-       reps wins. A bench press has near-static knees, so a fixed "knee first" order used to pick a
-       joint that never cycled and the count came out zero. */
-    /* Which side to read: a mirror or a bad angle leaves one arm far less visible than the other,
-       and averaging the two then mixes a clean reading with a guess. Read the more visible side on
-       every frame, and record which side carried the count and how visible it was, so a later
-       disagreement can be checked instead of argued. */
+    /* Which side to read. A mirror or a bad angle leaves one arm far less visible than the other, and
+       averaging the two mixes a clean reading with a guess. The side is now locked for the whole clip
+       by median visibility: flipping side inside one rep measures the left elbow against the right one
+       between frames, and that by itself produces a 150 to 160 degree swing that is not a movement.
+       The one exception is a sustained loss of the chosen side, never a single frame, and every switch
+       is timestamped so a jump in the series can be traced to a switch instead of guessed at. */
     var JVI = { "الركبة": [[23, 25, 27], [24, 26, 28]], "الكوع": [[11, 13, 15], [12, 14, 16]], "الورك": [[11, 23, 25], [12, 24, 26]] };
     var lmsVis = function (lms, ix) { var m = 1; for (var k = 0; k < ix.length; k++) { var p = lms[ix[k]]; m = Math.min(m, p ? (p[2] == null ? 1 : p[2]) : 0); } return m; };
+    var SIDE_MIN = 0.5;      /* below this the chosen side is not readable on that frame */
+    var SIDE_LOW_SEC = 0.75; /* it has to stay unreadable this long before a switch is allowed */
+    var medianOf = function (arr) {
+      var v = arr.filter(function (x) { return x != null; }).sort(function (x, y) { return x - y; });
+      return v.length ? v[Math.floor(v.length / 2)] : 0;
+    };
     var cand = [];
     ["الركبة", "الكوع", "الورك"].forEach(function (nm) {
       var a0 = series[nm + "|0"], a1 = series[nm + "|1"];
@@ -212,47 +218,55 @@
       var ix = JVI[nm] || [];
       var vL = fr.map(function (f) { return ix.length ? lmsVis(f.lms, ix[0]) : 1; });
       var vR = fr.map(function (f) { return ix.length ? lmsVis(f.lms, ix[1]) : 1; });
-      var leftN = 0, visSum = 0, visN = 0;
+      var cur = medianOf(vL) >= medianOf(vR);
+      var sideOf = new Array(fr.length), switches = [], lowAt = -1;
+      for (var i = 0; i < fr.length; i++) {
+        var vc = cur ? vL[i] : vR[i];
+        if (vc < SIDE_MIN) { if (lowAt < 0) lowAt = i; } else lowAt = -1;
+        if (lowAt >= 0 && fr[i].t - fr[lowAt].t >= SIDE_LOW_SEC) {
+          var vo = cur ? vR[i] : vL[i];
+          if (vo >= SIDE_MIN) { cur = !cur; switches.push({ t: Math.round(fr[lowAt].t * 100) / 100, side: cur ? "شمال" : "يمين" }); lowAt = -1; }
+        }
+        sideOf[i] = cur;
+      }
+      var visSum = 0, visN = 0, leftN = 0, clearN = 0;
       var comb = a0.map(function (v, i) {
-        var w = a1 ? a1[i] : null, lv = vL[i], rv = vR[i];
-        var useL = lv >= rv;
-        var pick = useL ? v : w;
-        if (pick != null) { visSum += useL ? lv : rv; visN++; if (useL) leftN++; }
-        if (v != null && w != null) return useL ? v : w;
-        return v != null ? v : w;
+        var w = a1 ? a1[i] : null, L = sideOf[i];
+        var pick = L ? v : w, vv = L ? vL[i] : vR[i];
+        if (vv >= SIDE_MIN) clearN++;
+        if (pick != null) { visSum += vv; visN++; if (L) leftN++; }
+        return pick;
       });
       var sm = smooth(comb, 1), vals = sm.filter(function (v) { return v != null; });
-      var st = stats(vals); if (st && st.n >= 6) cand.push({ name: nm, sm: sm, st: st, rom: st.max - st.min, side: leftN >= (visN - leftN) ? "شمال" : "يمين", vis: visN ? Math.round(visSum / visN * 100) / 100 : null });
+      var st = stats(vals);
+      if (st && st.n >= 6) cand.push({ name: nm, sm: sm, st: st, rom: st.max - st.min,
+        side: leftN >= (visN - leftN) ? "شمال" : "يمين", vis: visN ? Math.round(visSum / visN * 100) / 100 : null,
+        switches: switches,
+        /* the joint is only countable while the side we picked is actually readable */
+        readFrac: fr.length ? clearN / fr.length : 0,
+        turning: fr.length ? (clearN / fr.length) < 0.6 : true });
     });
     if (want) cand = cand.filter(function (c) { return c.name === want; });
-    /* Shoulder span is how we notice a body rotating out of frame. It only means something when the
-       shoulders are actually apart in the frame: in a side-on or narrow view the span is a couple of
-       pixels, ordinary movement swings it, and the old test fired on a body standing still and then
-       threw the whole count away. So the test needs an absolute floor, and when it does fire it only
-       doubts the stretch where the span really collapses, not the entire clip. */
+    /* Shoulder-span collapse still gets measured, but it is reported as bodyTurn instead of deleting a
+       count. The check now judges the joint that is actually measured on the side that was actually
+       picked: if the knee is readable at 0.66 to 0.94, the shoulder leaving frame says nothing about
+       whether the knee is countable. A guard that refuses well-shot clips while the measured joint is
+       plainly visible is not protecting anyone, it is deleting output. */
     var spans = [];
     fr.forEach(function (f, i) {
       var a = f.lms[11], b = f.lms[12];
       if (a && b && Math.min(a[2] == null ? 1 : a[2], b[2] == null ? 1 : b[2]) >= MINV) spans.push({ i: i, w: Math.abs(a[0] - b[0]) });
     });
-    var turnFrames = {}, turning = false;
+    var bodyTurn = false;
     if (spans.length >= 6) {
       var ws = spans.map(function (x) { return x.w; }).sort(function (x, y) { return x - y; });
       var s10 = ws[Math.floor(ws.length * 0.1)], s90 = ws[Math.floor(ws.length * 0.9)];
-      if (s90 >= TURN_MIN_SPAN && s90 > 0 && s10 / s90 < 0.45) {
-        /* When it does fire it still means the angle series cannot be trusted for the whole clip: a body
-           that turns enough to collapse the shoulder span is not presenting a stable plane to measure.
-           Doubting only part of a clip was tried and it counted phantom reps on a rotating selfie, so the
-           verdict stays whole-clip. What changed is that the test may no longer fire on a span that is
-           too small to mean anything. */
-        turning = true;
-      }
+      if (s90 >= TURN_MIN_SPAN && s90 > 0 && s10 / s90 < 0.45) bodyTurn = true;
     }
-    var repClear = function (i0, i1) {
-      var n = 0, t = 0;
-      for (var k = i0; k <= i1; k++) { n++; if (turnFrames[k]) t++; }
-      return n ? (t / n) < 0.4 : true;
-    };
+    /* Plausibility: a joint cannot travel further than its own anatomy. A rep whose travel is past that
+       is a broken series, not a measurement, so it is refused instead of printed. Smoke alarm only. */
+    var MAXTRAVEL = { "الركبة": 120, "الكوع": 160, "الورك": 150 };
+    var repClear = function () { return true; };
     var JV = { "الركبة": [23, 25, 27], "الكوع": [11, 13, 15], "الورك": [11, 23, 25] };
     var repVis = function (name, i0, i1) {
       var ix = JV[name] || [], sum = 0, n = 0;
@@ -264,6 +278,7 @@
     };
     var cycles = function (c) {
       var reps = [];
+      c.broken = false;
       if (c.rom < 25) return reps;
       var lo = c.st.min + c.rom * 0.35, hi = c.st.max - c.rom * 0.35;
       /* A rep starts at the top of the movement, not at whichever frame first happened to be high.
@@ -290,7 +305,7 @@
           }
         }
       });
-      var kept = reps.filter(function (r) { return r.bottom >= 25 && r.dur >= 0.6 && repClear(r.i0, r.i1) && repVis(c.name, r.i0, r.i1) >= 0.5; });
+      var kept = reps.filter(function (r) { return r.bottom >= 25 && r.dur >= 0.6 && repVis(c.name, r.i0, r.i1) >= 0.5; });
       /* A rep far longer than the set's own rhythm is still a boundary artifact. Judged against the
          clip's own median so a slow set and a fast set are both allowed. */
       if (kept.length >= 3) {
@@ -298,20 +313,32 @@
         var med = ds[Math.floor(ds.length / 2)];
         kept = kept.filter(function (r) { return r.dur <= med * 2.5; });
       }
+      var maxT = MAXTRAVEL[c.name] || 160, found = kept.length, impl = 0;
+      kept = kept.filter(function (r) {
+        var mx = -Infinity, mn = Infinity;
+        for (var k = r.i0; k <= r.i1; k++) { var v = c.sm[k]; if (v == null) continue; if (v > mx) mx = v; if (v < mn) mn = v; }
+        r.travel = (mx > mn) ? Math.round(mx - mn) : 0;
+        if (r.travel > maxT) { impl++; return false; }
+        return true;
+      });
+      c.found = found; c.implausible = impl; c.maxTravel = maxT;
+      if (found && impl / found > 0.5) { c.broken = true; return []; }
       return kept;
     };
     var best = null;
     cand.forEach(function (c) {
-      var rp = turning ? [] : cycles(c);
+      var rp = c.turning ? [] : cycles(c);
       if (!best || rp.length > best.reps.length || (rp.length === best.reps.length && c.rom > best.c.rom)) best = { c: c, reps: rp };
     });
     var P = best ? best.c : null;
     if (P) {
       out.primary = { name: P.name, rom: P.rom, sm: P.sm, t: fr.map(function (f) { return f.t; }) };
       var reps = best.reps;
-      var res = { name: P.name, count: reps.length, list: reps, rom: P.rom, turning: turning, side: P.side, vis: P.vis };
+      var res = { name: P.name, count: reps.length, list: reps, rom: P.rom, turning: P.turning, bodyTurn: bodyTurn,
+        side: P.side, vis: P.vis, sideSwitches: P.switches, readFrac: Math.round(P.readFrac * 100) / 100 };
       if (!reps.length) {
-        res.reason = turning ? "الجسم بيتلف في الكادر والكتف بيختفي، فمقدرناش نأكد دورة كاملة."
+        res.reason = P.broken ? ("سلسلة الزاوية على " + P.name + " بتتحرك أكتر من اللي المفصل يقدر عليه (أكتر من " + P.maxTravel + "°) — دي قراية مكسورة مش عدد.")
+          : P.turning ? ("المفصل اللي بنقيسه (" + P.name + ") مش ظاهر كفاية في جزء كبير من الفيديو، فمقدرناش نأكد دورة كاملة.")
           : P.rom < 25 ? ("المفصل اللي بنقيسه (" + P.name + ") اتحرك " + n0(P.rom) + "° بس — أقل من اللازم لعدّ عدّة.")
           : "مفيش دورة كاملة (نزول وطلوع) واضحة على " + P.name + " في الفيديو ده.";
       }
@@ -324,10 +351,11 @@
         res.consistency = Math.max(0, Math.min(100, 100 - sd / Math.max(10, P.rom) * 100 * 2));
         res.avgDown = reps.reduce(function (s, r) { return s + r.down; }, 0) / reps.length;
         res.avgUp = reps.reduce(function (s, r) { return s + r.up; }, 0) / reps.length;
+        if (P.implausible) res.note = "شيلنا " + P.implausible + " عدّة سلسلتها مكسورة (حركة أكتر من " + P.maxTravel + "°).";
       }
       out.reps = res;
     } else {
-      out.reps = { name: want || null, count: 0, list: [], rom: null, turning: !!turning, side: null, vis: null,
+      out.reps = { name: want || null, count: 0, list: [], rom: null, turning: false, side: null, vis: null,
         reason: !want
           ? "التمرين مش متسجل على الفيديو، فمش هنخمّن المفصل المسؤول. سجّل اسم التمرين ونعدّ تاني."
           : ("مفيش قراية كفاية لمفصل " + want + " في الفيديو ده — العدد مش مؤكد، ومش بنخمّن.") };
