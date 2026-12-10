@@ -67,6 +67,11 @@ function anInjectStyles() {
 .an-chip{flex:none;border:1px solid #2B3750;background:#162036;color:#94A3B8;border-radius:999px;padding:3px 9px;font-size:.72rem;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap}
 .an-chip.on{background:#38BDF8;border-color:#38BDF8;color:#0B1220}
 .an-hint{flex:none;text-align:center;font-size:.75rem;color:#94A3B8;padding:0 12px calc(8px + env(safe-area-inset-bottom,0px))}
+.an-exp-panel{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(440px,94vw);z-index:2100;background:#111A2E;border:1px solid #2B3750;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 18px 50px rgba(0,0,0,.5);direction:rtl;font-family:inherit}
+.an-exp-panel b{font-size:.95rem;color:#F1F5F9}
+.an-exp-sub{font-size:.8rem;color:#94A3B8;line-height:1.5}
+.an-exp-note{font-size:.72rem;color:#64748B;line-height:1.5}
+.an-exp-panel a.an-btn{text-align:center;text-decoration:none}
 @media (max-width:430px){.an-top{padding:8px 10px}.an-top b{font-size:.92rem}.an-trans{gap:4px;padding:6px 8px}.an-trans .an-btn{padding:7px 9px;min-width:0}.an-spd{padding:3px 7px;font-size:.7rem}.an-time{font-size:.7rem}.an-tool{padding:6px 9px;font-size:.78rem}}
 `;
   document.head.appendChild(st);
@@ -124,6 +129,155 @@ function anClose() {
 }
 
 /* ---------- shared video wiring ---------- */
+
+/* ---------- export: one file with the clip, the coach's drawing and his voice ---------- */
+/* The studio draws on a transparent canvas over the <video>. Nothing composites them, so an
+   export has to: copy the video frame, then the overlay, into a canvas that MediaRecorder can
+   capture. The mic is recorded in the same pass, so what he says while the clip plays is the
+   audio of the file he sends. Honest limits: the file is whatever the browser can encode (webm
+   with opus on Chrome; Safari may refuse entirely and then we say so), it is re-encoded video
+   so it is not pixel-identical to the original, and only the drawing of the moment visible at
+   that time is baked in, which is what he sees on screen anyway. */
+function anExportPanel(root) {
+  const top = root.querySelector(".an-top");
+  if (!top || top.querySelector('[data-an="exp"]')) return;
+  const b = document.createElement("button");
+  b.className = "an-btn";
+  b.dataset.an = "exp";
+  b.textContent = "🎬 تصدير";
+  b.onclick = () => anExportAsk(root);
+  top.insertBefore(b, top.querySelector('[data-an="save"]') || null);
+}
+
+function anExportAsk(root) {
+  if (!AN || !AN.video) return;
+  const v = AN.video;
+  if (!v.duration || !isFinite(v.duration)) return toast("الفيديو لسه بيحمّل");
+  const panel = document.createElement("div");
+  panel.className = "an-exp-panel";
+  panel.innerHTML = '<b>🎬 تصدير فيديو للمرسل</b>' +
+    '<div class="an-exp-sub">' + anFmt(v.duration) + ' · الرسم اللي على الفيديو بيتحط في الملف زي ما هو</div>' +
+    '<button class="an-btn primary" data-x="voice">🎙️ صدّر مع تعليقي الصوتي</button>' +
+    '<button class="an-btn" data-x="silent">صدّر من غير صوت</button>' +
+    '<button class="an-btn" data-x="cancel">إلغاء</button>' +
+    '<div class="an-exp-note">مع الصوت: المايك بيسجل وانت بتتكلم على الفيديو وهو شغال. لو المتصفح رفض المايك، الملف بيتعمل من غير صوت وبنقولك.</div>';
+  root.appendChild(panel);
+  panel.querySelector('[data-x="cancel"]').onclick = () => panel.remove();
+  panel.querySelector('[data-x="silent"]').onclick = () => { panel.remove(); anExportRun(root, false); };
+  panel.querySelector('[data-x="voice"]').onclick = () => { panel.remove(); anExportRun(root, true); };
+}
+
+async function anExportRun(root, withVoice) {
+  const v = AN.video, ov = root.querySelector(".an-wrap canvas");
+  const W = v.videoWidth, H = v.videoHeight;
+  if (!W || !H) return toast("مقدرتش أقرا أبعاد الفيديو");
+  if (typeof MediaRecorder === "undefined" || !document.createElement("canvas").captureStream)
+    return toast("المتصفح ده مش بيدعم تصدير الفيديو — جرّب من كروم");
+  const out = document.createElement("canvas");
+  out.width = W; out.height = H;
+  const octx = out.getContext("2d");
+  const stream = out.captureStream(30);
+  let mic = null, micFailed = false;
+  if (withVoice) {
+    try {
+      mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      mic.getAudioTracks().forEach(t => stream.addTrack(t));
+    } catch (e) { micFailed = true; }
+  }
+  const cands = withVoice
+    ? ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]
+    : ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+  let mime = "";
+  for (const m of cands) { if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) { mime = m; break; } }
+  let rec;
+  try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 4000000, audioBitsPerSecond: 96000 } : { videoBitsPerSecond: 4000000 }); }
+  catch (e) { if (mic) mic.getTracks().forEach(t => t.stop()); return toast("المتصفح رفض بدء التسجيل"); }
+
+  const prog = document.createElement("div");
+  prog.className = "an-exp-panel";
+  prog.innerHTML = '<b>🎬 بنصدّر…</b><div class="an-exp-sub" data-x="msg">' + (micFailed ? "المايك مش متاح، بنسجل من غير صوت" : withVoice ? "اتكلم على الفيديو وهو شغال" : "من غير صوت") + '</div>' +
+    '<div class="an-progress-track"><i data-x="bar" style="width:0%"></i></div>';
+  root.appendChild(prog);
+  const bar = prog.querySelector('[data-x="bar"]'), msg = prog.querySelector('[data-x="msg"]');
+
+  const label = "MOFIT" + (AN.checkin && AN.checkin.exercise ? " · " + AN.checkin.exercise : "");
+  let raf = 0, stopped = false;
+  const paint = () => {
+    if (stopped) return;
+    octx.drawImage(v, 0, 0, W, H);
+    if (ov) { try { octx.drawImage(ov, 0, 0, W, H); } catch (e) {} }
+    const fs = Math.round(W * 0.026), pad = Math.round(W * 0.03);
+    octx.save();
+    octx.font = "700 " + fs + "px system-ui,sans-serif";
+    const tw = octx.measureText(label).width;
+    octx.fillStyle = "rgba(11,18,32,.62)";
+    octx.fillRect(W - tw - pad * 2.2, H - fs - pad * 2.2, tw + pad * 1.4, fs + pad * 1.2);
+    octx.fillStyle = "#F97316";
+    octx.fillRect(W - tw - pad * 2.2, H - fs - pad * 2.2, Math.round(W * 0.008), fs + pad * 1.2);
+    octx.fillStyle = "#F8FAFC";
+    octx.textBaseline = "middle";
+    octx.fillText(label, W - tw - pad * 1.5, H - fs / 2 - pad * 1.6);
+    octx.restore();
+    raf = requestAnimationFrame(paint);
+  };
+
+  const chunks = [];
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  const stopped$ = new Promise(r => rec.onstop = r);
+  const finish = async () => {
+    if (stopped) return;
+    stopped = true;
+    cancelAnimationFrame(raf);
+    try { rec.stop(); } catch (e) {}
+    await stopped$;
+    if (mic) mic.getTracks().forEach(t => t.stop());
+    stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+    prog.remove();
+    const type = (mime || "video/webm").split(";")[0];
+    const blob = new Blob(chunks, { type });
+    if (!blob.size) return toast("التصدير طلع فاضي — جرّب تاني");
+    anExportDone(root, blob, type, micFailed);
+  };
+  v.pause();
+  try { v.currentTime = 0; await new Promise(r => { const h = () => { v.removeEventListener("seeked", h); r(); }; v.addEventListener("seeked", h); setTimeout(r, 1500); }); } catch (e) {}
+  rec.start(250);
+  paint();
+  const onEnd = () => { v.removeEventListener("ended", onEnd); finish(); };
+  v.addEventListener("ended", onEnd);
+  const onTime = () => { const p = v.duration ? Math.min(1, v.currentTime / v.duration) : 0; bar.style.width = Math.round(p * 100) + "%"; };
+  v.addEventListener("timeupdate", onTime);
+  prog.querySelector('[data-x="cancel"]');
+  const cancel = document.createElement("button");
+  cancel.className = "an-btn"; cancel.textContent = "وقّف";
+  cancel.onclick = () => { v.removeEventListener("ended", onEnd); v.removeEventListener("timeupdate", onTime); v.pause(); finish(); };
+  prog.appendChild(cancel);
+  v.play().catch(e => { toast("مش قادر يشغّل الفيديو للتصدير"); cancel.onclick(); });
+}
+
+function anExportDone(root, blob, type, micFailed) {
+  const ext = type.indexOf("mp4") >= 0 ? "mp4" : "webm";
+  const name = "mofit-" + (AN.checkin && AN.checkin.id ? String(AN.checkin.id).slice(0, 8) : "clip") + "-" + Date.now() + "." + ext;
+  const file = new File([blob], name, { type });
+  const url = URL.createObjectURL(blob);
+  const mb = Math.round(blob.size / 1048576 * 10) / 10;
+  const panel = document.createElement("div");
+  panel.className = "an-exp-panel";
+  panel.innerHTML = '<b>✅ الفيديو جاهز</b><div class="an-exp-sub">' + mb + ' ميجا · ' + anFmt(AN.video.duration) + (micFailed ? " · من غير صوت (المايك مش متاح)" : "") + '</div>' +
+    '<button class="an-btn primary" data-x="share">📤 ابعته على واتساب</button>' +
+    '<a class="an-btn" data-x="dl" download="' + anEsc(name) + '" href="' + url + '">⬇️ نزّل الملف</a>' +
+    '<button class="an-btn" data-x="close">تمام</button>' +
+    '<div class="an-exp-note">واتساب بيبعت الملف زي ما هو؛ لو الزرار مش موجود على المتصفح ده، نزّل الملف وابعته من المعرض.</div>';
+  root.appendChild(panel);
+  panel.querySelector('[data-x="close"]').onclick = () => { panel.remove(); URL.revokeObjectURL(url); };
+  panel.querySelector('[data-x="share"]').onclick = async () => {
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: "MOFIT" });
+      else if (navigator.share) await navigator.share({ files: [file], title: "MOFIT" });
+      else toast("المتصفح مش بيدعم المشاركة — نزّل الملف");
+    } catch (e) { if (e && e.name !== "AbortError") toast("المشاركة مقدرتش — نزّل الملف"); }
+  };
+}
+
 function anWireVideo(root, url, onTick) {
   const video = root.querySelector("video");
   const canvas = root.querySelector("canvas");
@@ -738,6 +892,7 @@ async function openAnnotateStudio(checkin, videoUrl, moments, onSaved) {
     }
   });
   AN.video = video;
+  anExportPanel(root);
 /* studio: auto-pose wiring, inserted right after AN.video = video; */
 AN.auto = { mode: "off", variant: "lite", track: null };
 const anRestoreAuto = () => {
