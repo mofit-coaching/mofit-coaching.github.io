@@ -190,7 +190,7 @@
       var a = f.lms[11], b = f.lms[12];
       if (a && b && Math.min(a[2] == null ? 1 : a[2], b[2] == null ? 1 : b[2]) >= MINV) spans.push({ i: i, w: Math.abs(a[0] - b[0]) });
     });
-    var turnFrames = {}, turning = false;
+    var turnFrames = {}, spanTurn = false;
     if (spans.length >= 6) {
       var ws = spans.map(function (x) { return x.w; }).sort(function (x, y) { return x - y; });
       var s10 = ws[Math.floor(ws.length * 0.1)], s90 = ws[Math.floor(ws.length * 0.9)];
@@ -200,7 +200,7 @@
            Doubting only part of a clip was tried and it counted phantom reps on a rotating selfie, so the
            verdict stays whole-clip. What changed is that the test may no longer fire on a span that is
            too small to mean anything. */
-        turning = true;
+        spanTurn = true;
       }
     }
     var repClear = function (i0, i1) {
@@ -235,14 +235,26 @@
     };
     var best = null;
     cand.forEach(function (c) {
-      var rp = turning ? [] : cycles(c);
+      var rp = cycles(c);
       if (!best || rp.length > best.reps.length || (rp.length === best.reps.length && c.rom > best.c.rom)) best = { c: c, reps: rp };
     });
+    /* The shoulder-span test is a doubt, not a measurement. It fires when the far shoulder is
+       occluded, which is exactly what a clean side-on squat does at the bottom: the span falls from
+       0.102 to 0.037 of frame width and the ratio drops under the threshold on good footage. A
+       rotating body looks the same on that one signal, so the doubt may only suppress a count the
+       angles could not produce on their own — a joint that is not readable across the reps, or no
+       clean cycle at all. Where the joint reads and the cycle closes, the angles stand and the
+       doubt is dropped. The span verdict is kept as spanTurn so the two can be told apart. */
+    var turning = false;
+    if (spanTurn && best) {
+      var reads = repVis(best.c.name, 0, fr.length - 1) >= 0.5;
+      turning = !(best.reps.length > 0 && reads);
+    }
     var P = best ? best.c : null;
     if (P) {
       out.primary = { name: P.name, rom: P.rom, sm: P.sm, t: fr.map(function (f) { return f.t; }) };
       var reps = best.reps;
-      var res = { name: P.name, count: reps.length, list: reps, rom: P.rom, turning: turning };
+      var res = { name: P.name, count: reps.length, list: reps, rom: P.rom, turning: turning, spanTurn: spanTurn };
       if (!reps.length) {
         res.reason = turning ? "الجسم بيتلف في الكادر والكتف بيختفي، فمقدرناش نأكد دورة كاملة."
           : P.rom < 25 ? ("المفصل اللي بنقيسه (" + P.name + ") اتحرك " + n0(P.rom) + "° بس — أقل من اللازم لعدّ عدّة.")
