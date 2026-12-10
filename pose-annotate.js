@@ -1196,48 +1196,80 @@ async function openCompare(clientUrl, clientEx, checkinId, clientTrack) {
     window.addEventListener("resize", () => fit(q(w), v, c));
   });
 
-  /* Same-angle match, aligned on the rep phase rather than on the closest angle alone. Two angles
-     can be equal at different moments of a rep (a knee at 90° on the way down and on the way up are
-     different positions of the lift), so the match uses where the client is inside the rep: which
-     rep, descending or ascending, and how far through. Both sides come from the stored angle series,
-     so nothing is rescanned. Rep boundaries are found from the series with the same thresholds the
-     library analysis uses. If a side has no series, or the joint barely moves, it says so. */
-  /* Same-angle match, aligned on the rep phase rather than on the closest angle alone: a knee at 90°
-     on the way down and a knee at 90° on the way up are different positions of the lift. Both sides
-     read the app's own rep counter, MofitPoseResults.summarize — the same one that produced the rep
-     count stored with every reference and the count a client already sees on their results page — so
-     this panel cannot contradict those numbers. Nothing is rescanned: the client side reads the track
-     already in memory (or the saved one), the reference side reads the rep boundaries saved with the
-     reference. When the counter declines a clip (body turning, joint not moving, no full cycle) the
-     panel says that and leaves the reference where it is instead of inventing a phase. */
+  /* Rep boundaries for the compare panel. Both sides are read from the stored per-frame angle
+     series (client: the track's series, reference: the series saved with the reference) and from
+     the SAME joint, so the same footage lands on the same frame — a live count from one joint
+     against a stored count from another joint would put the reference near the frame, never on it.
+     The thresholds are the app's rep counter's own (both sides of a joint averaged, 3-frame
+     smoothing, 35% / 65% of the range, 0.6 s minimum per rep, 25° minimum range), so the panel
+     cannot contradict the count a client already sees. Nothing is rescanned. */
+  const cmpSeriesReps = (ser, k) => {
+    if (!ser || !ser.t || !ser.a || !ser.t.length) return null;
+    const pair = [k - (k % 2), k - (k % 2) + 1];
+    const raw = [];
+    for (let i = 0; i < ser.t.length; i++) {
+      const row = ser.a[i]; if (!row) continue;
+      const a1 = row[pair[0]], a2 = row[pair[1]];
+      const v = a1 != null && a2 != null ? (a1 + a2) / 2 : (a1 != null ? a1 : a2);
+      if (v != null) raw.push({ t: ser.t[i], deg: v });
+    }
+    if (raw.length < 6) return null;
+    const sm = raw.map((p, i) => {
+      const w = raw.slice(Math.max(0, i - 1), Math.min(raw.length, i + 2));
+      return { t: p.t, deg: w.reduce((x, y) => x + y.deg, 0) / w.length };
+    });
+    const vals = sm.map(p => p.deg);
+    const mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), rom = mx - mn;
+    if (rom < 25) return { rom: Math.round(rom), reps: [] };
+    const lo = mn + rom * 0.35, hi = mx - rom * 0.35;
+    const reps = [];
+    let state = null, start = null, minV = Infinity, minT = null;
+    sm.forEach(p => {
+      if (state == null) { state = p.deg >= hi ? "high" : p.deg <= lo ? "low" : null; if (state) { start = p.t; minV = p.deg; minT = p.t; } return; }
+      if (state === "high" && p.deg <= lo) { state = "low"; minV = p.deg; minT = p.t; }
+      else if (state === "low") {
+        if (p.deg < minV) { minV = p.deg; minT = p.t; }
+        if (p.deg >= hi) {
+          if (minV >= 25 && p.t - start >= 0.6) reps.push({ start, bottom: minT, end: p.t });
+          state = "high"; start = p.t; minV = p.deg; minT = p.t;
+        }
+      }
+    });
+    return { rom: Math.round(rom), reps };
+  };
   const matchPhase = () => {
     const info = q("matInfo");
     const say = m => { if (info) info.textContent = m; };
     const tr = state.clientTrack;
-    if (!tr || !tr.frames || !tr.frames.length) return say("فيديو العميل ملوش تتبع محفوظ — اضغط «📈 تتبع» الأول، والمطابقة بتقرا من التتبع مش من الفيديو");
-    if (!window.MofitPoseResults) return say("أداة العدّ لسه بتحمّل — استنى ثانية وجرّب تاني");
-    const cs = MofitPoseResults.summarize(tr);
-    const cr = cs && cs.reps;
-    if (!cr || !cr.count) return say((cr && cr.reason) || "مفيش تكرارات مقروءة في فيديو العميل، فمفيش مرحلة أطابق عليها");
+    if (!tr || !((tr.seriesV1 && tr.seriesV1.t && tr.seriesV1.t.length) || (tr.frames && tr.frames.length))) return say("فيديو العميل ملوش تتبع محفوظ — اضغط «📈 تتبع» الأول، والمطابقة بتقرا من التتبع مش من الفيديو");
+    const cSer = (tr.seriesV1 && tr.seriesV1.t && tr.seriesV1.t.length) ? tr.seriesV1 : anSeriesV1(tr.frames, tr.fps);
     const row = state.refRows && state.refRows[q("sel").value];
-    const rr = row && row.analysis && row.analysis.reps;
-    if (!rr || !rr.length) return say("المرجع مالوش تكرارات محفوظة — أعد تحليله من مكتبة المراجع عشان المرحلة تتطابق");
+    if (!row) return say("اختار مرجع الأول");
+    const rSer = row.analysis && row.analysis.series;
+    if (!rSer || !rSer.t || !rSer.t.length) return say("المرجع مالوش سلسلة زوايا محفوظة — أعد تحليله من مكتبة المراجع");
+    const k = state.joint;
+    const name = (CMP_ANG[k] || ["المفصل"])[0];
+    const cM = cmpSeriesReps(cSer, k), rM = cmpSeriesReps(rSer, k);
+    if (!cM) return say("مفيش زوايا مقروءة للمفصل ده في فيديو العميل");
+    if (!rM) return say("مفيش زوايا مقروءة للمفصل ده في المرجع");
+    if (!cM.reps.length) return say(`المفصل ${name} مش متحرك في فيديو العميل (مداه ${cM.rom}°) — المطابقة بالمرحلة محتاجة مفصل بيتحرك`);
+    if (!rM.reps.length) return say(`المفصل ${name} مش متحرك في المرجع (مداه ${rM.rom}°) — اختار مفصل تاني من تحت`);
     const t = q("cv").currentTime;
-    const c = cr.list.find(x => t >= x.t0 - 0.06 && t <= x.t1 + 0.06);
-    if (!c) return say(`المؤشر على ${t.toFixed(1)} ث، وده برّه التكرارات اللي اتعدّت (${cr.list[0].t0.toFixed(1)}–${cr.list[cr.list.length - 1].t1.toFixed(1)} ث) — حط المؤشر جوّه تكرار`);
-    const down = t <= c.tBottom;
-    const span = down ? c.tBottom - c.t0 : c.t1 - c.tBottom;
-    const f = span > 0 ? Math.min(1, Math.max(0, (t - (down ? c.t0 : c.tBottom)) / span)) : 0;
-    const ci = cr.list.indexOf(c);
-    const ri = Math.min(ci, rr.length - 1);
-    const r = rr[ri];
+    const ci = cM.reps.findIndex(r => t >= r.start - 0.06 && t <= r.end + 0.06);
+    if (ci < 0) return say(`المؤشر على ${t.toFixed(1)} ث، برّه التكرارات المقروءة (${cM.reps[0].start.toFixed(1)}–${cM.reps[cM.reps.length - 1].end.toFixed(1)} ث) — حط المؤشر جوّه تكرار`);
+    const c = cM.reps[ci];
+    const down = t <= c.bottom;
+    const span = down ? c.bottom - c.start : c.end - c.bottom;
+    const f = span > 0 ? Math.min(1, Math.max(0, (t - (down ? c.start : c.bottom)) / span)) : 0;
+    const ri = Math.min(ci, rM.reps.length - 1);
+    const r = rM.reps[ri];
     const rs = down ? r.bottom - r.start : r.end - r.bottom;
     const tRef = down ? r.start + f * rs : r.bottom + f * rs;
     const dur = q("rv").duration || 0;
     q("rv").currentTime = Math.max(0, Math.min(tRef, dur || tRef));
     const pct = Math.round(f * 100);
-    let msg = `العميل: ${down ? "نزول" : "صعود"} ${pct}٪ من التكرار ${ci + 1} من ${cr.count} (${cr.name}) · المرجع: التكرار ${ri + 1} ${down ? "نزول" : "صعود"} ${pct}٪ (${tRef.toFixed(1)} ث)`;
-    if (cr.count !== rr.length) msg += ` · عدد التكرارات مختلف (${cr.count} مقابل ${rr.length}) فالمطابقة على نفس رقم التكرار`;
+    let msg = `العميل: ${down ? "نزول" : "صعود"} ${pct}٪ من التكرار ${ci + 1} من ${cM.reps.length} · المرجع: التكرار ${ri + 1} ${down ? "نزول" : "صعود"} ${pct}٪ (${tRef.toFixed(1)} ث) · ${name}`;
+    if (cM.reps.length !== rM.reps.length) msg += ` · عدد التكرارات مختلف (${cM.reps.length} مقابل ${rM.reps.length}) فالمطابقة على نفس رقم التكرار`;
     say(msg);
   };
   window.__anMatchPhase = matchPhase;
