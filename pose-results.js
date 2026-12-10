@@ -346,6 +346,12 @@
         return true;
       });
       c.dropped = drop; c.found = found; c.implausible = impl; c.maxTravel = maxT;
+      /* A series that keeps landing on angles the joint cannot reach is not tracking that joint at
+         all. Judged on the shape of the whole set, not one reading: when more than a third of the
+         cycles bottom out at an impossible angle the count is refused and the reason names the joint.
+         Measured on the bench reference (two of three cycles bottom under 25 degrees, range 170) and
+         on his clip (one of nine, range 174, count verified by hand at nine). */
+      if (found && (c.deepN || 0) / found > 0.34) { c.unusable = true; return []; }
       if (found && impl / found > 0.5) { c.broken = true; return []; }
       return kept;
     };
@@ -362,7 +368,8 @@
         side: P.side, vis: P.vis, sideSwitches: P.switches, readFrac: Math.round(P.readFrac * 100) / 100,
         dropped: P.dropped || null, longReps: P.longN || 0, deepReps: P.deepN || 0 };
       if (!reps.length) {
-        res.reason = P.broken ? ("سلسلة الزاوية على " + P.name + " بتتحرك أكتر من اللي المفصل يقدر عليه (أكتر من " + P.maxTravel + "°) — دي قراية مكسورة مش عدد.")
+        res.reason = P.unusable ? ("مفصل " + P.name + " مش متتبَّع في الفيديو ده — القراية بتوصل لزوايا مستحيلة، فالعدد مش موثوق. صوّر من الجانب والجسم كله في الكادر.")
+          : P.broken ? ("سلسلة الزاوية على " + P.name + " بتتحرك أكتر من اللي المفصل يقدر عليه (أكتر من " + P.maxTravel + "°) — دي قراية مكسورة مش عدد.")
           : P.turning ? ("المفصل اللي بنقيسه (" + P.name + ") مش ظاهر كفاية في جزء كبير من الفيديو، فمقدرناش نأكد دورة كاملة.")
           : P.rom < 25 ? ("المفصل اللي بنقيسه (" + P.name + ") اتحرك " + n0(P.rom) + "° بس — أقل من اللازم لعدّ عدّة.")
           : "مفيش دورة كاملة (نزول وطلوع) واضحة على " + P.name + " في الفيديو ده.";
