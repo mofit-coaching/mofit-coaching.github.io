@@ -317,8 +317,8 @@ async function viewRefs(el) {
         <h3>${refEsc(r.label || r.exercise)} ${r.video_path ? `<span class="rfx-tag">جاهز للمقارنة</span>` : `<span class="rfx-tag grey">لينك خارجي</span>`}</h3>
         <div class="sub">${a.working ? "المفصل: " + refEsc(a.working.name) : "من غير تحليل رقمي"}</div>
         <div class="rfx-nums">
-          ${r.technique_only ? statTile("تكرار · مرجع تقنية", "—") : (r.reps != null ? statTile("تكرار", r.reps, true) : statTile("تكرار", "—"))}
-          ${a.tempo != null ? statTile("ثانية/تكرار", a.tempo) : statTile("ثانية/تكرار", "—")}
+          ${r.technique_only ? statTile("تكرار · مرجع تقنية", "—") : (r.reps != null ? statTile("تكرار", r.reps, true) : statTile("تكرار · مش متحسب", "—"))}
+          ${r.technique_only ? "" : (a.tempo != null ? statTile("ثانية/تكرار", a.tempo) : statTile("ثانية/تكرار", "—"))}
           ${a.span != null ? statTile("مدى الحركة", a.span + "°") : statTile("مدى الحركة", "—")}
         </div>
         ${r.source_name ? `<div class="rfx-src">مرجع <b>${refEsc(r.source_name)}</b>${r.source_credential ? " · " + refEsc(r.source_credential) : ""}${r.source_url ? ` · <a href="${refEsc(r.source_url)}" target="_blank" rel="noopener">المصدر</a>` : ""}</div>` : ""}${refRights(r)}
