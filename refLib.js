@@ -626,14 +626,14 @@ async function viewRefs(el) {
       if (gw) gw.classList.toggle("on", m === "ghost");
       if (gb) gb.style.display = m === "ghost" ? "flex" : "none";
       if (m !== "ghost") return;
-      if (gv && rv && rv.src && gv.src !== rv.src) gv.src = rv.src;
-      if (gcv && cv && cv.src && gcv.src !== cv.src) { gcv.src = cv.src; gcv.style.transform = ""; }
+      if (gv && rv && rv.src && gv.src !== rv.src) { gv.dataset.seek = String(rv.currentTime || 0); gv.src = rv.src; }
+      if (gcv && cv && cv.src && gcv.src !== cv.src) { gcv.dataset.seek = String(cv.currentTime || 0); gcv.src = cv.src; gcv.style.transform = ""; }
       fitGhost();
       if (gnote) gnote.textContent = (gcv && gcv.src) ? "المرجع تحت، العميل فوق بشفافية" : "اختار فيديو عميل من «جنب بعض» الأول";
     };
     root.querySelectorAll("[data-g]").forEach(b => b.onclick = () => setMode(b.dataset.g));
-    if (gv) gv.addEventListener("loadedmetadata", fitGhost);
-    if (gcv) gcv.addEventListener("loadedmetadata", () => { try { gcv.currentTime = (gv && gv.currentTime) || 0; } catch (e) {} });
+    if (gv) gv.addEventListener("loadedmetadata", () => { fitGhost(); try { gv.currentTime = +(gv.dataset.seek || 0); } catch (e) {} });
+    if (gcv) gcv.addEventListener("loadedmetadata", () => { try { gcv.currentTime = +(gcv.dataset.seek || 0); } catch (e) {} });
     const gsync = q("gsync");
     if (gsync) gsync.onclick = async () => {
       if (gsync.dataset.on === "1") { try { gv.pause(); } catch (e) {} try { gcv.pause(); } catch (e) {} gsync.dataset.on = ""; gsync.textContent = "▶ شغّل الاتنين"; return; }
@@ -651,16 +651,15 @@ async function viewRefs(el) {
       try { gv.pause(); gcv.pause(); } catch (e) {}
       if (gnote) gnote.textContent = "بيحاذي…";
       try {
-        const tR = gv.currentTime || 0;
-        try { gcv.currentTime = tR; } catch (e) {}
+        const tR = gv.currentTime || 0, tC = gcv.currentTime || 0;
         const lr = await refLmsAt(gv.currentSrc || gv.src, tR);
-        const lc = await refLmsAt(gcv.currentSrc || gcv.src, tR);
+        const lc = await refLmsAt(gcv.currentSrc || gcv.src, tC);
         const br = bodyBox(lr), bc = bodyBox(lc);
         if (!br || !bc) { if (gnote) gnote.textContent = "مفيش جسم واضح في واحدة من اللقطتين"; return; }
         const k = br.h / bc.h;
         const dx = (br.cx - bc.cx) * 100, dy = (br.cy - bc.cy) * 100;
         gcv.style.transform = "translate(" + dx.toFixed(2) + "%, " + dy.toFixed(2) + "%) scale(" + k.toFixed(3) + ")";
-        if (gnote) gnote.textContent = "متظبط على الجسم · حجم " + (Math.round(k * 100) / 100) + "×";
+        if (gnote) gnote.textContent = "متظبط · المرجع " + tR.toFixed(2) + "ث · العميل " + tC.toFixed(2) + "ث · حجم " + (Math.round(k * 100) / 100) + "×";
       } catch (e) { if (gnote) gnote.textContent = "المحاذاة فشلت"; }
     };
 
