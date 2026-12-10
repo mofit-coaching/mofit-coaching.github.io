@@ -137,7 +137,11 @@
        vertex lands between the samples and in a range a joint can reach; otherwise the raw reading
        stands and says so. `sharp` is how far the vertex sits below the raw minimum: a sharp turn is
        read closely, a flat bottom is not. */
-    var SIGMA = 7; /* one frame reading, as stated on the card */
+    /* One rep's bottom, as the tracker reads it. A single frame is worth ±7, but the number that
+     matters here is how far the bottom of the SAME depth lands rep to rep: resampling a coach's own
+     bench set (six copies of his deepest rep, so the depth never changes) moved the reported bottom
+     by ±10 to ±15 degrees. The card states this number, so it has to be the rep-level one. */
+  var SIGMA = 12;
     /* Below this a difference is not called at all. The noise test on a coach's own bench set
        showed a set that never changed depth producing spreads of 23 to 43 degrees, so only a
        gross difference (a half rep, a collapsed lock) clears the tracker at this frame rate. */
