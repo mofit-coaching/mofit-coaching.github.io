@@ -943,16 +943,6 @@
       badTxt + ' · القراية من لقطة واحدة بتفرق حوالي ±٧°</div></div>';
   }
 
-  /* TEMP TEST HOOK — يشيل بعد التحقق */
-  window.__flChartTest = function (list, joint) {
-    const reps = (list || []).map(function (d) { return (d && typeof d === 'object') ? d : { bottom: d }; });
-    const html = flRepChart(reps, joint || "المفصل");
-    let host = document.getElementById("__flChartTest");
-    if (!host) { host = document.createElement("div"); host.id = "__flChartTest"; host.style.cssText = "position:fixed;inset:0;background:#fff;z-index:99999;padding:16px;overflow:auto"; document.body.appendChild(host); }
-    host.innerHTML = '<div style="font:700 13px system-ui;margin-bottom:8px">عدد التكرارات: ' + reps.length + '</div>' + (html || '<div style="color:#B91C1C;font:700 13px system-ui">مفيش كارت (أقل من تكرارين مقروءين)</div>');
-    return { n: reps.length, drew: !!html };
-  };
-
   function flResultSheet(o) {
     flCss();
     const L = flLiftOf(o.lift);
