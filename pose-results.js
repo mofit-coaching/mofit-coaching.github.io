@@ -286,45 +286,61 @@
          48 second clip that produced a single 21 second "rep" followed by six true ones. The start is
          now the highest frame of the high stretch before the descent, so a plateau before the first
          rep belongs to no rep at all. */
-      var state = null, startI = 0, hiMaxI = 0, hiMaxV = -Infinity, minV = Infinity, minI = 0;
+      var state = null, startI = 0, hiMaxI = 0, hiMaxV = -Infinity, lastHiI = 0, minV = Infinity, minI = 0;
       c.sm.forEach(function (v, i) {
         if (v == null) return;
         if (state == null) {
-          if (v >= hi) { state = "high"; hiMaxI = i; hiMaxV = v; }
+          if (v >= hi) { state = "high"; hiMaxI = i; hiMaxV = v; lastHiI = i; }
           else if (v <= lo) { state = "low"; minV = v; minI = i; }
           return;
         }
         if (state === "high") {
           if (v > hiMaxV) { hiMaxV = v; hiMaxI = i; }
-          if (v <= lo) { state = "low"; startI = hiMaxI; minV = v; minI = i; }
+          /* The rep starts at the LAST frame still at the top, not the highest one. On a clip that
+             holds the lockout for seconds the highest frame sits at the beginning of the hold, which
+             made a 2.5 second rep look 6.7 seconds long and the length filter then deleted it. */
+          if (v >= hi) lastHiI = i;
+          if (v <= lo) { state = "low"; startI = lastHiI; minV = v; minI = i; }
         } else {
           if (v < minV) { minV = v; minI = i; }
           if (v >= hi) {
             reps.push({ t0: fr[startI].t, t1: fr[i].t, tBottom: fr[minI].t, bottom: minV, dur: fr[i].t - fr[startI].t, down: fr[minI].t - fr[startI].t, up: fr[i].t - fr[minI].t, i0: startI, i1: i });
-            state = "high"; hiMaxI = i; hiMaxV = v; minV = v; minI = i;
+            state = "high"; hiMaxI = i; hiMaxV = v; lastHiI = i; minV = v; minI = i;
           }
         }
       });
       /* A rep has to have a descent. When a clip opens with the joint already at the bottom the state
          machine used to emit a sub-second "rep" with down = 0 (start and bottom on the same frame):
          that fragment is why the same clip counted 7 on one scan and 8 on the next. */
-      var kept = reps.filter(function (r) { return r.bottom >= 25 && r.dur >= 0.6 && r.down >= 0.15 && repVis(c.name, r.i0, r.i1) >= 0.5; });
-      /* A rep far longer than the set's own rhythm is still a boundary artifact. Judged against the
-         clip's own median so a slow set and a fast set are both allowed. */
+      /* Every filter below is counted, not silent. Two of them had already been caught deleting
+         real reps (the rotation guard and the length filter), so the pass now reports what it threw
+         away instead of quietly shortening the set. */
+      var drop = { flat: 0, short: 0, nodescent: 0, lowvis: 0, travel: 0 };
+      var kept = reps.filter(function (r) {
+        if (r.bottom < 25) { drop.flat++; return false; }
+        if (r.dur < 0.6) { drop.short++; return false; }
+        if (r.down < 0.15) { drop.nodescent++; return false; }
+        if (repVis(c.name, r.i0, r.i1) < 0.5) { drop.lowvis++; return false; }
+        return true;
+      });
+      /* A rep far longer than the set's own rhythm is flagged, not deleted: the start is now taken
+         from the last frame at the top, which is the honest re-derivation, and if it still looks long
+         the count keeps it and says so. Only a set where every rep is long is refused as broken. */
       if (kept.length >= 3) {
         var ds = kept.map(function (r) { return r.dur; }).sort(function (a, b) { return a - b; });
         var med = ds[Math.floor(ds.length / 2)];
-        kept = kept.filter(function (r) { return r.dur <= med * 2.5; });
+        kept.forEach(function (r) { if (r.dur > med * 2.5) { r.long = true; c.longN = (c.longN || 0) + 1; } });
+        if (kept.every(function (r) { return r.long; })) { c.broken = true; return []; }
       }
       var maxT = MAXTRAVEL[c.name] || 160, found = kept.length, impl = 0;
       kept = kept.filter(function (r) {
         var mx = -Infinity, mn = Infinity;
         for (var k = r.i0; k <= r.i1; k++) { var v = c.sm[k]; if (v == null) continue; if (v > mx) mx = v; if (v < mn) mn = v; }
         r.travel = (mx > mn) ? Math.round(mx - mn) : 0;
-        if (r.travel > maxT) { impl++; return false; }
+        if (r.travel > maxT) { impl++; drop.travel++; return false; }
         return true;
       });
-      c.found = found; c.implausible = impl; c.maxTravel = maxT;
+      c.dropped = drop; c.found = found; c.implausible = impl; c.maxTravel = maxT;
       if (found && impl / found > 0.5) { c.broken = true; return []; }
       return kept;
     };
@@ -338,7 +354,8 @@
       out.primary = { name: P.name, rom: P.rom, sm: P.sm, t: fr.map(function (f) { return f.t; }) };
       var reps = best.reps;
       var res = { name: P.name, count: reps.length, list: reps, rom: P.rom, turning: P.turning, bodyTurn: bodyTurn,
-        side: P.side, vis: P.vis, sideSwitches: P.switches, readFrac: Math.round(P.readFrac * 100) / 100 };
+        side: P.side, vis: P.vis, sideSwitches: P.switches, readFrac: Math.round(P.readFrac * 100) / 100,
+        dropped: P.dropped || null, longReps: P.longN || 0 };
       if (!reps.length) {
         res.reason = P.broken ? ("سلسلة الزاوية على " + P.name + " بتتحرك أكتر من اللي المفصل يقدر عليه (أكتر من " + P.maxTravel + "°) — دي قراية مكسورة مش عدد.")
           : P.turning ? ("المفصل اللي بنقيسه (" + P.name + ") مش ظاهر كفاية في جزء كبير من الفيديو، فمقدرناش نأكد دورة كاملة.")

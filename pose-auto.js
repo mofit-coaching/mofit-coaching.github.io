@@ -156,17 +156,24 @@ async function apTrack(video, fps, onProgress) {
   const diag = { delegate: apDelegate, w: video.videoWidth, h: video.videoHeight, samples: 0, tries: [] };
   const wasMuted = video.muted, wasPaused = video.paused, originalTime = video.currentTime, wasConnected = video.isConnected;
   const report = (fraction, stage) => { if (onProgress) onProgress(Math.min(1, Math.max(0, fraction)), stage); };
+  /* A seek that does not land leaves the previous picture on the canvas, so the same frame gets
+     measured twice and a real frame is never seen. That is how a rep appears on one scan and
+     vanishes on the next of an unchanged file. The timeout no longer resolves quietly: it is
+     counted, retried once, and counted again if it still has not landed. */
   const seek = async t => {
     if (Math.abs(video.currentTime - t) < 0.005 && !video.seeking && video.readyState >= 2) return;
-    await new Promise((resolve, reject) => {
+    const attempt = ms => new Promise((resolve, reject) => {
       let timer;
-      const done = () => { clearTimeout(timer); video.removeEventListener("seeked", done); resolve(); };
+      const done = () => { clearTimeout(timer); video.removeEventListener("seeked", done); resolve(true); };
       const fail = () => { clearTimeout(timer); video.removeEventListener("seeked", done); reject(new Error("video seek failed")); };
       video.addEventListener("seeked", done, { once: true });
       video.addEventListener("error", fail, { once: true });
-      timer = setTimeout(done, 3000);
+      timer = setTimeout(() => { clearTimeout(timer); video.removeEventListener("seeked", done); resolve(false); }, ms);
       try { video.currentTime = Math.min(duration, Math.max(0, t)); } catch (e) { fail(); }
     });
+    let landed = await attempt(3000);
+    if (!landed) { diag.seekSlow = (diag.seekSlow || 0) + 1; landed = await attempt(4000); }
+    if (!landed) diag.seekFail = (diag.seekFail || 0) + 1;
     for (let k = 0; k < 30 && video.readyState < 2; k++) await new Promise(r => setTimeout(r, 50));
   };
   const cv = document.createElement("canvas");
