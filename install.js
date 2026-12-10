@@ -58,6 +58,7 @@
   }
 
   function dismiss(el,btn){
+    try{ document.body.classList.remove("has-install"); }catch(e){}
     try{ el.hideDialog&&el.hideDialog(); }catch(e){}
     try{ el.remove(); }catch(e){}
     if(btn&&btn.parentNode) btn.parentNode.removeChild(btn);
@@ -65,6 +66,7 @@
   }
 
   function show(){
+    try{ document.body.classList.add("has-install"); }catch(e){}
     const lang=Object.getOwnPropertyDescriptor(Navigator.prototype,"language");
     try{ Object.defineProperty(navigator,"language",{get:()=>"ar",configurable:true}); }catch(e){}
     const s=document.createElement("script"); s.charset="utf-8"; s.src="https://cdn.jsdelivr.net/npm/@khmyznikov/pwa-install@0.7.0/dist/pwa-install.bundle.js"; s.integrity="sha384-tvuS5qQPVL6Nyw9WED3Dsy33F1Ie4lk8PxPhrW8XA+rlwFn45/PlAPgbCP7a0eVC"; s.crossOrigin="anonymous";
@@ -114,7 +116,29 @@
     };
     document.head.appendChild(s);
   }
-  setTimeout(show,test?800:20000);
+  /* Dec 10: never on the login screen. A first-time visitor who took more than ~20s to type their
+     email and password used to get this sheet rising over the دخول button, so the tap landed on the
+     sheet and nothing happened at all: no request, no message, no change. The sheet now waits until the
+     app view is actually up, which only happens after a successful login or a restored session. */
+  function loggedIn(){
+    const app=document.getElementById("appView"), lv=document.getElementById("loginView");
+    return !!(app && !app.classList.contains("hidden") && (!lv || lv.classList.contains("hidden")));
+  }
+  function afterLogin(fn){
+    if(loggedIn()) return fn();
+    let done=false, mo=null, iv=null;
+    const cleanup=function(){ done=true; try{ if(mo) mo.disconnect(); }catch(e){} if(iv) clearInterval(iv); };
+    const fire=function(){ if(done||!loggedIn()) return; cleanup(); fn(); };
+    try{
+      mo=new MutationObserver(fire);
+      [document.getElementById("appView"),document.getElementById("loginView")].forEach(function(t){
+        if(t) mo.observe(t,{attributes:true,attributeFilter:["class"]});
+      });
+    }catch(e){}
+    iv=setInterval(fire,1500);
+    setTimeout(cleanup,30*60*1000);
+  }
+  afterLogin(function(){ setTimeout(show,test?800:2500); });
 })();
 
 /* desktop: the library's own close button works there, so ours is phone-only */
