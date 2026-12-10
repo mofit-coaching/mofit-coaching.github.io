@@ -190,6 +190,16 @@ function refCss() {
 .rfx-wrap video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
 .rfx-wrap canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .rfx-empty{display:flex;align-items:center;justify-content:center;min-height:150px;color:#64748B;font-size:.78rem;padding:12px;text-align:center;line-height:1.8}
+.rfx-modes{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.rfx-modes .rfx-btn.on{background:#F97316;color:#0B1220;border-color:#F97316}
+.rfx-ghost{display:none;margin-top:10px;border-radius:16px;overflow:hidden;background:#000}
+.rfx-ghost.on{display:block}
+.rfx-ghostpad{position:relative;width:100%;padding-top:56.25%}
+.rfx-ghost video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.rfx-ghost video[data-p="gcv"]{mix-blend-mode:screen;opacity:.55;transform-origin:50% 50%}
+.rfx-ghostbar{display:none;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:10px;border-radius:14px;background:#0F172A;border:1px solid var(--rfx-line)}
+.rfx-ghostbar input[type=range]{flex:1;min-width:110px;accent-color:#F97316}
+.rfx-ghostbar span{font-size:.74rem;color:#94A3B8}
 .rfx-diff{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;padding:10px;border-radius:14px;background:#0F172A;border:1px solid var(--rfx-line)}
 .rfx-diff b{font-size:2.6rem;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .rfx-shot{position:relative;aspect-ratio:16/9;height:auto;background:linear-gradient(135deg,#1B2A45,#0B1220);overflow:hidden}
@@ -318,7 +328,7 @@ async function viewRefs(el) {
         <div class="sub">${a.working ? "المفصل: " + refEsc(a.working.name) : "من غير تحليل رقمي"}</div>
         <div class="rfx-nums">
           ${r.technique_only ? statTile("تكرار · مرجع تقنية", "—") : (r.reps != null ? statTile("تكرار", r.reps, true) : statTile("تكرار · مش متحسب", "—"))}
-          ${r.technique_only ? "" : (a.tempo != null ? statTile("ثانية/تكرار", a.tempo) : statTile("ثانية/تكرار", "—"))}
+          ${r.technique_only ? "" : (a.tempo != null && r.reps != null && r.reps >= 3 ? statTile("ثانية/تكرار", a.tempo) : "")}
           ${a.span != null ? statTile("مدى الحركة", a.span + "°") : statTile("مدى الحركة", "—")}
         </div>
         ${r.source_name ? `<div class="rfx-src">مرجع <b>${refEsc(r.source_name)}</b>${r.source_credential ? " · " + refEsc(r.source_credential) : ""}${r.source_url ? ` · <a href="${refEsc(r.source_url)}" target="_blank" rel="noopener">المصدر</a>` : ""}</div>` : ""}${refRights(r)}
@@ -428,18 +438,26 @@ async function viewRefs(el) {
 
     root.innerHTML = `<div class="rfx-stage">
       <div class="rfx-stage-top"><button class="rfx-back" data-r="back">→ المكتبة</button><h3>${refEsc(row.label || row.exercise)}</h3></div>
+      <div class="rfx-modes"><button class="rfx-btn on" data-g="side">جنب بعض</button><button class="rfx-btn" data-g="ghost">شبح فوق بعض</button></div>
       <div class="rfx-panes">
         <div class="rfx-pane"><div class="lbl"><b>المرجع</b><span class="deg" data-p="rd">—</span></div>
           <div class="rfx-wrap" data-p="rw">${refUrl ? `<video crossorigin="anonymous" data-p="rv" playsinline preload="auto" controls></video>` : `<div class="rfx-empty">المرجع ده لينك خارجي${row.source_url ? ` — <a href="${refEsc(row.source_url)}" target="_blank" rel="noopener" style="color:#FDBA74">شوفه من مصدره</a>` : ""}<br>التحليل الرقمي بيشتغل على الملفات المرفوعة بس</div>`}<canvas data-p="rc"></canvas></div></div>
         <div class="rfx-pane"><div class="lbl"><b>العميل</b><span class="deg" data-p="cd">—</span></div>
           <div class="rfx-wrap" data-p="cw"><video crossorigin="anonymous" data-p="cv" playsinline preload="auto" controls></video><canvas data-p="cc"></canvas><div class="rfx-empty" data-p="cempty">اختار عميل من تحت، أو ارفع فيديو من جهازك بالزر ⬆️</div></div></div>
       </div>
+      <div class="rfx-ghost" data-p="gw"><div class="rfx-ghostpad"><video data-p="gv" muted playsinline preload="auto"></video><video data-p="gcv" muted playsinline preload="auto"></video></div></div>
+      <div class="rfx-ghostbar" data-p="gb">
+        <button class="rfx-btn" data-p="gsync">▶ شغّل الاتنين</button>
+        <button class="rfx-btn" data-p="galign">محاذاة على الجسم</button>
+        <input type="range" data-p="gop" min="15" max="85" value="55" aria-label="شفافية العميل">
+        <span data-p="gnote">المرجع تحت، العميل فوق بشفافية</span>
+      </div>
       <div class="rfx-diff"><span>الفرق بين الزاويتين</span><b data-p="diff">—</b><button class="rfx-btn" data-p="sync" style="margin-inline-start:auto">▶ شغّل الاتنين</button></div>
       <div class="rfx-joints">${REF_J.map((j, i) => `<button class="rfx-j${i === 0 ? " on" : ""}" data-j="${i}">${j[0]}</button>`).join("")}</div>
       <div class="rfx-pick"><select data-p="clients"></select><select data-p="clips"></select><button class="rfx-btn" data-p="cup" style="white-space:nowrap">⬆️ ارفع من جهازك</button><input type="file" accept="video/*" data-p="cinp" style="display:none"></div>
       <div class="rfx-ana"><h4>تحليل المرجع</h4>
         ${row.technique_only ? `<div class="rfx-note">الفيديو متقطع — مشاهد مقربة بين اللقطات الواسعة. ده مرجع تقنية للمشاهدة، مش مجموعة كاملة، فمفيش عدّ تكرارات ولا إيقاع عليه. مدى الحركة اللي تحت محسوب على الفيديو كله، فخد بالك إنه بيخلط اللقطات.</div>` : ""}
-        ${a && a.ok ? `<div class="rfx-nums">${row.technique_only ? statTile("تكرار · مرجع تقنية", "—") : statTile("تكرار", a.repCount, true)}${row.technique_only ? "" : statTile("ثانية/تكرار", a.tempo != null ? a.tempo : "—")}${statTile("مدى الحركة", a.span + "°")}${row.technique_only ? "" : statTile("أقل زاوية في التكرارات", (a.reps && a.reps.length ? Math.min.apply(null, a.reps.map(r => r.deg)) : a.lo) + "°")}${row.technique_only ? "" : statTile("أعلى زاوية في التكرارات", (a.reps && a.reps.length ? Math.max.apply(null, a.reps.map(r => r.top)) : a.hi) + "°")}</div>
+        ${a && a.ok ? `<div class="rfx-nums">${row.technique_only ? statTile("تكرار · مرجع تقنية", "—") : statTile("تكرار", a.repCount, true)}${row.technique_only || !(row.reps >= 3) ? "" : statTile("ثانية/تكرار", a.tempo != null ? a.tempo : "—")}${statTile("مدى الحركة", a.span + "°")}${row.technique_only ? "" : statTile("أقل زاوية في التكرارات", (a.reps && a.reps.length ? Math.min.apply(null, a.reps.map(r => r.deg)) : a.lo) + "°")}${row.technique_only ? "" : statTile("أعلى زاوية في التكرارات", (a.reps && a.reps.length ? Math.max.apply(null, a.reps.map(r => r.top)) : a.hi) + "°")}</div>
           ${row.technique_only ? "" : `<div class="rfx-tl" style="margin-top:10px">${(a.reps || []).map(r => `<div class="rfx-seg" style="flex:${Math.max(1, r.end - r.start).toFixed(2)}"><b>${r.deg}°</b><i>تكرار ${r.n}</i></div>`).join("")}</div>`}
           ${(a.warnings || []).length ? `<div class="rfx-warn">${a.warnings.map(refEsc).join("<br>")}</div>` : ""}
           <div class="rfx-note">مدى الحركة محسوب من ${a.lo}° لـ ${a.hi}° (بين ١٠٪ و٩٠٪ من اللقطات)، والزوايا اللي فوق دي زاوية المفصل عند قاع كل تكرار. الزوايا من تتبع الجسم على ${a.samples} لقطة من ${a.expected} (${a.fps} لقطة/ثانية). على المستوى اللي قدام الكاميرا — زاوية تصوير مختلفة بتغيّر الفرق.${a.editedAt ? " · معدّل يدوي" : ""}${a.working && a.working.chosen ? " · المفصل مختار يدوي" : ""}</div>` : `<div class="rfx-note">مفيش تحليل رقمي للمرجع ده.</div>`}
@@ -588,6 +606,63 @@ async function viewRefs(el) {
     const stopAll = () => { if (syncBtn) { syncBtn.dataset.on = ""; syncBtn.textContent = "▶ شغّل الاتنين"; } };
     if (rv) rv.addEventListener("pause", () => { try { cv && cv.pause(); } catch (e) {} stopAll(); });
     if (cv) cv.addEventListener("pause", () => { try { rv && rv.pause(); } catch (e) {} stopAll(); });
+
+    /* ---- ghost overlay: the client drawn over the reference in one frame ---- */
+    const gw = q("gw"), gv = q("gv"), gcv = q("gcv"), gb = q("gb"), gnote = q("gnote");
+    const bodyBox = (lms) => {
+      if (!lms) return null;
+      const xs = [], ys = [];
+      [11, 12, 23, 24].forEach(k => { const p = lms[k]; if (p && (p[2] == null ? 1 : p[2]) >= 0.3) { xs.push(p[0]); ys.push(p[1]); } });
+      if (xs.length < 3) return null;
+      const y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
+      return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, h: Math.max(y1 - y0, 0.05) };
+    };
+    const ghostPad = gw ? gw.querySelector(".rfx-ghostpad") : null;
+    const fitGhost = () => { if (ghostPad && gv && gv.videoWidth) ghostPad.style.paddingTop = (gv.videoHeight / gv.videoWidth * 100).toFixed(2) + "%"; };
+    const setMode = (m) => {
+      root.querySelectorAll("[data-g]").forEach(b => b.classList.toggle("on", b.dataset.g === m));
+      const panes = root.querySelector(".rfx-panes");
+      if (panes) panes.style.display = m === "ghost" ? "none" : "";
+      if (gw) gw.classList.toggle("on", m === "ghost");
+      if (gb) gb.style.display = m === "ghost" ? "flex" : "none";
+      if (m !== "ghost") return;
+      if (gv && rv && rv.src && gv.src !== rv.src) gv.src = rv.src;
+      if (gcv && cv && cv.src && gcv.src !== cv.src) { gcv.src = cv.src; gcv.style.transform = ""; }
+      fitGhost();
+      if (gnote) gnote.textContent = (gcv && gcv.src) ? "المرجع تحت، العميل فوق بشفافية" : "اختار فيديو عميل من «جنب بعض» الأول";
+    };
+    root.querySelectorAll("[data-g]").forEach(b => b.onclick = () => setMode(b.dataset.g));
+    if (gv) gv.addEventListener("loadedmetadata", fitGhost);
+    if (gcv) gcv.addEventListener("loadedmetadata", () => { try { gcv.currentTime = (gv && gv.currentTime) || 0; } catch (e) {} });
+    const gsync = q("gsync");
+    if (gsync) gsync.onclick = async () => {
+      if (gsync.dataset.on === "1") { try { gv.pause(); } catch (e) {} try { gcv.pause(); } catch (e) {} gsync.dataset.on = ""; gsync.textContent = "▶ شغّل الاتنين"; return; }
+      gsync.dataset.on = "1"; gsync.textContent = "⏸ وقّف الاتنين";
+      try { gcv.currentTime = gv.currentTime || 0; } catch (e) {}
+      try { await gv.play(); } catch (e) {}
+      try { await gcv.play(); } catch (e) {}
+    };
+    if (gv) gv.addEventListener("pause", () => { try { gcv.pause(); } catch (e) {} if (gsync) { gsync.dataset.on = ""; gsync.textContent = "▶ شغّل الاتنين"; } });
+    const gop = q("gop");
+    if (gop) gop.oninput = () => { if (gcv) gcv.style.opacity = gop.value / 100; };
+    const galign = q("galign");
+    if (galign) galign.onclick = async () => {
+      if (!gv || !gcv || !gv.src || !gcv.src) { if (gnote) gnote.textContent = "محتاج المرجع وفيديو العميل"; return; }
+      try { gv.pause(); gcv.pause(); } catch (e) {}
+      if (gnote) gnote.textContent = "بيحاذي…";
+      try {
+        const tR = gv.currentTime || 0;
+        try { gcv.currentTime = tR; } catch (e) {}
+        const lr = await refLmsAt(gv.currentSrc || gv.src, tR);
+        const lc = await refLmsAt(gcv.currentSrc || gcv.src, tR);
+        const br = bodyBox(lr), bc = bodyBox(lc);
+        if (!br || !bc) { if (gnote) gnote.textContent = "مفيش جسم واضح في واحدة من اللقطتين"; return; }
+        const k = br.h / bc.h;
+        const dx = (br.cx - bc.cx) * 100, dy = (br.cy - bc.cy) * 100;
+        gcv.style.transform = "translate(" + dx.toFixed(2) + "%, " + dy.toFixed(2) + "%) scale(" + k.toFixed(3) + ")";
+        if (gnote) gnote.textContent = "متظبط على الجسم · حجم " + (Math.round(k * 100) / 100) + "×";
+      } catch (e) { if (gnote) gnote.textContent = "المحاذاة فشلت"; }
+    };
 
     /* client + clip pickers */
     const cs = q("clients"), cps = q("clips");
