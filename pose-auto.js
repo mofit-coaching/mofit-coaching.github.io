@@ -194,7 +194,9 @@ async function apTrack(video, fps, onProgress) {
       try {
         await seek(t); fit();
         ctx.drawImage(video, 0, 0, cv.width, cv.height);
-        if (apBlank(cv)) { diag.blank = (diag.blank || 0) + 1; }
+        /* A black frame at the head or tail of a clip is not a detection miss: skip it before the
+           model runs and count it on its own line. */
+        if (apBlank(cv)) { diag.blank = (diag.blank || 0) + 1; seen++; report(Math.min(1, t / duration) * (label === "main" ? 1 : 0.99), "scanning"); continue; }
         const res = apLandmarker.detect(cv);
         const lms = (res && res.landmarks && res.landmarks[0]) || null;
         seen++; diag.samples++;

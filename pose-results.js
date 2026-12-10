@@ -125,6 +125,44 @@
     out.joint = want || null;
     out.dur = fr[fr.length - 1].t - fr[0].t;
 
+    /* Framing. A clip that cuts between shots, or that loses the torso and hips, is a technique
+       reference and not a set: close-up inserts poison the joint series for the whole clip. Shot
+       breaks are read from the body box (shoulders to hips): a jump in its size or its centre
+       between two frames is a cut. The longest continuous shot keeps its angles; the count is
+       refused rather than invented. */
+    var vis = function (p) { return p ? (p[2] == null ? 1 : p[2]) : 0; };
+    var torsoOK = fr.map(function (f) { return vis(f.lms[11]) >= MINV && vis(f.lms[12]) >= MINV && vis(f.lms[23]) >= MINV && vis(f.lms[24]) >= MINV; });
+    var boxes = fr.map(function (f) {
+      var xs = [], ys = [];
+      [11, 12, 23, 24].forEach(function (k) { var p = f.lms[k]; if (p && vis(p) >= MINV) { xs.push(p[0] * ar); ys.push(p[1]); } });
+      if (xs.length < 3) return null;
+      var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+      return { s: Math.max(x1 - x0, y1 - y0), cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
+    });
+    var breaks = 0, segs = [], segStart = 0;
+    for (var bi = 1; bi < boxes.length; bi++) {
+      var ba = boxes[bi - 1], bb = boxes[bi], jump = false;
+      if (ba && bb && ba.s > 0.02) {
+        if (Math.abs(bb.s - ba.s) / ba.s > 0.45) jump = true;
+        if (Math.abs(bb.cx - ba.cx) > 0.3 || Math.abs(bb.cy - ba.cy) > 0.3) jump = true;
+      }
+      if (jump) { breaks++; segs.push([segStart, bi - 1]); segStart = bi; }
+    }
+    segs.push([segStart, fr.length - 1]);
+    var missing = torsoOK.filter(function (x) { return !x; }).length;
+    out.framing = { breaks: breaks, torsoMissingPct: fr.length ? Math.round(missing / fr.length * 100) : 0 };
+    var montage = breaks >= 2;
+    if (montage) {
+      var longest = segs[0];
+      segs.forEach(function (sg) { if (sg[1] - sg[0] > longest[1] - longest[0]) longest = sg; });
+      out.framing.montage = true;
+      out.framing.segments = segs.length;
+      out.framing.wideFrom = Math.round(fr[longest[0]].t * 100) / 100;
+      out.framing.wideTo = Math.round(fr[longest[1]].t * 100) / 100;
+      out.techniqueOnly = true;
+      fr = fr.slice(longest[0], longest[1] + 1);
+    }
+
     /* angles per joint and side */
     var series = {}; // key -> [value per frame]
     JOINTS.forEach(function (j) {
@@ -398,6 +436,8 @@
         if (P.implausible) res.note = "شيلنا " + P.implausible + " عدّة سلسلتها مكسورة (حركة أكتر من " + P.maxTravel + "°).";
       }
       out.reps = res;
+      if (montage) { out.reps = { name: P.name, count: 0, list: [], rom: P.rom, turning: false, side: P.side, vis: P.vis, techniqueOnly: true,
+        reason: "الفيديو متقطع (مشاهد مقربة) — ده مرجع تقنية مش مجموعة كاملة، فمش بنعدّ عليه. الزوايا تحت محسوبة على أطول مشهد بس." }; }
     } else {
       out.reps = { name: want || null, count: 0, list: [], rom: null, turning: false, side: null, vis: null,
         reason: !want
