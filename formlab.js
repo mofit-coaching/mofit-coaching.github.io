@@ -897,31 +897,61 @@
   /* the result sheet, used right after a scan (with live video+track) and from history (metrics only) */
   /* منحنى زاوية المفصل على التكرارات: كل نقطة هي زاوية المفصل عند قاع تكرار حقيقي،
      والتكرار اللي بعيد عن وسيط المجموعة بيتعلّم عليه. */
+  /* منحنى زاوية المفصل على التكرارات.
+     العدّة اللي المفصل مش مقروء في أعمق نقطة (تحت أرضية المعقولية) مش حركة حقيقية، فهي
+     مش داخلة في الوسيط ومش بتاخد العلامة الحمراء: بتتعرض لوحدها رمادي مفتوح ومعاها وقتها،
+     عشان متتشالش في صمت ومتلبسش لبس الانحراف الحقيقي. لو فضل أقل من عدّتين مقروءتين، مفيش كارت. */
+  const FL_DEEP_FLOOR = 25; // same floor as pose-results.js: under 25° the joint series has collapsed
   function flRepChart(repList, jointName) {
-    const pts = (repList || []).map((r, i) => ({ n: i + 1, deg: r.bottom })).filter(p => p.deg != null && isFinite(p.deg));
+    const all = (repList || []).map((r, i) => ({
+      n: i + 1, deg: r.bottom,
+      t: r.tBottom != null ? r.tBottom : (r.t0 != null ? r.t0 : null),
+      deep: r.deep === true || (r.bottom != null && r.bottom < FL_DEEP_FLOOR)
+    })).filter(p => p.deg != null && isFinite(p.deg));
+    const pts = all.filter(p => !p.deep);
+    const bad = all.filter(p => p.deep);
     if (pts.length < 2) return "";
     const sorted = pts.map(p => p.deg).sort((a, b) => a - b);
     const med = sorted.length % 2 ? sorted[(sorted.length - 1) / 2] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
     let worst = null;
     pts.forEach(p => { const d = Math.abs(p.deg - med); if (!worst || d > worst.d) worst = { n: p.n, deg: p.deg, d: d }; });
     const mark = worst && worst.d >= 8 ? worst : null;
-    const lo = Math.min.apply(null, pts.map(p => p.deg)) - 6, hi = Math.max.apply(null, pts.map(p => p.deg)) + 6;
+    const vals = all.map(p => p.deg);
+    const lo = Math.min.apply(null, vals) - 6, hi = Math.max.apply(null, vals) + 6;
     const W = 600, H = 170, pad = 18;
-    const X = i => pad + (pts.length === 1 ? 0 : i * (W - pad * 2) / (pts.length - 1));
+    const X = p => pad + (all.length === 1 ? 0 : (p.n - 1) * (W - pad * 2) / (all.length - 1));
     const Y = d => H - pad - ((d - lo) / Math.max(1, hi - lo)) * (H - pad * 2);
-    const path = pts.map((p, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(p.deg).toFixed(1)).join(" ");
-    const dots = pts.map((p, i) => {
-      const on = mark && mark.n === p.n;
-      return '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(p.deg).toFixed(1) + '" r="' + (on ? 7 : 4.6) + '" fill="' + (on ? "#F43F5E" : "#F97316") + '"></circle>';
-    }).join("");
-    const lab = mark ? '<text class="fl-rc-l" x="' + X(mark.n - 1).toFixed(1) + '" y="' + (Y(mark.deg) - 17).toFixed(1) + '" font-size="11" font-weight="800" fill="#F43F5E" text-anchor="middle">' + mark.deg + '°</text>' : "";
+    /* the line breaks at an unreadable rep instead of drawing through it as if it were read */
+    let path = "", pen = false;
+    all.forEach(p => {
+      if (p.deep) { pen = false; return; }
+      path += (pen ? "L" : "M") + X(p).toFixed(1) + " " + Y(p.deg).toFixed(1) + " ";
+      pen = true;
+    });
+    const dots = all.map(p => p.deep
+      ? '<circle cx="' + X(p).toFixed(1) + '" cy="' + Y(p.deg).toFixed(1) + '" r="5" fill="none" stroke="#94A3B8" stroke-width="2" stroke-dasharray="3 3"></circle>'
+      : '<circle cx="' + X(p).toFixed(1) + '" cy="' + Y(p.deg).toFixed(1) + '" r="' + (mark && mark.n === p.n ? 7 : 4.6) + '" fill="' + (mark && mark.n === p.n ? "#F43F5E" : "#F97316") + '"></circle>').join("");
+    const lab = mark ? '<text class="fl-rc-l" x="' + X(mark).toFixed(1) + '" y="' + (Y(mark.deg) - 17).toFixed(1) + '" font-size="11" font-weight="800" fill="#F43F5E" text-anchor="middle">' + mark.deg + '°</text>' : "";
+    const badTxt = bad.length
+      ? ' · عدّة ' + bad.map(p => p.n + (p.t != null ? ' عند ' + flN(p.t, 1) + ' ث' : '')).join(' و ') + ' مش مقروءة (المفصل اتفك في أعمق نقطة) — مش داخلة الوسيط ولا العلامة'
+      : '';
     return '<div class="card" style="box-shadow:none;border:1px solid var(--soft2,#EEF2F7);margin-top:10px"><div class="card-h"><div class="ic acc">📈</div><h2>الزاوية على التكرارات</h2></div>' +
       '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;height:auto" preserveAspectRatio="xMidYMid meet" role="img" aria-label="زاوية المفصل عند قاع كل تكرار">' +
       '<path d="' + path + '" fill="none" stroke="#FDBA74" stroke-width="2"></path>' + dots + lab + '</svg>' +
-      '<div class="fl-note" style="margin-top:4px">زاوية ' + flEsc(jointName || "المفصل") + ' عند قاع كل تكرار · الوسيط ' + Math.round(med) + '° · ' +
+      '<div class="fl-note" style="margin-top:4px">زاوية ' + flEsc(jointName || "المفصل") + ' عند قاع كل تكرار · الوسيط ' + Math.round(med) + '° من ' + pts.length + ' عدّات مقروءة · ' +
       (mark ? 'التكرار اللي كسر النمط: ' + mark.n + ' (' + mark.deg + '°، فارق ' + Math.round(mark.d) + '° عن الوسيط)' : 'التكرارات متساوية، مفيش تكرار شاذ') +
-      ' · القراية من لقطة واحدة بتفرق حوالي ±٧°</div></div>';
+      badTxt + ' · القراية من لقطة واحدة بتفرق حوالي ±٧°</div></div>';
   }
+
+  /* TEMP TEST HOOK — يشيل بعد التحقق */
+  window.__flChartTest = function (list, joint) {
+    const reps = (list || []).map(function (d) { return (d && typeof d === 'object') ? d : { bottom: d }; });
+    const html = flRepChart(reps, joint || "المفصل");
+    let host = document.getElementById("__flChartTest");
+    if (!host) { host = document.createElement("div"); host.id = "__flChartTest"; host.style.cssText = "position:fixed;inset:0;background:#fff;z-index:99999;padding:16px;overflow:auto"; document.body.appendChild(host); }
+    host.innerHTML = '<div style="font:700 13px system-ui;margin-bottom:8px">عدد التكرارات: ' + reps.length + '</div>' + (html || '<div style="color:#B91C1C;font:700 13px system-ui">مفيش كارت (أقل من تكرارين مقروءين)</div>');
+    return { n: reps.length, drew: !!html };
+  };
 
   function flResultSheet(o) {
     flCss();
