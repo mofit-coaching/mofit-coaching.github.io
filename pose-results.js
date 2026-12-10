@@ -321,7 +321,7 @@
            series has collapsed at the deepest point. That is a fault in the reading, not proof the
            rep did not happen, so the rep stays and is flagged deep instead of being deleted. It is
            the third filter caught deleting real reps, on his own clip and on the bench reference. */
-        if (r.bottom < 15) { drop.flat++; return false; }
+        if (r.bottom < 15) { drop.flat++; c.deepN = (c.deepN || 0) + 1; return false; }
         if (r.bottom < 25) { r.deep = true; c.deepN = (c.deepN || 0) + 1; }
         if (r.dur < 0.6) { drop.short++; return false; }
         if (r.down < 0.15) { drop.nodescent++; return false; }
@@ -351,7 +351,7 @@
          cycles bottom out at an impossible angle the count is refused and the reason names the joint.
          Measured on the bench reference (two of three cycles bottom under 25 degrees, range 170) and
          on his clip (one of nine, range 174, count verified by hand at nine). */
-      if (found && (c.deepN || 0) / found > 0.34) { c.unusable = true; return []; }
+      if (reps.length && (c.deepN || 0) / reps.length > 0.34) { c.unusable = true; return []; }
       if (found && impl / found > 0.5) { c.broken = true; return []; }
       return kept;
     };
