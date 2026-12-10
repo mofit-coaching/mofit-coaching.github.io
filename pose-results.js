@@ -305,7 +305,10 @@
           }
         }
       });
-      var kept = reps.filter(function (r) { return r.bottom >= 25 && r.dur >= 0.6 && repVis(c.name, r.i0, r.i1) >= 0.5; });
+      /* A rep has to have a descent. When a clip opens with the joint already at the bottom the state
+         machine used to emit a sub-second "rep" with down = 0 (start and bottom on the same frame):
+         that fragment is why the same clip counted 7 on one scan and 8 on the next. */
+      var kept = reps.filter(function (r) { return r.bottom >= 25 && r.dur >= 0.6 && r.down >= 0.15 && repVis(c.name, r.i0, r.i1) >= 0.5; });
       /* A rep far longer than the set's own rhythm is still a boundary artifact. Judged against the
          clip's own median so a slow set and a fast set are both allowed. */
       if (kept.length >= 3) {
