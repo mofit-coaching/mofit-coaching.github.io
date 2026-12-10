@@ -22,6 +22,30 @@
   var JOINTS = [["الركبة", 23, 25, 27, 24, 26, 28], ["الورك", 11, 23, 25, 12, 24, 26],
     ["الكوع", 11, 13, 15, 12, 14, 16], ["الكتف", 23, 11, 13, 24, 12, 14]];
   var SIDE = ["الشمال", "اليمين"];
+  /* The primary joint is a fact about the exercise, not something to infer from the clip.
+     Left to pick whichever joint happened to cycle, the counter measured a knee on a bench press
+     and an elbow on a leg press: both numbers were coincidences, and a coincidence in front of a
+     client is the failure this table removes. Whole library, most specific rule first, and an
+     exercise that is not in the table is refused instead of guessed. */
+  var EX_JOINT = [
+    ["LEG CURL", "الركبة"], ["LEG EXTENSION", "الركبة"], ["LEG PRESS", "الركبة"], ["HACK SQUAT", "الركبة"],
+    ["BULGARIAN", "الركبة"], ["LUNGE", "الركبة"], ["SQUAT", "الركبة"], ["STEP UP", "الركبة"],
+    ["LEG RAISE", "الورك"], ["DEADLIFT", "الورك"], ["RDL", "الورك"], ["ROMANIAN", "الورك"],
+    ["HIP THRUST", "الورك"], ["GOOD MORNING", "الورك"], ["SWING", "الورك"], ["HYPEREXTENSION", "الورك"],
+    ["BENCH", "الكوع"], ["PUSH UP", "الكوع"], ["PUSHUP", "الكوع"], ["PRESS", "الكوع"],
+    ["ROW", "الكوع"], ["PULLDOWN", "الكوع"], ["PULL UP", "الكوع"], ["PULLUP", "الكوع"],
+    ["CHIN UP", "الكوع"], ["CURL", "الكوع"], ["DIP", "الكوع"], ["FLY", "الكوع"], ["RAISE", "الكوع"],
+    ["EXTENSION", "الكوع"], ["TRICEP", "الكوع"], ["BICEP", "الكوع"], ["LAT ", "الكوع"],
+    ["سكوات", "الركبة"], ["لانج", "الركبة"], ["رفعة ميتة", "الورك"], ["بنش", "الكوع"],
+    ["سحب", "الكوع"], ["ضغط", "الكوع"], ["بايسبس", "الكوع"], ["ترايسبس", "الكوع"]
+  ];
+  function jointForExercise(name) {
+    var s = String(name == null ? "" : name).toUpperCase()
+      .replace(/[أإآ]/g, "ا").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+    if (!s) return null;
+    for (var i = 0; i < EX_JOINT.length; i++) if (s.indexOf(EX_JOINT[i][0]) >= 0) return EX_JOINT[i][1];
+    return null;
+  }
   var MINV = 0.4;
   /* below this the shoulders are too close together in the frame for the span to say anything about rotation */
   var TURN_MIN_SPAN = 0.06;
@@ -91,10 +115,13 @@
     });
   }
 
-  function summarize(track) {
+  function summarize(track, opts) {
     var fr = (track && track.frames) || [], ar = (track && track.ar) || 0.5625;
     var out = { frames: fr.length, dur: 0, angles: [], torque: [], reps: null, gravity: null, intensity: null, primary: null };
     if (!fr.length) return out;
+    /* which joint to measure comes from the exercise, never from the clip */
+    var want = jointForExercise(opts && opts.exercise) || jointForExercise(opts && opts.exerciseAlt);
+    out.joint = want || null;
     out.dur = fr[fr.length - 1].t - fr[0].t;
 
     /* angles per joint and side */
@@ -197,6 +224,7 @@
       var sm = smooth(comb, 1), vals = sm.filter(function (v) { return v != null; });
       var st = stats(vals); if (st && st.n >= 6) cand.push({ name: nm, sm: sm, st: st, rom: st.max - st.min, side: leftN >= (visN - leftN) ? "شمال" : "يمين", vis: visN ? Math.round(visSum / visN * 100) / 100 : null });
     });
+    if (want) cand = cand.filter(function (c) { return c.name === want; });
     /* Shoulder span is how we notice a body rotating out of frame. It only means something when the
        shoulders are actually apart in the frame: in a side-on or narrow view the span is a couple of
        pixels, ordinary movement swings it, and the old test fired on a body standing still and then
@@ -298,6 +326,11 @@
         res.avgUp = reps.reduce(function (s, r) { return s + r.up; }, 0) / reps.length;
       }
       out.reps = res;
+    } else {
+      out.reps = { name: want || null, count: 0, list: [], rom: null, turning: !!turning, side: null, vis: null,
+        reason: !want
+          ? "التمرين مش متسجل على الفيديو، فمش هنخمّن المفصل المسؤول. سجّل اسم التمرين ونعدّ تاني."
+          : ("مفيش قراية كفاية لمفصل " + want + " في الفيديو ده — العدد مش مؤكد، ومش بنخمّن.") };
     }
     return out;
   }
@@ -482,7 +515,7 @@
 
   function render(host, track, opts) {
     injectCss(); opts = opts || {};
-    var S = summarize(track);
+    var S = summarize(track, opts);
     host.classList.add("mpr");
     host.innerHTML = '<div class="mpr-top"><div class="mpr-title"><i></i>نتيجة التحليل</div>' + (opts.onClose ? '<button class="mpr-x" data-x>✕ قفل</button>' : "") + "</div>" + build(S);
     var x = host.querySelector("[data-x]"); if (x) x.onclick = opts.onClose;
@@ -503,8 +536,8 @@
     var box = document.createElement("div"); sheet.appendChild(box);
     sheet.addEventListener("click", function (e) { if (e.target === sheet) close(); });
     document.body.appendChild(sheet);
-    render(box, track, { onSeek: opts.onSeek, onClose: close });
-    return summarize(track);
+    render(box, track, { onSeek: opts.onSeek, onClose: close, exercise: opts.exercise, exerciseAlt: opts.exerciseAlt });
+    return summarize(track, opts);
   }
   window.MofitPoseResults = { summarize: summarize, render: render, open: open, close: close };
 })();

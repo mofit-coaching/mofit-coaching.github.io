@@ -914,7 +914,7 @@
       </div>
       <p class="fl-note">⚠️ التقييم استرشادي من زاوية تصوير واحدة وبيكمّل عين الكوتش — مش تشخيص طبي. لو حاسس بألم في أي تمرين، وقّف وكلّم الكوتش. الفيديو بيتحلل على موبايلك وبيتشال — مش بيترفع ولا بيتحفظ، إلا لو انت بعتّه للكوتش بنفسك من الزرار اللي فوق.</p>`);
     body.querySelectorAll(".fl-angb").forEach(b => b.onclick = () => { flAngleOverride = b.dataset.ang; if (o.reanalyze) o.reanalyze(); });
-    if (o.track && window.MofitPoseResults && body.querySelector("#flDeep")) body.querySelector("#flDeep").onclick = () => MofitPoseResults.open(o.track, { onSeek: t => { const v = body.querySelector("video"); if (v) v.currentTime = t; } });
+    if (o.track && window.MofitPoseResults && body.querySelector("#flDeep")) body.querySelector("#flDeep").onclick = () => MofitPoseResults.open(o.track, { exercise: o.lift, onSeek: t => { const v = body.querySelector("video"); if (v) v.currentTime = t; } });
     const flRgBtn = body.querySelector("#flRG");
     if (flRgBtn) flRgBtn.onclick = async () => {
       flRgBtn.disabled = true;
@@ -1134,7 +1134,7 @@
       const ar = (video.videoWidth && video.videoHeight) ? video.videoWidth / video.videoHeight : 0.5625;
       const track = { fps: res.fps, ar, frames: res.frames };
       show(0.98, "جاري حساب التقييم…");
-      const summary = window.MofitPoseResults ? MofitPoseResults.summarize(track) : { angles: [], reps: null };
+      const summary = window.MofitPoseResults ? MofitPoseResults.summarize(track, { exercise: exName, exerciseAlt: lift }) : { angles: [], reps: null };
       /* rep sanity: drop impossible reps (a rep over 15 s or under 0.5 s is noise) and recompute the totals */
       if (summary.reps && Array.isArray(summary.reps.list)) {
         const good = summary.reps.list.filter(r => { const d = r.t1 - r.t0; return d >= 0.5 && d <= 15; });

@@ -862,9 +862,9 @@ AN.trackGo = async () => {
   AN.chartSel = null;
   AN.dirty = true;
   anShowChart(root, video);
-  const chip = document.createElement("button"); chip.className = "an-tool"; chip.textContent = "📊 النتيجة"; chip.onclick = () => window.MofitPoseResults && MofitPoseResults.open(track, { onSeek: t => { video.currentTime = t; } });
+  const chip = document.createElement("button"); chip.className = "an-tool"; chip.textContent = "📊 النتيجة"; chip.onclick = () => window.MofitPoseResults && MofitPoseResults.open(track, { exercise: (AN && AN.checkin && AN.checkin.exercise) || "", onSeek: t => { video.currentTime = t; } });
   root.querySelector(".an-tools")?.appendChild(chip);
-  if (window.MofitPoseResults) MofitPoseResults.open(track, { onSeek: t => { video.currentTime = t; } });
+  if (window.MofitPoseResults) MofitPoseResults.open(track, { exercise: (AN && AN.checkin && AN.checkin.exercise) || "", onSeek: t => { video.currentTime = t; } });
   if (errorBox && track.errors) { errorBox.hidden = false; errorBox.textContent = `التحليل خلص مع ${track.errors} أخطاء في بعض اللقطات. ممكن تعيد المحاولة لو النتيجة ناقصة. `; const retry = document.createElement("button"); retry.textContent = "إعادة المحاولة"; retry.onclick = () => AN.trackGo(); errorBox.appendChild(retry); }
   toast("✓ التحليل خلص: " + track.frames.length + " لقطة. اختار الزاوية أو العزم أو الشدة من فوق");
 };
