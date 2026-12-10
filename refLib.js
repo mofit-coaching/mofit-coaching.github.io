@@ -317,7 +317,7 @@ async function viewRefs(el) {
         <h3>${refEsc(r.label || r.exercise)} ${r.video_path ? `<span class="rfx-tag">جاهز للمقارنة</span>` : `<span class="rfx-tag grey">لينك خارجي</span>`}</h3>
         <div class="sub">${a.working ? "المفصل: " + refEsc(a.working.name) : "من غير تحليل رقمي"}</div>
         <div class="rfx-nums">
-          ${r.reps != null ? statTile("تكرار", r.reps, true) : statTile("تكرار", "—")}
+          ${r.technique_only ? statTile("تكرار · مرجع تقنية", "—") : (r.reps != null ? statTile("تكرار", r.reps, true) : statTile("تكرار", "—"))}
           ${a.tempo != null ? statTile("ثانية/تكرار", a.tempo) : statTile("ثانية/تكرار", "—")}
           ${a.span != null ? statTile("مدى الحركة", a.span + "°") : statTile("مدى الحركة", "—")}
         </div>
@@ -438,8 +438,9 @@ async function viewRefs(el) {
       <div class="rfx-joints">${REF_J.map((j, i) => `<button class="rfx-j${i === 0 ? " on" : ""}" data-j="${i}">${j[0]}</button>`).join("")}</div>
       <div class="rfx-pick"><select data-p="clients"></select><select data-p="clips"></select><button class="rfx-btn" data-p="cup" style="white-space:nowrap">⬆️ ارفع من جهازك</button><input type="file" accept="video/*" data-p="cinp" style="display:none"></div>
       <div class="rfx-ana"><h4>تحليل المرجع</h4>
-        ${a && a.ok ? `<div class="rfx-nums">${statTile("تكرار", a.repCount, true)}${statTile("ثانية/تكرار", a.tempo != null ? a.tempo : "—")}${statTile("مدى الحركة", a.span + "°")}${statTile("أقل زاوية في التكرارات", (a.reps && a.reps.length ? Math.min.apply(null, a.reps.map(r => r.deg)) : a.lo) + "°")}${statTile("أعلى زاوية في التكرارات", (a.reps && a.reps.length ? Math.max.apply(null, a.reps.map(r => r.top)) : a.hi) + "°")}</div>
-          <div class="rfx-tl" style="margin-top:10px">${(a.reps || []).map(r => `<div class="rfx-seg" style="flex:${Math.max(1, r.end - r.start).toFixed(2)}"><b>${r.deg}°</b><i>تكرار ${r.n}</i></div>`).join("")}</div>
+        ${row.technique_only ? `<div class="rfx-note">الفيديو متقطع — مشاهد مقربة بين اللقطات الواسعة. ده مرجع تقنية للمشاهدة، مش مجموعة كاملة، فمفيش عدّ تكرارات عليه.</div>` : ""}
+        ${a && a.ok ? `<div class="rfx-nums">${row.technique_only ? statTile("تكرار · مرجع تقنية", "—") : statTile("تكرار", a.repCount, true)}${statTile("ثانية/تكرار", a.tempo != null ? a.tempo : "—")}${statTile("مدى الحركة", a.span + "°")}${statTile("أقل زاوية في التكرارات", (a.reps && a.reps.length ? Math.min.apply(null, a.reps.map(r => r.deg)) : a.lo) + "°")}${statTile("أعلى زاوية في التكرارات", (a.reps && a.reps.length ? Math.max.apply(null, a.reps.map(r => r.top)) : a.hi) + "°")}</div>
+          ${row.technique_only ? "" : `<div class="rfx-tl" style="margin-top:10px">${(a.reps || []).map(r => `<div class="rfx-seg" style="flex:${Math.max(1, r.end - r.start).toFixed(2)}"><b>${r.deg}°</b><i>تكرار ${r.n}</i></div>`).join("")}</div>`}
           ${(a.warnings || []).length ? `<div class="rfx-warn">${a.warnings.map(refEsc).join("<br>")}</div>` : ""}
           <div class="rfx-note">مدى الحركة محسوب من ${a.lo}° لـ ${a.hi}° (بين ١٠٪ و٩٠٪ من اللقطات)، والزوايا اللي فوق دي زاوية المفصل عند قاع كل تكرار. الزوايا من تتبع الجسم على ${a.samples} لقطة من ${a.expected} (${a.fps} لقطة/ثانية). على المستوى اللي قدام الكاميرا — زاوية تصوير مختلفة بتغيّر الفرق.${a.editedAt ? " · معدّل يدوي" : ""}${a.working && a.working.chosen ? " · المفصل مختار يدوي" : ""}</div>` : `<div class="rfx-note">مفيش تحليل رقمي للمرجع ده.</div>`}
       </div>
@@ -447,6 +448,7 @@ async function viewRefs(el) {
       ${row.source_name ? `<div class="rfx-src">مرجع <b>${refEsc(row.source_name)}</b>${row.source_credential ? " · " + refEsc(row.source_credential) : ""}${row.source_url ? ` · <a href="${refEsc(row.source_url)}" target="_blank" rel="noopener">المصدر</a>` : ""}</div>` : ""}${refRights(row)}
       ${a && a.ok ? `<details class="rfx-add" style="margin-top:10px"><summary>✏️ تعديل التحليل</summary><div class="in">
           <div style="display:flex;gap:8px"><input class="rfx-in" type="number" min="0" max="30" data-e="reps" value="${a.repCount}" placeholder="عدد التكرارات"><input class="rfx-in" type="number" min="0" max="180" data-e="lo" value="${a.lo}" placeholder="أقل زاوية"><input class="rfx-in" type="number" min="0" max="180" data-e="hi" value="${a.hi}" placeholder="أعلى زاوية"></div>
+          <label class="rfx-note" style="display:flex;align-items:center;gap:8px;margin:8px 0 6px"><input type="checkbox" data-e="tech" ${row.technique_only ? "checked" : ""}> الفيديو متقطع (مرجع تقنية) — اعرضه من غير عدّ تكرارات</label>
           <input class="rfx-in" data-e="note" placeholder="ملاحظة للعميل" value="${refEsc(row.coach_note || "")}">
           <button class="rfx-btn pri" data-e="save">احفظ التعديل</button></div></details>` : ""}
       <div style="display:flex;gap:6px;margin-top:10px"><button class="rfx-btn" data-r="del" style="color:#FCA5A5">حذف المرجع</button></div>
@@ -464,7 +466,8 @@ async function viewRefs(el) {
       const n = +root.querySelector('[data-e="reps"]').value, lo = +root.querySelector('[data-e="lo"]').value, hi = +root.querySelector('[data-e="hi"]').value;
       const note = root.querySelector('[data-e="note"]').value.trim();
       const na = Object.assign({}, a, { repCount: n, lo, hi, span: Math.abs(hi - lo), editedAt: new Date().toISOString() });
-      const { error } = await sb.from("form_references").update({ reps: n, analysis: na, coach_note: note || null, updated_at: new Date().toISOString() }).eq("exercise", row.exercise);
+      const tech = !!(root.querySelector('[data-e="tech"]') || {}).checked;
+      const { error } = await sb.from("form_references").update({ reps: n, technique_only: tech, analysis: na, coach_note: note || null, updated_at: new Date().toISOString() }).eq("exercise", row.exercise);
       if (error) return toast("تعذر الحفظ");
       toast("✓ التعديل اتحفظ"); renderStage();
     };
