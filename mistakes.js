@@ -93,9 +93,6 @@
     if (list.length < MIN_REPS)
       return { ok: false, why: "المجموعة فيها " + list.length + " عدّة مقروءة بس — مش هنقول \"غلطة متكررة\" من أقل من " + MIN_REPS + ".", count: list.length };
 
-    /* seeded randomness, shared by the dense fit and the noise resample below */
-    var seeded = function (a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
-    var gaussOf = function (r) { var u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.283185307 * v); };
     var joint = RR.name || "";
     var fam = FAM[joint] || "elbow";
     var P = S.primary || null;
@@ -176,60 +173,6 @@
       var f = refine(botIdx[i], list[i]);
       return f.v != null ? f.v : r.bottom;
     });
-
-    /* ---------- dense bottoms ----------
-       When the scan has re-measured a short window around every bottom at five times the coarse
-       density (track.dense), the turning point is fitted on those points and its uncertainty comes
-       from how well the parabola explains them, instead of from a constant. Nothing else in the
-       tool reads these frames: the counter, the chart and the 25 degree floor keep reading the
-       coarse ones, so a denser fault reading cannot move a number the coach already saw. */
-    var solve3 = function (M, V) {
-      var d = M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
-      if (!isFinite(d) || Math.abs(d) < 1e-12) return null;
-      var col = function (k) { return M.map(function (row, i) { return row.map(function (v, j) { return j === k ? V[i] : v; }); }); };
-      var dx = function (X) { return X[0][0] * (X[1][1] * X[2][2] - X[1][2] * X[2][1]) - X[0][1] * (X[1][0] * X[2][2] - X[1][2] * X[2][0]) + X[0][2] * (X[1][0] * X[2][1] - X[1][1] * X[2][0]); };
-      return [dx(col(0)) / d, dx(col(1)) / d, dx(col(2)) / d];
-    };
-    var densePts = null;
-    try {
-      if (track.dense && track.dense.length >= 6 && typeof apSeries === "function") {
-        var dsr = apSeries(track.dense), nm = (S.primary && S.primary.name) || "";
-        for (var q = 0; q < dsr.length; q++) if (dsr[q].name === nm) { densePts = dsr[q].pts; break; }
-      }
-    } catch (e) { densePts = null; }
-    var denseFit = function (rep) {
-      if (!densePts) return null;
-      var pts = densePts.filter(function (p) { return Math.abs(p[0] - rep.tBottom) <= 0.28; });
-      if (pts.length < 5) return null;
-      var x0 = rep.tBottom, n = pts.length, S1 = 0, S2 = 0, S3 = 0, S4 = 0, T0 = 0, T1 = 0, T2 = 0;
-      pts.forEach(function (p) { var x = p[0] - x0, y = p[1], x2 = x * x; S1 += x; S2 += x2; S3 += x2 * x; S4 += x2 * x2; T0 += y; T1 += x * y; T2 += x2 * y; });
-      var sol = solve3([[S4, S3, S2], [S3, S2, S1], [S2, S1, n]], [T2, T1, T0]);
-      if (!sol) return null;
-      var a = sol[0], b = sol[1], c = sol[2];
-      if (!(a > 0) || !isFinite(a)) return null;
-      var xv = -b / (2 * a), v = c - (b * b) / (4 * a);
-      if (!isFinite(v) || Math.abs(xv) > 0.3 || v < 0 || v > 180) return null;
-      var ss = 0;
-      pts.forEach(function (p) { var x = p[0] - x0, e = p[1] - (a * x * x + b * x + c); ss += e * e; });
-      var sd = Math.sqrt(ss / Math.max(1, n - 3));
-      /* the fit's own wobble, put back into the points 12 times: the spread of the fitted vertex is
-         this reading's uncertainty, and it is the number the guard is built from */
-      var rnd = seeded(97 + Math.round(rep.tBottom * 1000)), vs = [];
-      for (var t = 0; t < 12; t++) {
-        var A1 = 0, A2 = 0, A3 = 0, A4 = 0, B0 = 0, B1 = 0, B2 = 0;
-        pts.forEach(function (p) { var x = p[0] - x0, y = (a * x * x + b * x + c) + sd * gaussOf(rnd), x2 = x * x; A1 += x; A2 += x2; A3 += x2 * x; A4 += x2 * x2; B0 += y; B1 += x * y; B2 += x2 * y; });
-        var s2 = solve3([[A4, A3, A2], [A3, A2, A1], [A2, A1, n]], [B2, B1, B0]);
-        if (s2 && s2[0] > 0) vs.push(s2[2] - (s2[1] * s2[1]) / (4 * s2[0]));
-      }
-      vs.sort(function (p, q2) { return p - q2; });
-      var u = vs.length > 2 ? Math.max(SIGMA / 2, (vs[vs.length - 1] - vs[0]) / 2) : SIGMA;
-      return { v: v, u: u, n: n, sd: sd };
-    };
-    var denseUsed = 0;
-    clean.forEach(function (i) {
-      var f = denseFit(list[i]);
-      if (f) { botVal[i] = f.v; botU[i] = f.u; denseUsed++; }
-    });
     var uMed = med(clean.map(function (i) { return botU[i]; }));
     var stepGuard = Math.max(14, uMed * 2);
 
@@ -255,6 +198,8 @@
       });
       return { x: med(sx) || 0, y: med(sy) || 0 };
     })();
+    var seeded = function (a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+    var gaussOf = function (r) { var u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.283185307 * v); };
     var jittered = function (k, seed) {
       var r = seeded(seed), out = [];
       track.frames.forEach(function (f) {
@@ -382,7 +327,6 @@
     var base = {
       ok: true, count: list.length, joint: joint, side: RR.side || "يمين", rom: rom,
       blind: BLIND[fam] + "، وأي حاجة برة مستوى الكاميرا",
-      dense: { pts: densePts ? densePts.length : 0, reps: denseUsed, band: uMed },
       checked: "العمق، ثبات القفل، سرعة النزول — والفروق أقل من " + GROSS + "° مش مقاسة بالدقة دي (قراية الكاميرا ±" + r0(uMed) + "°)", version: 2
     };
     if (baseNote) base.note = baseNote;
@@ -543,5 +487,5 @@
     memo.set(track, { ex: ex, M: M });
     return M;
   };
-  window.MofitMistakes = { analyze: cached, draw: draw, card: card, section: section, version: "miss7-20261210" };
+  window.MofitMistakes = { analyze: cached, draw: draw, card: card, section: section, version: "miss5-20261210" };
 })();
