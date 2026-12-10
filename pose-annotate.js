@@ -608,7 +608,11 @@ function anDrawTools(root) {
   t.querySelector('[data-an="photoinp"]').addEventListener("change", ev => AN.photoPicked && AN.photoPicked(ev));
   t.querySelector('[data-an="variant"]').onclick = () => AN.variantGo && AN.variantGo();
   const cmpBtn = t.querySelector('[data-an="cmp"]');
-  if (cmpBtn) cmpBtn.onclick = () => { const v = root.querySelector("video"); if (v && v.src) openCompare(v.src, (AN && AN.checkin && AN.checkin.exercise) || "", AN && AN.checkin && AN.checkin.id); };
+  if (cmpBtn) cmpBtn.onclick = () => {
+    const v = root.querySelector("video"); if (!v || !v.src) return;
+    const t = AN && AN.auto && AN.auto.track;
+    openCompare(v.src, (AN && AN.checkin && AN.checkin.exercise) || "", AN && AN.checkin && AN.checkin.id, (t && (t.seriesV1 || null)) || null);
+  };
   const vb = t.querySelector('[data-an="variant"]');
   if (vb && AN.auto) vb.textContent = AN.auto.variant === "lite" ? "⚙️ خفيف" : "⚙️ عالية";
 }
@@ -835,7 +839,7 @@ AN.trackGo = async () => {
       if (bar) bar.style.width = Math.round(p * 100) + "%";
     });
     const ar = (video.videoWidth && video.videoHeight) ? video.videoWidth / video.videoHeight : 0.5625;
-    track = { fps: res.fps, ar, frames: res.frames, errors: res.errors.length, series: apSeries(res.frames).map(x => ({ ...x, unit: "°" })).concat(anbSeries(res.frames, ar)) };
+    track = { fps: res.fps, ar, frames: res.frames, errors: res.errors.length, series: apSeries(res.frames).map(x => ({ ...x, unit: "°" })).concat(anbSeries(res.frames, ar)), seriesV1: anSeriesV1(res.frames, res.fps) };
     if (res.errors.length) console.warn("MOFIT pose scan detection errors:", res.errors.length, res.errors.slice(0, 3));
   } catch (e) {
     AN.auto.mode = "off";
@@ -983,16 +987,7 @@ AN.photoPicked = async ev => {
       /* Same compact, versioned per-frame angle series the reference library stores, so a client
          clip and a reference can be matched frame to frame without either being rescanned. */
       if (AN.auto && AN.auto.track && AN.auto.track.frames && AN.auto.track.frames.length) {
-        const CMPJ = [["الركبة الشمالية", 23, 25, 27], ["الركبة اليمنى", 24, 26, 28], ["الكوع الشمال", 11, 13, 15], ["الكوع اليمين", 12, 14, 16], ["الورك الشمال", 11, 23, 25], ["الورك اليمين", 12, 24, 26], ["الكتف الشمال", 23, 11, 13], ["الكتف اليمين", 24, 12, 14]];
-        const pf = AN.auto.track.frames || [];
-        const seriesV1 = { v: 1, fps: AN.auto.track.fps, j: CMPJ.map(x => x[0]), t: pf.map(f => +(+f.t).toFixed(2)), a: pf.map(f => CMPJ.map(([n, ia, ib, ic]) => {
-          const A = f.lms && f.lms[ia], B = f.lms && f.lms[ib], C = f.lms && f.lms[ic];
-          if (!A || !B || !C) return null;
-          const v1 = [A[0] - B[0], A[1] - B[1]], v2 = [C[0] - B[0], C[1] - B[1]];
-          const d = v1[0] * v2[0] + v1[1] * v2[1], m1 = Math.hypot(v1[0], v1[1]), m2 = Math.hypot(v2[0], v2[1]);
-          if (!m1 || !m2) return null;
-          return Math.round(Math.acos(Math.max(-1, Math.min(1, d / (m1 * m2)))) * 1800 / Math.PI) / 10;
-        })) };
+        const seriesV1 = AN.auto.track.seriesV1 || anSeriesV1(AN.auto.track.frames, AN.auto.track.fps);
         clean.push({ id: "__track", t: 0, note: null, strokes: [], track: { fps: AN.auto.track.fps, frames: AN.auto.track.frames, series: AN.auto.track.series, seriesV1 } });
       }
       let error;
@@ -1090,6 +1085,27 @@ const cmpAngle = (a, b, c) => {
   if (!m1 || !m2) return null;
   return Math.round(Math.acos(Math.max(-1, Math.min(1, d / (m1 * m2)))) * 180 / Math.PI);
 };
+const AN_CMPJ = [["الركبة الشمالية", 23, 25, 27], ["الركبة اليمنى", 24, 26, 28], ["الكوع الشمال", 11, 13, 15], ["الكوع اليمين", 12, 14, 16], ["الورك الشمال", 11, 23, 25], ["الورك اليمين", 12, 24, 26], ["الكتف الشمال", 23, 11, 13], ["الكتف اليمين", 24, 12, 14]];
+/* The compact, versioned per-frame angle series (same shape the reference library stores): eight
+   joints in a fixed order, frame times to 0.01s, angles to 0.1 degrees, null where a joint is not
+   readable. Built when a clip is analysed so the compare panel and the chart read numbers, not
+   pixels. */
+function anSeriesV1(frames, fps) {
+  const pf = frames || [];
+  return {
+    v: 1, fps: fps || 6,
+    j: AN_CMPJ.map(x => x[0]),
+    t: pf.map(f => +(+f.t).toFixed(2)),
+    a: pf.map(f => AN_CMPJ.map(([n, ia, ib, ic]) => {
+      const A = f.lms && f.lms[ia], B = f.lms && f.lms[ib], C = f.lms && f.lms[ic];
+      if (!A || !B || !C) return null;
+      const v1 = [A[0] - B[0], A[1] - B[1]], v2 = [C[0] - B[0], C[1] - B[1]];
+      const d = v1[0] * v2[0] + v1[1] * v2[1], m1 = Math.hypot(v1[0], v1[1]), m2 = Math.hypot(v2[0], v2[1]);
+      if (!m1 || !m2) return null;
+      return Math.round(Math.acos(Math.max(-1, Math.min(1, d / (m1 * m2)))) * 1800 / Math.PI) / 10;
+    }))
+  };
+}
 let cmpModel = null;
 async function cmpEnsure() {
   if (cmpModel) return cmpModel;
@@ -1127,7 +1143,7 @@ function cmpCss() {
 }
 function cmpSlug(v) { return String(v || "").trim().replace(/\s+/g, "-").slice(0, 40); }
 
-async function openCompare(clientUrl, clientEx, checkinId) {
+async function openCompare(clientUrl, clientEx, checkinId, clientSeries) {
   cmpCss();
   if (document.getElementById("cmpRoot")) return;
   const root = document.createElement("div");
@@ -1152,7 +1168,8 @@ async function openCompare(clientUrl, clientEx, checkinId) {
         <div class="cmp-deg" data-c="rd">—</div></div>
     </div>
     <div class="cmp-foot"><select data-c="joint">${CMP_ANG.map((a, i) => `<option value="${i}">${a[0]}</option>`).join("")}</select>
-      <span>وقّف كل فيديو عند نفس لحظة الحركة — الزاوية بتتحسب على اللقطة الواقفة</span></div>`;
+      <button data-c="mat" title="يوقف المرجع على نفس المرحلة في نفس التكرار">🎯 طابق المرحلة</button>
+      <span data-c="matInfo"></span></div>`;
   document.body.appendChild(root);
   document.body.style.overflow = "hidden";
 
@@ -1162,7 +1179,7 @@ async function openCompare(clientUrl, clientEx, checkinId) {
   if (clientUrl && !/^(blob:|data:)/.test(clientUrl)) { // signed URL would taint the canvas; swap in a blob when fetch allows
     fetch(clientUrl).then(r => (r.ok ? r.blob() : null)).then(b => { if (b) cv.src = URL.createObjectURL(b); }).catch(() => {});
   }
-  const state = { cDeg: null, rDeg: null, joint: 0, clientEx: clientEx || "", refEx: "" };
+  const state = { cDeg: null, rDeg: null, joint: 0, clientEx: clientEx || "", refEx: "", clientSeries: clientSeries || null, refAnalysis: null };
   q("cex").value = state.clientEx;
   const close = () => { root.remove(); document.body.style.overflow = ""; };
   q("close").onclick = close;
@@ -1178,6 +1195,61 @@ async function openCompare(clientUrl, clientEx, checkinId) {
     window.addEventListener("resize", () => fit(q(w), v, c));
   });
 
+  /* Same-angle match, aligned on the rep phase rather than on the closest angle alone. Two angles
+     can be equal at different moments of a rep (a knee at 90° on the way down and on the way up are
+     different positions of the lift), so the match uses where the client is inside the rep: which
+     rep, descending or ascending, and how far through. Both sides come from the stored angle series,
+     so nothing is rescanned. Rep boundaries are found from the series with the same thresholds the
+     library analysis uses. If a side has no series, or the joint barely moves, it says so. */
+  const seriesReps = (ser, k) => {
+    if (!ser || !ser.t || !ser.a) return null;
+    const pts = [];
+    for (let i = 0; i < ser.t.length; i++) { const row = ser.a[i]; const d = row ? row[k] : null; if (d != null) pts.push({ t: ser.t[i], deg: d }); }
+    if (pts.length < 6) return null;
+    const vals = pts.map(p => p.deg).sort((a, b) => a - b);
+    const lo = vals[Math.floor(vals.length * 0.1)], hi = vals[Math.floor(vals.length * 0.9)], span = hi - lo;
+    if (span < 15) return null;
+    const downAt = lo + span * 0.3, upAt = lo + span * 0.7;
+    const reps = []; let ph = "up", segStart = null, lowPt = null;
+    for (const p of pts) {
+      if (ph === "up" && p.deg <= downAt) { ph = "down"; segStart = p.t; lowPt = p; }
+      else if (ph === "down") {
+        if (!lowPt || p.deg < lowPt.deg) lowPt = p;
+        if (p.deg >= upAt) { reps.push({ start: segStart, bottom: lowPt.t, end: p.t }); ph = "up"; lowPt = null; }
+      }
+    }
+    return reps.length ? { reps, pts } : null;
+  };
+  const phaseAt = (model, t) => {
+    const reps = model.reps;
+    for (let i = 0; i < reps.length; i++) {
+      const r = reps[i];
+      if (t >= r.start && t <= r.end) {
+        const d = r.bottom - r.start, u = r.end - r.bottom;
+        return t <= r.bottom ? { rep: i, part: "down", f: d > 0 ? (t - r.start) / d : 0 } : { rep: i, part: "up", f: u > 0 ? (t - r.bottom) / u : 0 };
+      }
+    }
+    return t < reps[0].start ? { rep: 0, part: "down", f: 0 } : { rep: reps.length - 1, part: "up", f: 1 };
+  };
+  const phaseLabel = p => `${p.part === "down" ? "نزول" : "صعود"} ${Math.round(p.f * 100)}٪ من التكرار ${p.rep + 1}`;
+  const matchPhase = () => {
+    const info = q("matInfo");
+    const k = state.joint;
+    const cModel = seriesReps(state.clientSeries, k);
+    const row = state.refRows && state.refRows[q("sel").value];
+    const rSer = row && row.analysis && row.analysis.series;
+    const rModel = seriesReps(rSer, k);
+    if (!state.clientSeries) { if (info) info.textContent = "فيديو العميل ملوش تحليل محفوظ — شغّل «تحليل» الأول عشان الزوايا تتخزن"; return; }
+    if (!cModel) { if (info) info.textContent = "المفصل ده مش متحرك كفاية في فيديو العميل — مقدرش أحدد التكرار"; return; }
+    if (!rModel) { if (info) info.textContent = "المرجع مالوش تحليل زوايا محفوظ للحركة دي"; return; }
+    const cp = phaseAt(cModel, q("cv").currentTime);
+    const r = rModel.reps[Math.min(cp.rep, rModel.reps.length - 1)];
+    const d = r.bottom - r.start, u = r.end - r.bottom;
+    const tRef = cp.part === "down" ? r.start + cp.f * d : r.bottom + cp.f * u;
+    q("rv").currentTime = Math.max(0, Math.min(tRef, q("rv").duration || tRef));
+    if (info) info.textContent = `العميل: ${phaseLabel(cp)} · المرجع وقف عند التكرار ${Math.min(cp.rep + 1, rModel.reps.length)} ${cp.part === "down" ? "نزول" : "صعود"} ${Math.round(cp.f * 100)}٪ (${tRef.toFixed(1)} ث)`;
+    if (cModel.reps.length !== rModel.reps.length && info) info.textContent += ` · عدد التكرارات مختلف (${cModel.reps.length} مقابل ${rModel.reps.length}) فالمطابقة على نفس رقم التكرار`;
+  };
   const drawAngle = (ctx, canvas, lms, spec) => {
     const W = canvas.width, H = canvas.height;
     ctx.clearRect(0, 0, W, H);
@@ -1256,6 +1328,7 @@ async function openCompare(clientUrl, clientEx, checkinId) {
       if (state.rDeg != null) detect(rv, rc, q("rd"), "rDeg");
     }, 250);
   });
+  q("mat").onclick = () => { matchPhase(); };
   q("joint").onchange = e => { state.joint = +e.target.value; state.cDeg = state.rDeg = null; cc.getContext("2d").clearRect(0, 0, cc.width, cc.height); rc.getContext("2d").clearRect(0, 0, rc.width, rc.height); q("cd").textContent = q("rd").textContent = "—"; updateDiff(); };
 
   const pickMatch = () => {
@@ -1268,7 +1341,8 @@ async function openCompare(clientUrl, clientEx, checkinId) {
     return true;
   };
   const loadRefs = async () => {
-    const { data } = await sb.from("form_references").select("exercise,video_path").order("exercise");
+    const { data } = await sb.from("form_references").select("exercise,video_path,analysis").order("exercise");
+    state.refRows = {}; (data || []).forEach(r => { state.refRows[r.video_path] = r; });
     const sel = q("sel");
     sel.innerHTML = `<option value="">اختار مرجع محفوظ…</option>` + (data || []).map(r => `<option value="${anEsc(r.video_path)}">${anEsc(r.exercise)}</option>`).join("");
     const dl = document.getElementById("cmpEx");
