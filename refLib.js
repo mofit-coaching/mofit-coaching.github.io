@@ -654,7 +654,7 @@ async function viewRefs(el) {
       [11, 12, 23, 24].forEach(k => { const p = lms[k]; if (p && (p[2] == null ? 1 : p[2]) >= 0.3) { xs.push(p[0]); ys.push(p[1]); } });
       if (xs.length < 3) return null;
       const y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
-      return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, h: Math.max(y1 - y0, 0.05) };
+      return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: Math.max(x1 - x0, 0.02), h: Math.max(y1 - y0, 0.02) };
     };
     const ghostPad = gw ? gw.querySelector(".rfx-ghostpad") : null;
     const fitGhost = () => { if (ghostPad && gv && gv.videoWidth) ghostPad.style.paddingTop = (gv.videoHeight / gv.videoWidth * 100).toFixed(2) + "%"; };
@@ -698,8 +698,6 @@ async function viewRefs(el) {
         const lc = norm(await refLmsAt(gcv.currentSrc || gcv.src, tC));
         const br = bodyBox(lr), bc = bodyBox(lc);
         if (!br || !bc) { if (gnote) gnote.textContent = (!lr && !lc) ? "محرك التتبع مش محمّل — جرّب المحاذاة تاني" : "مفيش جسم واضح في اللقطة دي"; return; }
-        const k = br.h / bc.h;
-        if (!isFinite(k) || k <= 0) { if (gnote) gnote.textContent = "مقدرتش أحسب الحجم — جرّب لقطة تانية"; return; }
         /* كل فيديو بيتعرض بـ object-fit:contain، فالنقاط المتطبّعة بتتحول لمساحة المحتوى الفعلية
            قبل ما نحسب الإزاحة بالبكسل. التحريك بالبكسل مش بالنسبة عشان ميتضاعفش مع التكبير. */
         const rect = ghostPad.getBoundingClientRect();
@@ -709,7 +707,11 @@ async function viewRefs(el) {
           return va > ca ? { w: cw, h: cw / va } : { w: ch * va, h: ch };
         };
         const bR = box(gv.videoWidth, gv.videoHeight), bC = box(gcv.videoWidth, gcv.videoHeight);
-        const kk = (br.h * bR.h) / (bc.h * bC.h);
+        /* الحجم من أطول ضلع في علبة الجسم بالبكسل: في البنش الجسم نايم، فالطول الرأسي لوحده
+           بيكاد يبقى صفر والنسبة بتطلع رقم عبيط. */
+        const refSide = Math.max(br.w * bR.w, br.h * bR.h), cliSide = Math.max(bc.w * bC.w, bc.h * bC.h);
+        const kk = refSide / cliSide;
+        if (!isFinite(kk) || kk <= 0) { if (gnote) gnote.textContent = "مقدرتش أحسب الحجم — جرّب لقطة تانية"; return; }
         const cxC = (cw - bC.w) / 2 + bc.cx * bC.w, cyC = (ch - bC.h) / 2 + bc.cy * bC.h;
         const cxR = (cw - bR.w) / 2 + br.cx * bR.w, cyR = (ch - bR.h) / 2 + br.cy * bR.h;
         const dxPx = cxR - (cw / 2 + kk * (cxC - cw / 2)), dyPx = cyR - (ch / 2 + kk * (cyC - ch / 2));
