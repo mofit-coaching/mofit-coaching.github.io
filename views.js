@@ -4,7 +4,17 @@
 $("#loginForm").addEventListener("submit", async e=>{
   e.preventDefault(); $("#loginErr").textContent="";
   const { error } = await sb.auth.signInWithPassword({ email:$("#loginEmail").value.trim(), password:$("#loginPass").value });
-  if(error){ $("#loginErr").textContent="الإيميل أو كلمة السر غير صحيحة"; return; }
+  if(error){
+    /* Dec 10: one message for every failure hid the real cause (unconfirmed email, rate limit, offline).
+       Map the common ones to their own Arabic line; the wrong-password line stays exactly as it was. */
+    const m=((error.message||"")+" "+(error.code||"")).toLowerCase();
+    const ar = /not confirmed/.test(m) ? "الإيميل لسه مش متأكد — افتح لينك التأكيد اللي بعتناه على إيميلك وجرب تاني"
+      : (/rate limit|too many|429/.test(m) ? "محاولات دخول كتير في وقت قصير — استنى دقيقة وجرب تاني"
+      : (/invalid login credentials|invalid_credentials/.test(m) ? "الإيميل أو كلمة السر غير صحيحة"
+      : (/fetch|network|offline|failed to/.test(m) ? "في مشكلة في الاتصال — اتأكد من النت وجرب تاني"
+      : "حصلت مشكلة في الدخول — جرب تاني، ولو كررت كلم الكوتش")));
+    $("#loginErr").textContent=ar; return;
+  }
   boot();
 });
 async function logout(){ await sb.auth.signOut(); location.reload(); }
@@ -956,4 +966,4 @@ async function homeCheckinCard(p,wk){
     `<div class="card"><div class="card-h"><div class="ic acc">📸</div><h2>متابعة الأسبوع ${wk}<small>${thisW?(thisW.reviewed_at?"✓✓ الكوتش رد":"✓ اتبعتت – مستنية رد الكوتش"):"لسه ما اتبعتتش – وزن + صور + إحساسك"}</small></h2><button class="btn sm ${thisW?"":"primary"}" id="goCI">${thisW?"عرض":"ابعت"}</button></div>
      ${lastReply?`<p class="hint" style="white-space:pre-wrap">💬 آخر رد (أسبوع ${lastReply.week}): ${esc(lastReply.coach_reply.slice(0,160))}${lastReply.coach_reply.length>160?"…":""}</p>`:""}</div>`;
   $("#goCI").onclick=()=>{ S.tab="body"; S.bodySeg="c"; S.ciWeek=wk; render(); };
-                                                                                                                                                                                                                                     }
+  }
