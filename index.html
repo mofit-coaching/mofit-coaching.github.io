@@ -56,6 +56,7 @@
 <style>/* Dec 10 login fix: nothing pinned to the bottom of the screen may sit over the دخول button again.
    The install sheet no longer appears on the login screen; this is the belt-and-braces rule so that if any
    bottom-pinned bar ever returns, the card keeps room for it and the button stays clear. */
+body.has-install{padding-bottom:calc(var(--mofit-sheet,84px) + 18px)}
 body.has-install .login-card{padding-bottom:calc(26px + env(safe-area-inset-bottom) + 104px)}</style>
 <script defer src="alive.js?v=20261130-scrollfx1"></script>
 <script defer src="lvl11.js?v=demin-20261209a"></script>
@@ -65,7 +66,7 @@ body.has-install .login-card{padding-bottom:calc(26px + env(safe-area-inset-bott
 <script src="selfheal.js?v=loginfix-20261210a" defer></script>
 <script defer src="search.js"></script>
 <script defer src="voice.js"></script>
-<script defer src="install.js?v=loginfix-20261210a"></script>
+<script defer src="install.js?v=loginfix-20261210c"></script>
 <script defer src="reactive-hero.js?v=reactive20261129"></script>
 <script defer src="wow-c.js?v=wowc20261129a"></script>
 <script defer src="wow-f.js?v=wowf20261129a"></script>
