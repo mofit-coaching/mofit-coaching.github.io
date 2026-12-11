@@ -149,6 +149,7 @@ function contactCoach(){ window.open(waLink(`السلام عليكم كوتش �
 /* ---------- coach editor (clients page) ---------- */
 async function coachPricesCard(host){
   const plans=await loadPlans(true), rows=plans.length?plans:PLAN_DEFAULTS;
+  if(!host.isConnected) return;   /* the dashboard was re-rendered while the plans were loading: this card is gone */
   const fld=(p,k,label,attrs="")=>`<label class="f">${label}<input data-f="${k}" value="${esc(p[k]??"")}" ${attrs}></label>`;
   host.innerHTML=`<div class="card-h"><div class="ic acc">💰</div><h2>الأسعار والعروض<small>بتظهر في تبويب "الأسعار" جنب تسجيل الدخول</small></h2></div>
     <div id="prRows">${rows.map(p=>{ const t=planTier(p); return `<div class="pr-row" data-id="${esc(p.id)}">
@@ -165,7 +166,7 @@ async function coachPricesCard(host){
       <a class="btn" style="text-decoration:none;display:flex;align-items:center" href="./#prices" target="_blank" rel="noopener">👁 معاينة</a></div>
     <p class="hint">لينك صفحة الأسعار تقدر تحطه على صفحة الفيسبوك: <b dir="ltr">mofit-coaching.github.io/#prices</b></p>`;
   host.querySelectorAll('[data-f="active"]').forEach(c=>c.onchange=()=>{ c.parentElement.querySelector(".muted").textContent=c.checked?"ظاهر":"مخفي"; });
-  $("#prSave").onclick=async e=>{
+  host.querySelector("#prSave").onclick=async e=>{
     const out=[...host.querySelectorAll(".pr-row")].map((r,i)=>{ const v=k=>r.querySelector(`[data-f="${k}"]`); return {
       id:r.dataset.id, position:i+1, active:v("active").checked,
       price:num(v("price").value), old_price:num(v("old_price").value), currency:v("currency").value.trim()||"ج.م",
