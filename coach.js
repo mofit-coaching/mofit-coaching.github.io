@@ -538,6 +538,7 @@ async function renderStaffCard(host){
   host.hidden=false;
   host.innerHTML=`<div class="card-h"><div class="ic dark">🤝</div><h2>المساعدين<small>بيحمّل…</small></h2></div>`;
   const { data, error } = await sb.from("profiles").select("id,full_name,email,active,created_at").eq("role","assistant").order("created_at",{ascending:true});
+  if(!host.isConnected) return;   /* the dashboard was re-rendered while this read was in flight: this card is gone */
   const A=data||[];
   host.innerHTML=`<div class="card-h"><div class="ic dark">🤝</div><h2>المساعدين (${A.length})<small>حسابات للي بيساعدوك لما الشغل يكبر</small></h2></div>`+
     (error?`<p class="hint">تعذر تحميل القائمة – جرّب تاني</p>`:"")+
@@ -547,8 +548,8 @@ async function renderStaffCard(host){
       <button class="btn sm danger" data-adel="${a.id}">حذف</button></div>`).join(""):`<p class="hint">لسه مفيش مساعدين. اعمل حساب لكل واحد بيساعدك – إيميل وكلمة سر خاصة بيه، وتقدر توقفه أو تمسحه في أي وقت.</p>`)+
     `<p class="hint" style="margin:10px 0 0">المساعد مش بيشوف غير العملاء اللي بتخصّصهم له – قراءة بس، من غير أي تعديل.</p>
     <div class="row" style="gap:8px;margin-top:10px"><button class="btn navy grow" id="staffAdd">+ إضافة مساعد</button><button class="btn primary grow" id="staffAssign">🧩 تخصيص العملاء</button></div>`;
-  $("#staffAdd").onclick=()=>addAssistantSheet(host);
-  $("#staffAssign").onclick=()=>viewAssign(host.parentElement);
+  host.querySelector("#staffAdd").onclick=()=>addAssistantSheet(host);
+  host.querySelector("#staffAssign").onclick=()=>viewAssign(host.parentElement);
   host.querySelectorAll("[data-atg]").forEach(b=>b.onclick=async()=>{ b.disabled=true;
     const { error } = await sb.from("profiles").update({active:b.dataset.on!=="1"}).eq("id",b.dataset.atg);
     if(error) toast(error.message); else toast(b.dataset.on==="1"?"⏸ اتوقف – مش هيقدر يدخل":"▶ اتفعّل"); renderStaffCard(host); });
@@ -653,4 +654,4 @@ async function viewAssign(el){
   }
   $("#asgBack").onclick=()=>viewClients(el);
   paint();
-     }
+}

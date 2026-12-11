@@ -317,10 +317,20 @@ async function viewRefs(el) {
 
   const renderGrid = async () => {
     open = null;
+    /* The library sits behind two slow reads: the row set (every poster is a data URL, so it is
+       hundreds of KB) and a folder-by-folder walk of the storage bucket. Painting nothing until both
+       come back left the tab an empty box for seconds on a phone, so the shell is painted at once and
+       the two reads run side by side. */
+    if (root.isConnected) root.innerHTML = `<div class="rfx-hero"><h2>📚 مكتبة المرجع</h2>
+        <p>مرجع واحد لكل تمرين. بيتحلّل مرة واحدة — تكرارات، إيقاع، زوايا المفاصل — ويفضل معاك لكل عميل.</p>
+        <div class="rfx-kpi"><div><b>…</b><i>تمرين في المكتبة</i></div><div><b>…</b><i>متحلّل رقمياً</i></div><div><b>…</b><i>مستخدم من التخزين</i></div></div>
+        <div class="rfx-note" style="margin-top:8px">بيحمّل المكتبة…</div></div>`;
+    const storageP = refStorageBytes().catch(() => null);
     const rows = await refList();
+    if (!root.isConnected) return;              /* tab was left while the list was loading */
     const total = rows.length, analysed = rows.filter(r => r.reps != null).length;
     let usedTxt = "—";
-    try { const u = await refStorageBytes(); usedTxt = u.files ? REF_MB(u.bytes) : "0 ميجا"; } catch (e) {}
+    try { const u = await storageP; if (u) usedTxt = u.files ? REF_MB(u.bytes) : "0 ميجا"; } catch (e) {}
     const tiles = rows.map(r => {
       const a = r.analysis || {};
       return `<div class="rfx-tile" data-ex="${refEsc(r.exercise)}">${r.poster ? `<div class="rfx-shot"><img src="${refEsc(r.poster)}" alt="${refEsc(r.exercise)}">${r.poster_note ? `<span class="rfx-cap">${refEsc(r.poster_note)}</span>` : ""}</div>` : `<div class="rfx-shot empty"><span>${refEsc(String(r.exercise).slice(0, 2))}</span></div>`}<div class="body">
@@ -335,6 +345,7 @@ async function viewRefs(el) {
       </div></div>`;
     }).join("");
 
+    if (!root.isConnected) return;
     root.innerHTML = `
       <div class="rfx-hero"><h2>📚 مكتبة المرجع</h2>
         <p>مرجع واحد لكل تمرين. بيتحلّل مرة واحدة — تكرارات، إيقاع، زوايا المفاصل — ويفضل معاك لكل عميل.</p>

@@ -20,6 +20,7 @@
 @media(min-width:900px){.inbst.grid3.cs4{grid-template-columns:repeat(4,1fr)}}
 html .inbst.grid3>.stat.acc{background:linear-gradient(135deg,#BF400B,#CC4A0B 55%,#E2540A)!important;border-color:transparent;color:#fff;box-shadow:0 18px 34px -14px rgba(234,88,12,.75)}
 .inbst .stat.acc .l,.inbst .stat.acc .v{color:#fff}
+.inbst .stat.acc .s{color:rgba(255,255,255,.92)}
 .inbst .stat .v{font-size:2rem}
 /* page transition */
 body.coach-shell #main>*{animation:csIn .3s ease both}

@@ -52,19 +52,21 @@
 <script>/* theme before first paint: same key and same classes as ironink.js, applied in the head
    so the page cannot paint in the wrong palette and then switch. */
 (function(){try{var p=localStorage.getItem('ii-theme')||'dark',mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches,d=p==='dark'||(p==='auto'&&mq),e=document.documentElement;e.classList.toggle('ii-dark',d);e.classList.toggle('ii-light',!d);}catch(e){}})();</script>
-<link rel="stylesheet" href="bundle.css?v=navfit-20261209a">
+<link rel="stylesheet" href="bundle.css?v=fixes1-20261211">
 <style>/* Dec 10 login fix: nothing pinned to the bottom of the screen may sit over the دخول button again.
    The install sheet no longer appears on the login screen; this is the belt-and-braces rule so that if any
    bottom-pinned bar ever returns, the card keeps room for it and the button stays clear. */
 body.has-install{padding-bottom:calc(var(--mofit-sheet,84px) + 18px)}
 body.has-install .sheet-card,body.has-install .sheet-body{padding-bottom:calc(var(--mofit-sheet,84px) + 12px)}
-body.has-install .login-card{padding-bottom:calc(26px + env(safe-area-inset-bottom) + 104px)}</style>
+body.has-install .login-card{padding-bottom:calc(26px + env(safe-area-inset-bottom) + 104px)}
+/* readable sub-caption on the orange messages card, both themes */
+.inbst .stat.acc .s{color:rgba(255,255,255,.92)}</style>
 <script defer src="alive.js?v=20261130-scrollfx1"></script>
 <script defer src="lvl11.js?v=demin-20261209a"></script>
 <link rel="preload" as="image" href="splash-base-900.webp" imagesrcset="splash-base-900.webp 900w, splash-base-1080.webp 1080w" imagesizes="(min-aspect-ratio: 9/16) 56.25vh, 100vw">
 </head>
 <body>
-<script src="selfheal.js?v=loginfix-20261210c" defer></script>
+<script src="selfheal.js?v=fixes1-20261211" defer></script>
 <script defer src="search.js"></script>
 <script defer src="voice.js"></script>
 <script defer src="install.js?v=loginfix-20261210f"></script>
@@ -212,7 +214,7 @@ body.has-install .login-card{padding-bottom:calc(26px + env(safe-area-inset-bott
 <script src="pose-results.js?v=miss1-20261210" defer></script>
 <script src="mistakes.js?v=miss9-20261210" defer></script>
 <script src="pose-annotate.js?v=miss9-20261210" defer></script>
-<script src="refLib.js?v=ghost7-20261210" defer></script>
+<script src="refLib.js?v=fixes1-20261211" defer></script>
 <script src="formlab.js?v=repchart8-20261210" defer></script>
 <script src="minerals.js?v=countunits-20261209a" defer></script>
 <script src="ghealth.js?v=gym20261127" defer></script>
@@ -229,11 +231,11 @@ body.has-install .login-card{padding-bottom:calc(26px + env(safe-area-inset-bott
 <script src="supps.js?v=gym20261127" defer></script>
 
 <script src="sharecard.js?v=gym20261127" defer></script>
-<script src="prices.js?v=demin-20261209a" defer></script>
+<script src="prices.js?v=fixes1-20261211" defer></script>
 <script src="rtl.js?v=2" defer></script>
-<script src="foodbudget.js?v=bud20261209c" defer></script><script src="views.js?v=loginfix-20261210b" defer></script><script src="mealsx.js?v=mealsx20261209" defer></script><script src="calcx.js?v=calcx20261209c" defer></script>
+<script src="foodbudget.js?v=bud20261209c" defer></script><script src="views.js?v=fixes1-20261211" defer></script><script src="mealsx.js?v=mealsx20261209" defer></script><script src="calcx.js?v=calcx20261209c" defer></script>
 <script src="home-calm.js?v=calm20261127" defer></script>
-<script src="coach.js?v=countunits-20261209a" defer></script>
+<script src="coach.js?v=fixes1-20261211" defer></script>
 <script src="coachbrain.js?v=brain-20261209card" defer></script>
 
 <script src="twin.js?v=twin-20261127" defer></script>
@@ -246,7 +248,7 @@ body.has-install .login-card{padding-bottom:calc(26px + env(safe-area-inset-bott
 
 <script src="chat.js?v=gym20261127" defer></script><script src="annotate.js" defer></script>
 <script src="aichat.js?v=gym20261127" defer></script>
-<script src="ai.js?v=gym20261127" defer></script>
+<script src="ai.js?v=fixes1-20261211" defer></script>
 <script src="inbox.js?v=inbox-20261208b" defer></script><script src="smartswap.js?v=smartswap-20261202" defer></script>
 <script src="subs.js?v=gym20261127" defer></script>
 <script src="showcase.js?v=health2-20261201" defer></script><script src="attract.js?v=pack-20261127" defer></script><script src="readiness.js?v=recoveryring-20261202" defer></script><script src="musclemap.js?v=musclemap-20261202" defer></script><script src="askstudy.js?v=askstudy-20261202" defer></script><script src="painguard.js?v=painguard-20261202" defer></script><script src="bodyblueprint.js?v=blueprint-20261204" defer></script><script src="screens.js?v=gym20261127" defer></script><script src="flame.js?v=speed20261128" defer></script>
