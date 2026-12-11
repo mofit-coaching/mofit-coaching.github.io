@@ -34,7 +34,7 @@ async function logout(){ await sb.auth.signOut(); location.reload(); }
 })();
 
 function skelCards(){ return [70,150,110].map(h=>`<div class="card"><div class="skel sk" style="height:20px;width:45%;margin-bottom:12px"></div><div class="skel sk" style="height:${h}px"></div></div>`).join(""); }
-function waitCard(host,retry,n=0){ host.innerHTML=skelCards()+`<p class="muted" style="text-align:center;font-weight:700">بنحمّل بياناتك... لحظة</p>`+(n>=5?`<button class="btn block" id="wRetry">جرّب تاني</button>`:""); if(n>=5){ $("#wRetry").onclick=()=>{ waitCard(host,retry,0); retry(); }; return; } setTimeout(()=>{ if(host.isConnected&&host.querySelector(".skel")) retry(n+1); },4000); }
+function waitCard(host,retry,n=0){ host.innerHTML=skelCards()+`<p class="muted" style="text-align:center;font-weight:700">بنحمّل بياناتك... لحظة</p>`+(n>=5?`<button class="btn block" id="wRetry">جرّب تاني</button>`:""); if(n>=5){ $("#wRetry").onclick=()=>{ waitCard(host,retry,0); retry(); }; return; } setTimeout(()=>{ if(host.isConnected&&host.querySelector(".skel")) retry(n+1); },1500); }
 const PW={train:["🏋","خطة التمرين","الكوتش لسه بيجهّز برنامج التمرين بتاعك"],food:["🍽","الخطة الغذائية","الكوتش لسه بيجهّز نظامك الغذائي"]};
 function planningInner(k){ const [ic,t,m]=PW[k]; return `<div class="pw-orb"><span class="pw-ring"></span><span class="pw-ring r2"></span><div class="pw-ic">${ic}</div></div><h2 class="pw-t">${m}</h2><p class="pw-s">${t} هتظهر هنا أول ما تجهز<span class="pw-dots"><i></i><i></i><i></i></span></p><p class="pw-s2">تقدر تبدأ تسجّل نومك ومياهك وخطواتك من تبويب العادات في الأثناء.</p>`; }
 function planningCard(k){ return `<div class="card plan-wait">${planningInner(k)}</div>`; }
@@ -52,22 +52,30 @@ function storedSession(){
     return u?{user:u}:null;
   }catch(e){ return null; }
 }
+/* deferred scripts all run before DOMContentLoaded, so nothing may draw the app before it:
+   a dashboard drawn mid-load reached for a global (blockAlert) that a later script had not defined yet. */
+const appReady=()=>document.readyState==="loading"?new Promise(r=>document.addEventListener("DOMContentLoaded",r,{once:true})):Promise.resolve();
 async function boot(){
   let session=null;
   const ses=await raceMs(sb.auth.getSession(),2500);
   session=(ses&&ses.data&&ses.data.session)||storedSession();
   if(!session){ $("#loginView").classList.remove("hidden"); $("#appView").classList.add("hidden"); return; }
   const vidsP=loadVideos(); window._progPre={id:session.user.id,p:sb.from("program_exercises").select("*").eq("client_id",session.user.id).order("day_no").order("position").then(r=>r,()=>null)};
-  let me=null; try{ const r=await raceMs(sb.from("profiles").select("*").eq("id",session.user.id).single(),3000); me=r?r.data:null; }catch(e){ me=null; }
+  /* A phone on mobile data can take longer than 3s to answer this one query. Abandoning it at 3s
+     threw the boot into a retry loop, which is what a client saw as half a minute of "بنحمّل بياناتك".
+     The ceiling now grows with each retry instead of giving up on a slow-but-working connection. */
+  const meCeil=Math.min(9000,5000+(window.__bootN||0)*1500);
+  let me=null; try{ const r=await raceMs(sb.from("profiles").select("*").eq("id",session.user.id).single(),meCeil); me=r?r.data:null; }catch(e){ me=null; }
   if(me) cacheSet("me",me); else { me=cacheGet("me"); if(!me||me.id!==session.user.id){ $("#loginView").classList.add("hidden"); $("#appView").classList.remove("hidden"); window.__bootN=(window.__bootN||0)+1; waitCard($("#main"),()=>boot(),Math.min(window.__bootN-1,5)); return; } }
   if(!me.active){ await sb.auth.signOut(); $("#loginView").classList.remove("hidden"); $("#loginErr").textContent=me.signup_days?"طلبك قيد المراجعة – الكوتش هيفعّل حسابك بعد تأكيد الاشتراك":"الحساب غير مفعّل – تواصل مع الكوتش"; return; }
   S.me=me; $("#loginView").classList.add("hidden"); $("#appView").classList.remove("hidden");
   if(me.role==="assistant"){ S.assistant=true; renderAssistantHome(); return; }
   if(!$("#main").children.length) $("#main").innerHTML=skelCards();
-  if(me.role==="coach") vidsP.catch(()=>{}); else { try{ await raceMs(vidsP,4000); }catch(e){} } try{ flushQueue(); }catch(e){}
-  if(me.role==="coach"){ S.tab="clients"; await loadClients(); render(); Promise.all([loadCoachTemplates(),loadDietTemplates()]).catch(()=>{}); return; }
+  /* videos are only needed when a client opens one: waiting up to 4s for them held the first screen back */
+  vidsP.catch(()=>{}); try{ flushQueue(); }catch(e){}
+  if(me.role==="coach"){ S.tab="clients"; await loadClients(); await appReady(); render(); Promise.all([loadCoachTemplates(),loadDietTemplates()]).catch(()=>{}); return; }
   else { await openClient(me); const qt=new URLSearchParams(location.search).get("tab"); if(qt==="supps"&&S.supps?.length){ S.tab="supps"; } else if(qt==="train"||qt==="food"){ S.tab=qt; if(qt==="food") S.date=today(); } }
-  if(document.readyState==="loading") await new Promise(r=>document.addEventListener("DOMContentLoaded",r,{once:true}));
+  await appReady();
   render();
   (async()=>{ if(me.role==="client"){ try{ await ensureHealth(); }catch(e){} } setTimeout(maybeOnboard,400); })();
 }
@@ -119,7 +127,10 @@ async function openClient(p){
   S.progPending=!!p.program_pending&&S.me?.role!=="coach"; if(S.progPending) S.program=[]; S.dietPending=!!p.diet_pending&&S.me?.role!=="coach";
   const days=[...new Set(S.program.map(e=>e.day_no))];
   S.day = todayDayNo() || days[0] || 1;
-  S.supps=[]; if(S.me?.role!=="coach"){ try{ await raceMs(loadSupps(p),3000); }catch(e){} }
+  /* supplements only decide whether one more tab exists: read them from the phone's cache now and
+     let the fetch land in the background instead of holding the first screen for up to 3s */
+  S.supps=cacheGet("supps_"+p.id)||[];
+  if(S.me?.role!=="coach"){ const t0=Date.now(); loadSupps(p).then(()=>{ if(S.client&&S.client.id===p.id&&S.supps?.length&&S.tab==="home"&&Date.now()-t0<8000) render(); }).catch(()=>{}); }
 }
 async function refreshClient(){ const { data } = await sb.from("profiles").select("*").eq("id",S.client.id).single(); const tab=S.tab, day=S.day, wk=S.week; await openClient(data); S.tab=tab; S.day=day; S.week=wk; }
 function tabs(){
