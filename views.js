@@ -17,7 +17,24 @@ $("#loginForm").addEventListener("submit", async e=>{
   }
   boot();
 });
-async function logout(){ await sb.auth.signOut(); location.reload(); }
+/* Dec 11: sign-out was one awaited signOut() then a reload. When that request fails (phone
+   offline, the Supabase project paused, or a token the server no longer accepts) supabase-js
+   keeps the local session in localStorage, so the reload drops you straight back into the app:
+   خروج looked dead and the session stayed alive on the device. Clear the local session ourselves
+   whatever the call returns, then reload. */
+async function logout(){
+  if(window.__moSignOut) return; window.__moSignOut=true;
+  try{ await Promise.race([ sb.auth.signOut(), new Promise(function(r){ setTimeout(r,4000); }) ]); }catch(e){}
+  try{ await sb.auth.signOut({ scope:"local" }); }catch(e){}
+  try{
+    var ref=((SUPABASE_URL||"").split("//")[1]||"").split(".")[0];
+    Object.keys(localStorage).forEach(function(k){
+      if((k.indexOf("sb-")===0&&k.indexOf("-auth-token")>-1)||(ref&&k==="sb-"+ref+"-auth-token")||k==="mofit_me") localStorage.removeItem(k);
+    });
+    Object.keys(sessionStorage).forEach(function(k){ if(k.indexOf("sb-")===0&&k.indexOf("-auth-token")>-1) sessionStorage.removeItem(k); });
+  }catch(e){}
+  location.reload();
+}
 /* Dec 10: with the phone keyboard open the login card can sit below the fold, so the دخول button is
    off screen and the tap goes nowhere. As soon as a login field is focused, bring the button into view. */
 (function(){
