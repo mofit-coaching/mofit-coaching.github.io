@@ -31,6 +31,9 @@
   ];
 
   let rows = null, busy = false;
+  /* the push notification links here: index.html?intake=<id> opens that one submission */
+  const DEEP = (new URLSearchParams(location.search).get("intake") || "").trim();
+  let deepDone = false, deepOpened = false;
 
   function rel(ts) {
     if (!ts) return "";
@@ -164,6 +167,11 @@
       list.querySelectorAll("[data-open]").forEach((n) => { n.onclick = () => openOne(n.dataset.open); });
     }
     navCount();
+    if (DEEP && !deepOpened) {
+      deepOpened = true;
+      openOne(DEEP);
+      try { history.replaceState(null, "", location.pathname); } catch (e) { }
+    }
   }
 
   window.INTAKE_DESK = { render, load };
@@ -181,7 +189,13 @@
   if (typeof ICON !== "undefined") ICON.intake = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M8 6H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-2"/><path d="M8 12h8"/><path d="M8 16h5"/></svg>';
   const _v = viewHome;
   viewHome = async function (el) {
-    if (typeof S !== "undefined" && S.me && S.me.role === "coach" && !S.client && S.tab === "intake") return render(el);
+    if (typeof S !== "undefined" && S.me && S.me.role === "coach" && !S.client) {
+      if (DEEP && !deepDone) {                 // arrived from the push: land on the tab itself
+        deepDone = true; S.tab = "intake";
+        if (typeof window.render === "function") return window.render();
+      }
+      if (S.tab === "intake") return render(el);
+    }
     return _v.apply(this, arguments);
   };
 })();

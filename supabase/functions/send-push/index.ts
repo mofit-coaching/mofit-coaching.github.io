@@ -219,6 +219,23 @@ Deno.serve(async (req) => {
       return out({ ok: true, clients_notified: clientSent, coach_notified: coachSent, watching: watch.length });
     }
 
+    if (b.action === "coach_note") {
+      // one short note to the coach's own devices. Used by the public intake form
+      // so a new submission reaches his phone without him opening the dashboard.
+      const { data: coaches } = await admin.from("profiles").select("id").eq("role", "coach").eq("active", true);
+      const ids = (coaches || []).map((c: any) => c.id);
+      if (!ids.length) return out({ ok: true, sent: 0 });
+      const { data: subs } = await admin.from("push_subscriptions").select("endpoint,p256dh,auth").in("user_id", ids);
+      if (!subs?.length) return out({ ok: true, sent: 0 });
+      const r = await sendAll(vapid, subs, {
+        title: clip(b.title, 120) || "MO FIT",
+        body: clip(b.body, 240),
+        url: clip(b.url, 200) || "./",
+        tag: clip(b.tag, 64) || "mofit-note",
+      }, admin);
+      return out({ ok: true, ...r });
+    }
+
     return out({ error: "bad_action" }, 400);
   } catch (e) {
     return out({ error: "server" }, 500);
