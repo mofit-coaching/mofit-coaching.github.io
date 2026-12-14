@@ -49,6 +49,8 @@
 table.xp-t{width:100%;border-collapse:collapse;font-size:11.5px}
 table.xp-t th{background:#F8FAFC;color:${SLATE};font-size:10.5px;font-weight:700;padding:6px 8px;text-align:right;border-bottom:1px solid ${SOFT}}
 table.xp-t td{padding:6px 8px;border-bottom:1px solid #F1F5F9;vertical-align:top}
+.xp-page table.xp-t td,.xp-page table.xp-t td.xp-ex{background:#fff !important;color:#0F172A !important;border-radius:0 !important;box-shadow:none !important}
+.xp-page table.xp-t th{background:#F8FAFC !important;color:#64748B !important;border-radius:0 !important}
 table.xp-t tr:last-child td{border-bottom:0}
 table.xp-t td.xp-n{text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
 table.xp-t td.xp-ex{font-weight:700}
