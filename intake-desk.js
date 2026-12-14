@@ -15,7 +15,7 @@
 
   const $ = (s) => document.querySelector(s);
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const FORM_URL = (location.origin || "https://mofit-coaching.github.io") + "/intake.html";
+  const FORM_URL = (location.origin || "https://mofit-coaching.github.io") + "/form";
   const AR_D = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
   const ar = (n) => String(n).replace(/\d/g, (d) => AR_D[+d]);
 
@@ -150,7 +150,7 @@
   async function render(el) {
     el.innerHTML = `<div class="card"><div class="card-h"><div class="ic acc">📋</div><h2>الاستمارات<small>كل اللي املا استمارة الانضمام، من الأحدث للأقدم</small></h2></div>
       <p class="hint" style="margin:0 0 10px">الاستمارة بتتملا من لينك عام قبل التسجيل. ابعت اللينك لأي حد مهتم، وأول ما يملاها هتلاقيها هنا.</p>
-      <div class="row" style="gap:8px"><button class="btn sm navy grow" id="idLink">🔗 انسخ لينك الاستمارة</button><a class="btn sm grow" href="intake.html" target="_blank" rel="noopener">👁 شوف الاستمارة</a></div>
+      <div class="row" style="gap:8px"><button class="btn sm navy grow" id="idLink">🔗 انسخ لينك الاستمارة</button><a class="btn sm grow" href="form/" target="_blank" rel="noopener">👁 شوف الاستمارة</a></div>
       <div id="idList" style="margin-top:8px"><p class="hint">بيتم التحميل…</p></div></div>`;
     el.querySelector("#idLink").onclick = () => navigator.clipboard.writeText(FORM_URL).then(() => toast("✓ اتنسخ: " + FORM_URL)).catch(() => toast(FORM_URL));
     if (busy) return;
