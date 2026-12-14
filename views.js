@@ -311,6 +311,20 @@ function failureSummary(sets){
 /* ======================================================================
    TRAINING
    ====================================================================== */
+/* الكارديو: البروتوكولات اللي الكوتش ظبّطها بتظهر في آخر قسم التمرين،
+   وكل واحد ليه زرار «خلصته» بيسجّل client_events (kind=cardio). */
+function mountCardioCard(list,p,el){
+  try{
+    if(!window.mofitCardio||!list) return;
+    const isCoach=!!(S.me&&S.me.role==="coach");
+    const html=window.mofitCardio.clientCardHTML(p,isCoach);
+    if(!html||!html.trim()) return;
+    const host=document.createElement("div"); host.innerHTML=html;
+    const card=host.firstElementChild; if(!card) return;
+    list.appendChild(card);
+    window.mofitCardio.wireClient(card,p,()=>viewTrain(el));
+  }catch(e){}
+}
 async function viewTrain(el){
   if(progWait()){ el.innerHTML=planningCard("train"); return; }
   const p=S.client, wkNow=currentWeek(p), tdn=todayDayNo();
@@ -333,7 +347,7 @@ async function viewTrain(el){
   const tt=$("#tTools"); if(allEx.length&&S.me.role!=="coach"&&S.week===wkNow){ tt.classList.remove("hidden"); tt.innerHTML=trainToolsHTML();
     tt.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{ setTrainMode(trainMode()===b.dataset.mode?"":b.dataset.mode); viewTrain(el); });
     $("#rdyBtn").onclick=()=>openReadiness(()=>viewTrain(el)); }
-  if(!exs.length){ list.innerHTML=`<div class="card">${emptyBox("😴","يوم راحة واستشفاء","الراحة جزء من التطور – سجّل نومك ومياهك وخطواتك النهارده.",{label:"✅ سجّل عاداتك",go:"habits"})}</div>`; $("#failCard").remove(); if(window.mofitLottie) mofitLottie.empty(list); return; }
+  if(!exs.length){ list.innerHTML=`<div class="card">${emptyBox("😴","يوم راحة واستشفاء","الراحة جزء من التطور – سجّل نومك ومياهك وخطواتك النهارده.",{label:"✅ سجّل عاداتك",go:"habits"})}</div>`; $("#failCard").remove(); if(window.mofitLottie) mofitLottie.empty(list); mountCardioCard(list,p,el); return; }
   const ids=exs.map(e=>e.id);
   const { data, error:le } = await sb.from("set_logs").select("*").in("exercise_id",ids).in("week",[S.week,S.week-1].filter(w=>w>=1));
   const ck="logs_"+p.id+"_"+S.day+"_"+S.week, logs=le? (cacheGet(ck)||[]) : (data||[]); if(!le) cacheSet(ck,logs);
@@ -402,6 +416,7 @@ async function viewTrain(el){
   if(S.week===wkNow){ const fin=document.createElement("div"); list.appendChild(fin);
     const drawFin=async()=>{ fin.innerHTML=await finishCardHTML(p,S.day,S.week); const b=fin.querySelector("#finBtn"); if(b) b.onclick=()=>openFinish(p,S.day,S.week,exs,logs,drawFin); };
     drawFin(); }
+  mountCardioCard(list,p,el);
   const renderFailCard=async()=>{
     const fc=$("#failCard"); if(!fc) return;
     const { data:all } = await sb.from("set_logs").select("exercise_id,week,reps,weight,rir,failure").eq("client_id",p.id);
