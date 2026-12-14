@@ -324,6 +324,10 @@ const PARQ=[
 async function ensureHealth(){
   const { data, error } = await sb.from("health_screens").select("client_id").eq("client_id",S.me.id).maybeSingle();
   if(error || data) return;              // offline or already done → don't block
+  /* one intake, filled once: if this client already sent the public intake form
+     (/intake.html), the safety answers come from that submission and the sheet
+     below is never shown. The RPC matches on phone/email and writes the row. */
+  try{ const seeded = await sb.rpc("intake_seed_health"); if(!seeded.error && seeded.data === true) return; }catch(_){}
   return new Promise(res=>{
     const body=openSheet(`<div class="onb-step">خطوة ١ من ٢ · بتاخد دقيقة</div><b style="font-size:1.1rem">🩺 قبل ما نبدأ – استبيان الأمان</b>
       <p class="hint">مطلوب مرة واحدة. لو أي إجابة "أيوه" الكوتش هيطلب تصريح من دكتور قبل التمارين التقيلة – ده لسلامتك.</p>

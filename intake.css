@@ -1,0 +1,149 @@
+/* ======================================================================
+   MO FIT — استمارة الانضمام (intake form). Public page, no login.
+   Same brand language as links.html / the app: navy base, orange-gold
+   accent (60/30/10), the real graffiti wordmark with the animated
+   wheel + bar, glass cards, motion kept and scaled down on small screens.
+   ====================================================================== */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0}
+html,body{min-height:100%}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:"IBM Plex Sans Arabic","Changa",system-ui,sans-serif;color:#fff;
+  background:
+    radial-gradient(620px 420px at 90% -6%,rgba(255,107,26,.40),transparent 62%),
+    radial-gradient(520px 380px at -14% 42%,rgba(91,108,255,.24),transparent 64%),
+    radial-gradient(380px 300px at 60% 100%,rgba(244,63,142,.13),transparent 72%),
+    linear-gradient(170deg,#0A1020 0%,#121C33 68%,#1B1426 100%);
+  background-attachment:fixed;
+  display:flex;justify-content:center;
+  padding:calc(22px + env(safe-area-inset-top)) 16px calc(34px + env(safe-area-inset-bottom));
+}
+.wrap{width:100%;max-width:560px}
+
+/* ---------- floating brand orbs ---------- */
+.orbs{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.orb{position:absolute;border-radius:50%;filter:blur(2px);opacity:.5;animation:floaty var(--t,9s) ease-in-out var(--d,0s) infinite alternate}
+.orb.o1{width:10px;height:10px;background:#FF8A3D;top:13%;right:11%;--t:7s}
+.orb.o2{width:6px;height:6px;background:#FFC46B;top:31%;left:7%;--t:9s;--d:.8s}
+.orb.o3{width:14px;height:14px;background:rgba(91,108,255,.7);top:57%;right:5%;--t:11s;--d:.4s}
+.orb.o4{width:8px;height:8px;background:#FF8A3D;top:77%;left:13%;--t:8s;--d:1.4s}
+.orb.o5{width:5px;height:5px;background:#fff;top:7%;left:31%;--t:10s;--d:.2s}
+@keyframes floaty{from{transform:translateY(-14px) scale(1)}to{transform:translateY(16px) scale(1.35)}}
+
+/* ---------- brand lockup (real repo asset + its two animated parts) ---------- */
+.top{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center}
+.lg{position:relative;width:min(74vw,340px);aspect-ratio:1000/359;animation:pop .8s cubic-bezier(.2,.9,.2,1) both}
+.lg img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 18px rgba(0,0,0,.55))}
+.lg::before,.lg::after{content:"";position:absolute;background-repeat:no-repeat;background-position:center;background-size:100% 100%;pointer-events:none}
+.lg::before{left:25.45%;top:18.39%;width:14.17%;height:39.46%;background-image:url("graffiti/logo-big-wheel.webp");transform-origin:50% 50%;animation:mfWheel 4.8s cubic-bezier(.45,0,.2,1) infinite}
+.lg::after{left:70.83%;top:2.68%;width:10.68%;height:80.6%;background-image:url("graffiti/logo-big-bar.webp");transform-origin:50% 75%;animation:mfLift 4.8s ease-in-out infinite}
+@keyframes mfWheel{0%,10%{transform:rotate(0)}75%,100%{transform:rotate(720deg)}}
+@keyframes mfLift{0%,15%,85%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(1%) scaleY(.98)}42%,56%{transform:translateY(-3%) rotate(-2deg)}64%{transform:translateY(1%) scaleY(.97)}68%{transform:translateX(-1%) rotate(1deg)}72%{transform:translateX(1%) rotate(-1deg)}77%{transform:translateY(0) rotate(0)}}
+@keyframes pop{from{opacity:0;transform:scale(.84)}to{opacity:1;transform:none}}
+
+/* ---------- welcome ---------- */
+.tagline{margin-top:6px;font:800 15px/1.5 "Changa",sans-serif;color:#FFB070;letter-spacing:.02em}
+.sub{margin-top:4px;font-size:12.5px;color:#A9B4C8}
+.welcome{margin-top:22px}
+.wcard{padding:22px 18px;border-radius:24px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 18px 44px rgba(0,0,0,.32);animation:rise .7s .1s cubic-bezier(.2,.9,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.wcard h1{font:800 21px/1.45 "Changa",sans-serif}
+.wcard h1 b{color:#FF8A3D}
+.wcard p{margin-top:10px;font-size:14px;line-height:1.85;color:#C3CCDB}
+.wlist{margin-top:14px;display:grid;gap:9px}
+.wlist div{display:flex;align-items:center;gap:10px;font-size:13.5px;color:#D6DEEA}
+.wlist i{flex:0 0 auto;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;background:rgba(255,138,61,.16);border:1px solid rgba(255,138,61,.3);font-style:normal;font-size:13px}
+
+/* ---------- progress ---------- */
+.bar{margin-top:18px;position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:6;padding:10px 14px;border-radius:18px;background:rgba(10,16,32,.78);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;align-items:center;gap:12px;transition:box-shadow .3s}
+.bar.on{box-shadow:0 10px 26px rgba(0,0,0,.45)}
+.bar .n{font:800 12px/1 "Changa",sans-serif;color:#FFB070;white-space:nowrap}
+.bar .track{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.bar .fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#FF6B1A,#FFB347);box-shadow:0 0 12px rgba(255,107,26,.7);transition:width .45s cubic-bezier(.3,1,.3,1)}
+.bar .pct{font:800 11px/1 "Changa",sans-serif;color:#8591A8;min-width:30px;text-align:left}
+
+/* ---------- step card ---------- */
+.card{margin-top:14px;padding:20px 16px 18px;border-radius:24px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.11);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 18px 44px rgba(0,0,0,.3)}
+.card.anim{animation:stepin .42s cubic-bezier(.2,.9,.2,1) both}
+@keyframes stepin{from{opacity:0;transform:translateY(16px) scale(.99)}to{opacity:1;transform:none}}
+.step-h{display:flex;align-items:center;gap:11px}
+.step-h .em{flex:0 0 auto;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:19px;background:linear-gradient(150deg,rgba(255,107,26,.24),rgba(255,179,71,.1));border:1px solid rgba(255,138,61,.34)}
+.step-h h2{font:800 17.5px/1.4 "Changa",sans-serif}
+.step-h small{display:block;margin-top:2px;font-size:12px;color:#98A5BC;font-weight:400}
+.note{margin-top:14px;padding:11px 13px;border-radius:14px;background:rgba(91,108,255,.1);border:1px solid rgba(91,108,255,.26);font-size:12.5px;line-height:1.75;color:#C7D2F5}
+
+/* ---------- fields ---------- */
+.f{margin-top:18px;display:block}
+.f:first-of-type{margin-top:16px}
+.f > .lb{display:flex;align-items:baseline;gap:6px;font:700 14.5px/1.6 "IBM Plex Sans Arabic",sans-serif;color:#F2F5FA}
+.f .req{color:#FF8A3D;font-size:13px}
+.f .hint{display:block;margin-top:3px;font-size:12px;line-height:1.65;color:#8B98AF;font-weight:400}
+.f input[type=text],.f input[type=tel],.f input[type=email],.f input[type=number],.f textarea{
+  margin-top:9px;width:100%;padding:14px 14px;border-radius:15px;background:rgba(8,13,26,.66);
+  border:1.5px solid rgba(255,255,255,.13);color:#fff;font:400 16px/1.5 "IBM Plex Sans Arabic",sans-serif;
+  transition:border-color .25s,box-shadow .25s,background .25s;appearance:none;-webkit-appearance:none
+}
+.f textarea{min-height:88px;resize:vertical}
+.f input::placeholder,.f textarea::placeholder{color:#66738C}
+.f input:focus,.f textarea:focus{outline:none;border-color:#FF8A3D;background:rgba(8,13,26,.85);box-shadow:0 0 0 4px rgba(255,107,26,.16)}
+.f input[type=number]{-moz-appearance:textfield}
+.f input[type=number]::-webkit-outer-spin-button,.f input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.f .unit{position:relative}
+.f .unit em{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);font-style:normal;font-size:12px;color:#7A879F;pointer-events:none}
+.f .unit input{padding-inline-start:52px}
+.f.bad input,.f.bad textarea{border-color:#F4556B;box-shadow:0 0 0 4px rgba(244,63,142,.13)}
+.f .err{display:none;margin-top:6px;font-size:12px;color:#FF8C9F;font-weight:700}
+.f.bad .err{display:block}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two .f{margin-top:16px}
+
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{padding:11px 14px;border-radius:14px;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.14);color:#DCE4F0;font:600 13.5px/1.25 "IBM Plex Sans Arabic",sans-serif;cursor:pointer;transition:transform .2s cubic-bezier(.34,1.56,.64,1),background .25s,border-color .25s,color .25s;text-align:center}
+.chip:active{transform:scale(.95)}
+.chip.on{background:linear-gradient(150deg,rgba(255,107,26,.9),rgba(255,179,71,.85));border-color:rgba(255,179,71,.9);color:#1A1207;box-shadow:0 8px 20px rgba(255,107,26,.3)}
+.chip.wide{width:100%;text-align:start}
+
+/* consent */
+.consent{margin-top:18px;display:flex;gap:12px;padding:15px 14px;border-radius:17px;background:rgba(8,13,26,.6);border:1.5px solid rgba(255,255,255,.14);cursor:pointer;transition:border-color .25s,background .25s}
+.consent.on{border-color:#FF8A3D;background:rgba(255,107,26,.1)}
+.consent.bad{border-color:#F4556B}
+.consent input{flex:0 0 auto;width:23px;height:23px;margin-top:1px;accent-color:#FF6B1A;appearance:none;-webkit-appearance:none;border-radius:7px;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25);position:relative;cursor:pointer}
+.consent input:checked{background:linear-gradient(150deg,#FF6B1A,#FFB347);border-color:#FFB347}
+.consent input:checked::after{content:"";position:absolute;inset-inline-start:7px;top:2px;width:6px;height:12px;border:solid #1A1207;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.consent span{font-size:13px;line-height:1.8;color:#D3DBE8}
+.consent small{display:block;margin-top:4px;font-size:11.5px;color:#8591A8}
+
+/* nav buttons */
+.nav{margin-top:20px;display:flex;gap:10px}
+.btn{flex:1;padding:15px 16px;border-radius:16px;border:0;font:800 15px/1 "Changa",sans-serif;cursor:pointer;transition:transform .2s cubic-bezier(.34,1.56,.64,1),box-shadow .25s,filter .25s}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(140deg,#FF6B1A,#FFB347);color:#180F05;box-shadow:0 12px 28px rgba(255,107,26,.34)}
+.btn.primary:disabled{filter:grayscale(.35) brightness(.85);box-shadow:none;cursor:default}
+.btn.ghost{flex:0 0 auto;min-width:96px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.16);color:#DCE4F0;font-weight:700}
+.btn.wa{display:block;text-align:center;text-decoration:none;margin-top:12px;background:linear-gradient(140deg,#25D366,#12B356);color:#04240F;box-shadow:0 12px 26px rgba(37,211,102,.3)}
+.err-top{margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(244,63,142,.12);border:1px solid rgba(244,63,142,.4);color:#FFC0CE;font-size:13px;line-height:1.7;display:none}
+.err-top.on{display:block}
+
+/* done */
+.done{text-align:center;padding:26px 18px;animation:rise .6s cubic-bezier(.2,.9,.2,1) both}
+.done .tick{width:74px;height:74px;margin:0 auto;border-radius:50%;display:grid;place-items:center;font-size:34px;background:linear-gradient(150deg,rgba(37,211,102,.24),rgba(37,211,102,.08));border:1.5px solid rgba(37,211,102,.5);animation:tickpulse 2.4s ease-in-out infinite}
+@keyframes tickpulse{0%,100%{box-shadow:0 0 0 0 rgba(37,211,102,.22)}50%{box-shadow:0 0 0 16px rgba(37,211,102,0)}}
+.done h2{margin-top:16px;font:800 20px/1.45 "Changa",sans-serif}
+.done p{margin-top:10px;font-size:13.5px;line-height:1.9;color:#B9C4D6}
+.done .steps-n{margin:16px auto 0;max-width:340px;text-align:start;display:grid;gap:8px}
+.done .steps-n div{font-size:13px;color:#CDD6E4;display:flex;gap:8px}
+.done .steps-n b{color:#FFB070}
+
+.foot{margin-top:18px;text-align:center;font-size:11.5px;color:#6E7B92;line-height:1.9}
+.foot b{color:#9AA6BC;font-weight:700}
+.hidden{display:none!important}
+
+@media (max-width:380px){
+  .two{grid-template-columns:1fr}
+  .chip{padding:10px 12px;font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){
+  .orb,.lg::before,.lg::after,.done .tick{animation:none!important}
+  .card.anim,.wcard,.lg,.done{animation:none!important}
+}
