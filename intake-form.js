@@ -335,7 +335,7 @@
     s.f.forEach((f) => {
       const raw = A[f.id];
       let ok = true;
-      if (f.t === "check") ok = !!raw;
+      if (f.t === "check") ok = !f.req || !!raw;   /* an optional checkbox never blocks */
       else if (f.req) {
         if (f.t === "many") ok = Array.isArray(raw) && raw.length > 0;
         else ok = raw != null && String(raw).trim() !== "";
