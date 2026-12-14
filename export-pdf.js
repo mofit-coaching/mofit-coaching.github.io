@@ -50,9 +50,9 @@ table.xp-t{width:100%;border-collapse:collapse;font-size:11.5px}
 table.xp-t th{background:#F8FAFC;color:${SLATE};font-size:10.5px;font-weight:700;padding:6px 8px;text-align:right;border-bottom:1px solid ${SOFT}}
 table.xp-t td{padding:6px 8px;border-bottom:1px solid #F1F5F9;vertical-align:top}
 table.xp-t tr:last-child td{border-bottom:0}
-table.xp-t td.n{text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
-table.xp-t td.ex{font-weight:700}
-table.xp-t td .sub{display:block;color:${SLATE};font-weight:500;font-size:10.5px;margin-top:2px}
+table.xp-t td.xp-n{text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.xp-t td.xp-ex{font-weight:700}
+table.xp-t td .xp-sub{display:block;color:${SLATE};font-weight:500;font-size:10.5px;margin-top:2px}
 .xp-wu{background:#F8FAFC;border-top:1px dashed ${SOFT};padding:8px 14px;font-size:11px;color:#475569;line-height:1.8}
 .xp-wu b{color:#9A3412}
 .xp-meal{border:1.5px solid ${SOFT};border-radius:14px;overflow:hidden;margin-bottom:12px;break-inside:avoid}
@@ -113,13 +113,13 @@ table.xp-t td .sub{display:block;color:${SLATE};font-weight:500;font-size:10.5px
     days.forEach(d => {
       const exs = d.exs;
       const rows = exs.map((e, i) => `<tr>
-          <td class="n">${i + 1}</td>
-          <td class="ex">${esc(e.name)}${e.notes ? `<span class="sub">${esc(e.notes)}</span>` : ""}</td>
-          <td class="n">${N(e.sets)}</td>
-          <td class="n">${esc(e.target_reps || "—")}</td>
-          <td class="n">${esc(e.target_rir || "—")}</td>
-          <td class="n">${e.rest_sec ? N(e.rest_sec) + " ث" : "—"}</td>
-          <td class="n">${esc(e.tempo || "—")}</td>
+          <td class="xp-n">${i + 1}</td>
+          <td class="xp-ex">${esc(e.name)}${e.notes ? `<span class="xp-sub">${esc(e.notes)}</span>` : ""}</td>
+          <td class="xp-n">${N(e.sets)}</td>
+          <td class="xp-n">${esc(e.target_reps || "—")}</td>
+          <td class="xp-n">${esc(e.target_rir || "—")}</td>
+          <td class="xp-n">${e.rest_sec ? N(e.rest_sec) + " ث" : "—"}</td>
+          <td class="xp-n">${esc(e.tempo || "—")}</td>
         </tr>`).join("");
       const wu = plan ? plan[d.day] : null;
       const wuHtml = wu ? `<div class="xp-wu"><b>إحماء اليوم:</b> ${esc(wu.map(x => x.n + (x.d ? " (" + x.d + ")" : "")).join(" · "))}</div>` : "";
@@ -165,7 +165,7 @@ table.xp-t td .sub{display:block;color:${SLATE};font-weight:500;font-size:10.5px
       block.className = "xp-meal";
       block.innerHTML = `<h2><b>${esc((typeof mealName === "function" ? mealName(p, m) : "وجبة " + m))}</b><span>${N(s.kcal)} سعرة</span></h2>
         <table class="xp-t"><tr><th>الصنف</th><th style="width:74px">الكمية</th><th style="width:52px">سعرات</th><th style="width:46px">بروتين</th><th style="width:44px">كارب</th><th style="width:44px">دهون</th></tr>
-        ${mp.map(i => `<tr><td>${esc(i.food_name)}${i.notes ? `<span class="sub">${esc(i.notes)}</span>` : ""}</td><td class="n">${N(i.qty, 2)} ${esc(i.unit || "جم")}</td><td class="n">${N(i.kcal)}</td><td class="n">${N(i.protein, 1)}</td><td class="n">${N(i.carbs, 1)}</td><td class="n">${N(i.fat, 1)}</td></tr>`).join("")}</table>`;
+        ${mp.map(i => `<tr><td>${esc(i.food_name)}${i.notes ? `<span class="xp-sub">${esc(i.notes)}</span>` : ""}</td><td class="xp-n">${N(i.qty, 2)} ${esc(i.unit || "جم")}</td><td class="xp-n">${N(i.kcal)}</td><td class="xp-n">${N(i.protein, 1)}</td><td class="xp-n">${N(i.carbs, 1)}</td><td class="xp-n">${N(i.fat, 1)}</td></tr>`).join("")}</table>`;
       body.appendChild(block);
       if (!fit(block)) { block.remove(); body = newPage(); body.appendChild(block); }
     }
