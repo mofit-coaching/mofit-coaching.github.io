@@ -231,6 +231,7 @@ function setupProgram(el){
   const getSys=wireSystemPicker($("#sysBox"), p.split_key, p.id);
   $("#pbOpen")&&($("#pbOpen").onclick=()=>typeof openProgramBuilder==="function"?openProgramBuilder(p):toast("المساعد مش متاح دلوقتي"));
   weekEditor($("#wk"), el); wireCardioEditor(p);
+  if(window.mofitWarmup){ const _wu=document.createElement("div"); _wu.id="wuCoach"; _wu.className="card"; el.appendChild(_wu); window.mofitWarmup.coachInto(_wu,p,S.day); }
   blockReviewHTML(p).then(h=>{ const x=$("#brHost"); if(x){ x.innerHTML=h; wireBlockReview(p,el); } });
   el.querySelectorAll("[data-dw]").forEach(b=>b.onclick=()=>b.classList.toggle("on"));
   $("#dlSave").onclick=async()=>{ const w=[...el.querySelectorAll("[data-dw].on")].map(b=>+b.dataset.dw); const { error } = await sb.from("profiles").update({deload_weeks:w}).eq("id",p.id); if(error) return toast(error.message); await refreshClient(); toast("✓ اتحفظ"); };
