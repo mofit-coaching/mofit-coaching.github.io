@@ -116,9 +116,9 @@
       return `<div style="margin-top:14px"><div style="font-weight:800;font-size:.9rem;margin-bottom:2px">${g.em} ${esc(g.t)}</div>${lines}</div>`;
     }).join("");
     return `<div class="card-h"><div class="ic acc">📋</div><h2>${esc(r.full_name || "استمارة")}<small>${esc(rel(r.created_at))} · ${esc(r.source || "intake")}</small></h2></div>
-      <div class="row" style="gap:8px;margin-bottom:6px">
-        ${r.phone ? `<a class="btn sm primary grow" target="_blank" rel="noopener" href="${esc(waLink(r))}">💬 واتساب</a>` : ""}
-        <button class="btn sm navy" id="idCopy">📋 نسخ ملخص</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        ${r.phone ? `<a class="btn sm primary" style="text-align:center" target="_blank" rel="noopener" href="${esc(waLink(r))}">💬 واتساب</a>` : "<span></span>"}
+        <button class="btn sm navy" id="idCopy">📋 نسخ الملخص</button>
       </div>
       ${p ? `<p class="hint" style="margin:0 0 6px">مسجل في التطبيق: ${esc(p.full_name || p.email || "")} · ${p.active ? "مفعّل" : "مستني تفعيل"}${p.phone ? " · " + esc(p.phone) : ""}</p>` : `<p class="hint" style="margin:0 0 6px">مش مسجل في التطبيق لحد دلوقتي.</p>`}
       ${secs}
