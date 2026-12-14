@@ -569,11 +569,11 @@
 .cpx-muted{font-size:.78rem;color:var(--slate)}
 .cpx-bad{background:var(--bad-soft);color:#991B1B}
 .cpx-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin-top:12px;
-  background:linear-gradient(135deg,var(--navy),var(--navy2));border-radius:16px;padding:12px}
+  background:linear-gradient(135deg,#0F172A,#1E293B);border-radius:16px;padding:12px}
 .cpx-out .cpx-n{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:8px 10px;text-align:center}
-.cpx-out .cpx-n b{display:block;color:#fff;font-size:1.05rem;line-height:1.25}
+.cpx-out .cpx-n b{display:block;color:#fff !important;font-size:1.05rem;line-height:1.25}
 .cpx-out .cpx-n.acc b{color:var(--acc2)}
-.cpx-out .cpx-n small{display:block;color:#94A3B8;font-size:.68rem;margin-top:2px}
+.cpx-out .cpx-n small{display:block;color:#94A3B8 !important;font-size:.68rem;margin-top:2px}
 .cpx-why{margin:10px 0 0;padding-inline-start:18px;font-size:.8rem;color:var(--slate);line-height:1.7}
 .cpx-why li{margin-bottom:2px}
 .cpx-warn{margin-top:10px;background:var(--acc-soft);border:1px solid var(--acc-line);color:#9A3412;border-radius:12px;padding:10px 12px;font-size:.8rem;line-height:1.7}
