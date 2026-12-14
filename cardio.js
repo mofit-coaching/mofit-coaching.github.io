@@ -1,18 +1,21 @@
 /* ======================================================================
    MOFIT — الكارديو والكارب (أدوات الكوتش + كارت العميل)
-   1) حاسبة الكارديو: أقصى نبض 208 − (0.7 × السن)، ومنطقة حرق الدهون
-      كنسبة منه (61-66% لو الدهون فوق 35%، و57-64% لو تحت)، والدقايق
-      والمرات والمود (مشي / مشي بميل / جري / فترات). الأرقام بتتقرا من
-      بيانات العميل واستمارته، والكوتش بيعدّل أي حاجة وياعتمد.
-   2) بروتوكولات: كل مود صف مستقل (مود ١، ٢، ٣…) في profiles.cardio_plan.
-      إضافة مود جديد = صف جديد، مش إعادة بناء.
-   3) كارت العميل: البروتوكولات بتظهر في آخر قسم التمرين، وكل واحد ليه
-      زرار «خلصته» بيسجّل client_events (kind=cardio) بتاريخ ودقايق.
-   4) حاسبة الكارب: مدى جم/كجم من الحمل التدريبي اليومي، مع البروتين
-      والدهون جنبه، ومصدر مكتوب على الشاشة.
+   1) حاسبة شدة الكارديو: أقصى نبض تقديري 208 − (0.7 × السن)، ومدى
+      مرجعي للشدة كنسبة منه (61-66% لو الدهون فوق 35%، و57-64% لو تحت)
+      من مراجعة منهجية لشدة أكسدة الدهون في السمنة. المدى ده نقطة بداية
+      مرجعية، مش منطقة شخصية محسوبة، ومش معناه إن الكارديو هو اللي بينزل
+      الدهون.
+   2) البروتوكولات: كل مود صف مستقل (مود ١، ٢، ٣…) في
+      profiles.cardio_plan.protocols، وكل صف ليه حالة: مسودة أو منشور.
+      العميل مش بيشوف غير اللي الكوتش نشره بنفسه.
+   3) كارت العميل: البروتوكولات المنشورة بتظهر في آخر قسم التمرين، وكل
+      واحد ليه زرار «خلصته» بيسجّل client_events (kind=cardio) بالتاريخ
+      والدقايق.
+   4) حاسبة الكارب: مدى بداية بجم/كجم حسب الحمل التدريبي اليومي، مع
+      البروتين والدهون جنبه، وفحص تعارض بين المدى والسعرات على الشاشة.
 
-   كل الأرقام تقديرات مبنية على معادلات منشورة، مش قياس شخصي، والشاشة
-   بتقول كده. مفيش أي وعد طبي في أي نص هنا.
+   كل الأرقام تقديرات مبنية على مراجع منشورة، مش قياس شخصي، والشاشة
+   بتقول كده. مفيش أي وعد طبي أو نتيجة مضمونة في أي نص هنا.
    ====================================================================== */
 (function () {
   if (window.mofitCardio) return;
@@ -31,15 +34,16 @@
   /* ---------- الأنواع: مود جديد = صف جديد هنا ---------- */
   const MODES = [
     ["walk", "مشي", "🚶", "مشي عادي، أسهل حاجة على المفاصل"],
-    ["incline", "مشي بميل", "⛰", "مشي على المشاية بميل، نفس النبض بمجهود أقل"],
+    ["incline", "مشي بميل", "⛰", "مشي على المشاية بميل، نفس الشدة بمجهود أقل"],
     ["run", "جري", "🏃", "جري مستمر"],
     ["interval", "فترات", "⚡", "سريع وهادي بالتبادل، بعد إحماء ٥ دقايق"]
   ];
   const modeRow = k => MODES.find(m => m[0] === k) || MODES[0];
   const modeLabel = k => modeRow(k)[1];
   const modeIcon = k => modeRow(k)[2];
+  const CUE = "مؤشر بديل للشدة لو النبض مش مريح: يقدر يتكلم بجمل قصيرة متقطعة، أو مجهود 5-6 من 10";
 
-  /* ---------- الحساب اللي الكوتش أدّاه ---------- */
+  /* ---------- الحساب ---------- */
   function hrMax(age) { return 208 - 0.7 * (+age || 0); }
   function zoneBand(bf) { return (bf != null && +bf > 35) ? [0.61, 0.66] : [0.57, 0.64]; }
   function zoneBpm(age, bf) {
@@ -48,8 +52,8 @@
       pct: Math.round(b[0] * 100) + "-" + Math.round(b[1] * 100) + "%", band: b };
   }
 
-  /* ---------- قراءة الاستمارة (إصابات/حالات صحية/أيام/دقايق) ---------- */
-  const ST = { intake: null, forId: null, marks: [], marksFor: null };
+  /* ---------- قراءة الاستمارة ---------- */
+  const ST = { intake: null, forId: null, marks: [], marksFor: null, flags: [] };
   const digits = s => String(s || "").replace(/\D/g, "");
   const last9 = s => digits(s).slice(-9);
 
@@ -59,7 +63,7 @@
     ST.forId = p.id; ST.intake = null;
     try {
       const { data } = await sb.from("intake_submissions")
-        .select("full_name,phone,email,age,sex,weight_kg,goal,level,days_per_week,minutes_per_day,conditions,health_notes,injuries,pain_areas,chest_pain,doctor_clearance,created_at")
+        .select("full_name,phone,email,age,sex,weight_kg,goal,level,days_per_week,minutes_per_day,conditions,health_notes,injuries,pain_areas,chest_pain,dizzy,doctor_clearance,created_at")
         .order("created_at", { ascending: false }).limit(40);
       const list = data || [];
       ST.intake = list.find(r => (r.phone && last9(p.phone) && last9(r.phone) === last9(p.phone)) ||
@@ -68,34 +72,40 @@
     return ST.intake;
   }
 
+  /* كل علامة هنا بتتعرض للكوتش يراجعها، ومحدش بيعتبرها تصريح طبي */
   function flagsOf(inx) {
     const F = [];
-    const pain = String((inx && inx.pain_areas) || "") + " " + String((inx && inx.injuries) || "");
-    if (/ركبة|كاحل|ضهر سفلي|مفاصل|رباط|ديسك|غضروف|كسر/.test(pain)) F.push("joint");
-    const med = String((inx && inx.conditions) || "") + " " + String((inx && inx.health_notes) || "") +
-      ((inx && inx.chest_pain === "أيوه") ? " ألم صدر" : "") + ((inx && inx.doctor_clearance === "أيوه") ? " منع رياضة" : "");
-    if (/قلب|ضغط|ألم صدر|منع رياضة|سكر|ربو/.test(med)) F.push("medical");
+    if (!inx) return F;
+    const pain = String(inx.pain_areas || "") + " " + String(inx.injuries || "");
+    if (pain.trim() && !/^\s*مفيش/.test(pain)) F.push("joint");
+    const med = String(inx.conditions || "") + " " + String(inx.health_notes || "") +
+      ((inx.chest_pain === "أيوه") ? " ألم صدر" : "") + ((inx.dizzy === "أيوه") ? " دوخة" : "") +
+      ((inx.doctor_clearance === "أيوه") ? " منع رياضة" : "");
+    if (/قلب|ضغط|ألم صدر|منع رياضة|سكر|ربو|دوخة/.test(med)) F.push("medical");
     return F;
   }
 
-  /* ---------- خطة مقترحة ---------- */
+  /* ---------- خطة مقترحة (مسودة، مش منشورة) ---------- */
   function suggest(i) {
     const z = zoneBpm(i.age, i.bf);
     const joint = (i.flags || []).indexOf("joint") >= 0;
     const med = (i.flags || []).indexOf("medical") >= 0;
+    const known = i.known !== false;
     const fat = (i.bf != null && +i.bf > 35);
     const mode = (joint || med) ? "walk" : (fat ? "incline" : "run");
     const minutes = (joint || med || fat) ? 30 : 40;
     const sessions = (joint || med) ? 3 : 4;
     const why = [];
-    why.push("أقصى نبض = 208 − (0.7 × " + fmt(i.age) + ") = " + z.max + " نبضة");
-    why.push("منطقة حرق الدهون = " + z.pct + " من أقصى نبض = " + z.lo + "-" + z.hi + " نبضة");
-    if (med) why.push("في حالة صحية في الاستمارة، فالأمان أولاً: مشي بس، وموافقة الدكتور قبل أي زيادة");
-    else if (joint) why.push("في إصابة أو وجع في الرجل أو الضهر: مشي بدون ميل وجري، لحد ما الوجع يهدى");
-    else if (fat) why.push("الدهون فوق 35%: مشي بميل أسهل على المفاصل من الجري بنفس النبض");
-    else why.push("مفيش إصابة ولا حالة صحية مسجلة، والدهون تحت 35%: الجري متاح");
-    why.push("الجرعة: " + sessions + " مرات × " + minutes + " دقيقة = " + (sessions * minutes) + " دقيقة في الأسبوع، ومعاهم خطوات يومية");
-    return { z, mode, minutes, sessions, why, joint, med, fat };
+    why.push("أقصى نبض تقديري = 208 − (0.7 × " + fmt(i.age) + ") = " + z.max + " نبضة");
+    why.push("مدى الشدة المرجعي = " + z.pct + " من أقصى النبض التقديري = " + z.lo + "-" + z.hi + " نبضة. ده مرجع للبداية من مراجعة علمية، مش منطقة شخصية محسوبة");
+    if (med) why.push("في حالة صحية مسجلة في الاستمارة: راجعها واطلب موافقة الدكتور قبل أي مجهود، والاقتراح هنا مشي فقط");
+    else if (joint) why.push("في إصابة أو وجع مسجل: مشي بدون ميل وجري لحد ما الوجع يهدى");
+    else if (!known) why.push("الاستمارة مش موجودة، فالإصابات والحالات الصحية غير معروفة. ده مش معناه إن العميل سليم، راجعها قبل النشر");
+    else if (fat) why.push("الدهون فوق 35%: مشي بميل أسهل على المفاصل من الجري بنفس الشدة");
+    else why.push("مفيش إصابة أو حالة صحية مسجلة في الاستمارة، وده مش تأكيد إن مفيش: راجعها بنفسك");
+    why.push("جرعة البداية: " + sessions + " مرات × " + minutes + " دقيقة = " + (sessions * minutes) + " دقيقة في الأسبوع، ومعاهم خطوات يومية");
+    why.push(CUE);
+    return { z, mode, minutes, sessions, why, joint, med, fat, known };
   }
 
   /* ---------- بروتوكولات العميل ---------- */
@@ -106,19 +116,21 @@
         id: x.id || ("cp" + i), name: x.name || ("مود " + (i + 1)),
         mode: x.mode || "walk", minutes: +x.minutes || 30, sessions: +x.sessions || 3,
         hr_low: x.hr_low != null ? +x.hr_low : null, hr_high: x.hr_high != null ? +x.hr_high : null,
-        note: x.note || "", added_at: x.added_at || null
+        note: x.note || "", added_at: x.added_at || null,
+        published: x.published === true
       }));
     }
-    /* الشكل القديم (نوع واحد) بيتقرا كبروتوكول واحد، لحد ما الكوتش يحفظ */
+    /* الشكل القديم (نوع واحد) كان ظاهر للعميل أصلاً، فبيتقرا كمنشور */
     if (cp.type) return [{
       id: "legacy", name: cp.type, mode: "walk", minutes: +cp.minutes || 30,
-      sessions: +cp.sessions || 3, hr_low: null, hr_high: null, note: cp.notes || ""
+      sessions: +cp.sessions || 3, hr_low: null, hr_high: null, note: cp.notes || "", published: true
     }];
     return [];
   }
+  const publishedOf = p => protocolsOf(p).filter(x => x.published);
 
   async function savePlan(p, protocols, calc, steps) {
-    const first = protocols[0] || null;
+    const first = protocols.filter(x => x.published)[0] || protocols[0] || null;
     const plan = protocols.length ? {
       v: 2, protocols: protocols, calc: calc || null, updated_at: new Date().toISOString(),
       /* نسخة مسطّحة عشان كارت الرئيسية القديم يفضل شغال */
@@ -135,12 +147,11 @@
   }
 
   /* ======================================================================
-     كوتش: الكارت اللي بياخد مكان محرر الكارديو القديم
+     كوتش
      ====================================================================== */
   function coachHTML(p) {
-    const z = zoneBpm(p.age, p.body_fat_pct);
     return `<div class="card cpx" id="cpxCard">
-      <div class="card-h"><div class="ic acc">🏃</div><h2>حاسبة الكارديو<small>بتقرا من بيانات العميل واستمارته، وانت اللي بتعتمد</small></h2></div>
+      <div class="card-h"><div class="ic acc">🏃</div><h2>حاسبة شدة الكارديو<small>بتقرا من بيانات العميل واستمارته، وانت اللي بتقرر وتنشر</small></h2></div>
       <div class="grid3">
         <label class="f">السن<input id="cxAge" inputmode="numeric" value="${esc(p.age ?? "")}"></label>
         <label class="f">النوع<select id="cxSex"><option value=""></option>${["ذكر", "أنثى"].map(s => `<option ${p.sex === s ? "selected" : ""}>${s}</option>`).join("")}</select></label>
@@ -150,13 +161,13 @@
         <label class="f">دقايق التمرين<input id="cxLen" inputmode="numeric" value="" placeholder="60"></label>
         <label class="f">👣 هدف الخطوات اليومي<input id="cxSteps" inputmode="numeric" step="500" value="${esc(p.steps_goal ?? "")}" placeholder="مثلاً 8000"></label>
       </div>
-      <div class="cpx-flags" id="cxFlags"><span class="cpx-muted">بقرا الاستمارة…</span></div>
+      <div class="cpx-flags" id="cxFlags"></div>
       <div id="cxOut"></div>
       <div class="row" style="margin-top:10px">
-        <button class="btn primary grow" id="cxMake">➕ ولّد مود للعميل</button>
+        <button class="btn primary grow" id="cxMake">➕ اعمل مسودة مود</button>
         <button class="btn grow" id="cxInt">⚡ ضيف فترات (اختياري)</button>
       </div>
-      <p class="hint" style="margin:8px 0 0">منطقة الحرق نقطة بداية مش رقم نهائي: الفرق بين الناس على نفس الحساب واسع، فعدّلها على اللي بيحصل في التمرين.</p>
+      <p class="hint" style="margin:8px 0 0">الأرقام دي نقطة بداية من مرجع علمي، مش قياس شخصي. المسودة مش بتوصل للعميل غير لما تنشرها بنفسك.</p>
     </div>
     <div class="card cpx" id="cpxList"></div>
     <div class="card" id="cpxMarks"></div>
@@ -168,7 +179,7 @@
     return {
       age: num(v("cxAge")), sex: v("cxSex") || null, weight: num(v("cxW")), bf: num(v("cxBF")),
       days: num(v("cxDays")), len: num(v("cxLen")), steps: num(v("cxSteps")),
-      flags: (ST.flags || [])
+      flags: (ST.flags || []), known: !!ST.intake
     };
   }
 
@@ -178,9 +189,9 @@
     if (!i.age) { out.innerHTML = `<p class="hint" style="margin:10px 0 0">اكتب السن الأول عشان الحساب يطلع.</p>`; return; }
     const s = suggest(i);
     out.innerHTML = `<div class="cpx-out">
-      <div class="cpx-n"><b class="num">${s.z.max}</b><small>أقصى نبض</small></div>
-      <div class="cpx-n acc"><b class="num">${s.z.lo}-${s.z.hi}</b><small>منطقة الحرق (${s.z.pct})</small></div>
-      <div class="cpx-n"><b>${modeIcon(s.mode)} ${modeLabel(s.mode)}</b><small>المود المقترح</small></div>
+      <div class="cpx-n"><b class="num">${s.z.max}</b><small>أقصى نبض تقديري</small></div>
+      <div class="cpx-n acc"><b class="num">${s.z.lo}-${s.z.hi}</b><small>مدى مرجعي (${s.z.pct})</small></div>
+      <div class="cpx-n"><b>${modeIcon(s.mode)} ${modeLabel(s.mode)}</b><small>اقتراح المود</small></div>
       <div class="cpx-n"><b class="num">${s.sessions} × ${s.minutes}</b><small>مرات × دقيقة</small></div>
       <div class="cpx-n"><b class="num">${s.sessions * s.minutes}</b><small>دقيقة/الأسبوع</small></div>
     </div>
@@ -192,20 +203,33 @@
     if (!host) return;
     const inx = ST.intake;
     const F = ST.flags || [];
+    if (!inx) {
+      host.innerHTML = `<div class="cpx-chips">
+        <span class="pill cpx-bad">⚠ الاستمارة مش موجودة: الإصابات والحالات الصحية غير معروفة</span>
+        <span class="cpx-muted">ده مش معناه إن العميل سليم. اسأله قبل ما تنشر أي بروتوكول.</span></div>`;
+      return;
+    }
     const chips = [];
-    if (inx && inx.pain_areas && !/^مفيش/.test(String(inx.pain_areas))) chips.push("وجع: " + inx.pain_areas);
-    if (inx && inx.injuries && !/^مفيش/.test(String(inx.injuries))) chips.push("إصابات: " + String(inx.injuries).slice(0, 60));
-    if (inx && inx.conditions && !/^مفيش/.test(String(inx.conditions))) chips.push("حالات صحية: " + inx.conditions);
+    if (inx.pain_areas && !/^مفيش/.test(String(inx.pain_areas))) chips.push("وجع: " + inx.pain_areas);
+    if (inx.injuries && !/^مفيش/.test(String(inx.injuries))) chips.push("إصابات: " + String(inx.injuries).slice(0, 60));
+    if (inx.conditions && !/^مفيش/.test(String(inx.conditions))) chips.push("حالات صحية: " + inx.conditions);
+    if (inx.chest_pain === "أيوه") chips.push("ألم صدر");
+    if (inx.doctor_clearance === "أيوه") chips.push("دكتور منع الرياضة");
     host.innerHTML = `<div class="cpx-chips">
-      ${chips.length ? chips.map(c => `<span class="pill acc-soft">${esc(c)}</span>`).join("") : `<span class="cpx-muted">${inx ? "الاستمارة مفيهاش إصابات أو حالات صحية مسجلة" : "مفيش استمارة مربوطة بالعميل ده"}</span>`}
-      ${F.indexOf("medical") >= 0 ? `<span class="pill">⚠ محتاج موافقة الدكتور قبل أي مجهود</span>` : ""}
+      ${chips.length ? chips.map(c => `<span class="pill acc-soft">${esc(c)}</span>`).join("") : `<span class="cpx-muted">الاستمارة مفيهاش إصابة أو حالة صحية مكتوبة. راجعها بنفسك، المكتوب مش تصريح طبي.</span>`}
+      ${F.indexOf("medical") >= 0 ? `<span class="pill cpx-bad">⚠ محتاج موافقة الدكتور قبل أي مجهود</span>` : ""}
     </div>`;
   }
 
   function listHTML(p) {
     const pr = protocolsOf(p);
     const rows = pr.length ? pr.map((x, i) => `<div class="cpx-edit" data-i="${i}">
-      <div class="between" style="margin-bottom:8px"><b>${modeIcon(x.mode)} مود ${i + 1}</b><button class="btn sm danger" data-del="${i}">حذف</button></div>
+      <div class="between" style="margin-bottom:8px"><b>${modeIcon(x.mode)} مود ${i + 1}</b>
+        <span class="row" style="gap:6px">
+          ${x.published ? `<span class="pill good">ظاهر للعميل</span>` : `<span class="pill">مسودة · مش ظاهر</span>`}
+          <button class="btn sm ${x.published ? "" : "primary"}" data-pub="${i}">${x.published ? "إخفاء" : "انشر للعميل"}</button>
+          <button class="btn sm danger" data-del="${i}">حذف</button>
+        </span></div>
       <div class="grid2">
         <label class="f">الاسم<input data-k="name" value="${esc(x.name)}"></label>
         <label class="f">النوع<select data-k="mode">${MODES.map(m => `<option value="${m[0]}" ${x.mode === m[0] ? "selected" : ""}>${m[1]}</option>`).join("")}</select></label>
@@ -215,8 +239,8 @@
         <label class="f">أعلى نبض<input data-k="hr_high" inputmode="numeric" value="${esc(x.hr_high ?? "")}"></label>
       </div>
       <label class="f">ملاحظة للعميل<input data-k="note" maxlength="120" value="${esc(x.note)}" placeholder="مثلاً: بعد التمرين على المشاية"></label>
-    </div>`).join("") : `<p class="hint" style="margin:0">مفيش بروتوكول لسه. اضغط «ولّد مود للعميل» فوق، أو ضيف مود يدوي.</p>`;
-    return `<div class="card-h"><div class="ic dark">🎯</div><h2>بروتوكولات العميل<small>${pr.length ? pr.length + " مود · كل واحد بيظهر للعميل لوحده" : "مود ١، ٢، ٣… كل واحد صف"}</small></h2></div>
+    </div>`).join("") : `<p class="hint" style="margin:0">مفيش بروتوكول لسه. اضغط «اعمل مسودة مود» فوق، أو ضيف مود يدوي.</p>`;
+    return `<div class="card-h"><div class="ic dark">🎯</div><h2>بروتوكولات العميل<small>${pr.length ? pr.length + " مود · العميل بيشوف المنشور بس" : "مود ١، ٢، ٣… كل واحد صف"}</small></h2></div>
       <div id="cpxRows">${rows}</div>
       <div class="row" style="margin-top:10px"><button class="btn grow" id="cxAddRow">+ ضيف مود</button><button class="btn primary grow" id="cxSaveAll">حفظ البروتوكولات</button></div>`;
   }
@@ -230,16 +254,14 @@
         : `<p class="hint" style="margin:0">لسه مسجلش حاجة.</p>`}`;
   }
 
-  /* ======================================================================
-     كوتش: حاسبة الكارب
-     ====================================================================== */
+  /* ---------- حاسبة الكارب ---------- */
   function carbBand(i) {
     const days = +i.days || 0, len = +i.len || 0;
     const perDayH = (days * len) / 60 / 7;
     const goal = String(i.goal || "");
     if (/تنشيف|خسارة/.test(goal)) return { lo: 2, hi: 5, label: "تنشيف مع تمرين مقاومة", src: "Ruiz-Castellano 2021" };
-    if (perDayH >= 2) return { lo: 6, hi: 10, label: "حجم تدريب عالي (٢+ ساعة/يوم)", src: "Thomas 2016" };
-    if (perDayH >= 0.75) return { lo: 5, hi: 7, label: "تدريب متوسط (~ساعة/يوم)", src: "Thomas 2016" };
+    if (perDayH >= 2) return { lo: 6, hi: 10, label: "حمل تدريبي عالي (٢+ ساعة/يوم)", src: "Thomas 2016" };
+    if (perDayH >= 0.75) return { lo: 5, hi: 7, label: "حمل متوسط (~ساعة/يوم)", src: "Thomas 2016" };
     return { lo: 4, hi: 7, label: "تمرين مقاومة", src: "Slater & Phillips 2011" };
   }
 
@@ -271,7 +293,7 @@
   }
 
   function carbHTML(p) {
-    return `<div class="card-h"><div class="ic acc">🍚</div><h2>حاسبة الكارب<small>المدى بجم/كجم من الحمل التدريبي اليومي</small></h2></div>
+    return `<div class="card-h"><div class="ic acc">🍚</div><h2>حاسبة الكارب<small>مدى بداية لحمل تدريبي معين، مش احتياج شخصي دقيق</small></h2></div>
       <div class="grid3">
         <label class="f">الوزن (كجم)<input id="cbW" inputmode="decimal" value="${esc(p.start_weight ?? "")}"></label>
         <label class="f">دهون الجسم %<input id="cbBF" inputmode="decimal" value="${esc(p.body_fat_pct ?? "")}"></label>
@@ -282,7 +304,7 @@
       </div>
       <div id="cbOut"></div>
       <div class="row" style="margin-top:10px"><button class="btn navy grow" id="cbSave">احفظ كأهداف للعميل</button></div>
-      <p class="hint" style="margin:8px 0 0">المدى مش رقم دقيق: بيختلف حسب الحمل الفعلي والنوم والتدريب. السطر اللي تحت هو المصدر، تقدر توريه للعميل.</p>`;
+      <p class="hint" style="margin:8px 0 0">المدى مش رقم دقيق، وبيتظبط على الحمل الفعلي والنوم والتدريب. لو الرقم مش داخل في سعرات العميل، الشاشة بتقولك قبل ما تحفظ.</p>`;
   }
 
   function renderCarb(p) {
@@ -298,8 +320,9 @@
     if (!o.w) { host.innerHTML = `<p class="hint" style="margin:10px 0 0">اكتب الوزن الأول.</p>`; return; }
     const gLo = Math.round(o.w * o.band.lo), gHi = Math.round(o.w * o.band.hi);
     const fits = o.C == null ? null : (o.C < gLo ? "low" : o.C > gHi ? "high" : "in");
+    const gapG = o.C == null ? 0 : (fits === "low" ? gLo - o.C : fits === "high" ? o.C - gHi : 0);
     host.innerHTML = `<div class="cpx-out">
-        <div class="cpx-n acc"><b class="num">${o.band.lo}-${o.band.hi}</b><small>جم كارب/كجم</small></div>
+        <div class="cpx-n acc"><b class="num">${o.band.lo}-${o.band.hi}</b><small>جم كارب/كجم (بداية)</small></div>
         <div class="cpx-n"><b class="num">${fmt(gLo)}-${fmt(gHi)}</b><small>جم كارب/يوم</small></div>
         <div class="cpx-n"><b class="num">${fmt(o.P)}</b><small>بروتين (${o.pLo}-${o.pHi} جم/كجم)</small></div>
         <div class="cpx-n"><b class="num">${fmt(o.F)}</b><small>دهون (٢٥٪)</small></div>
@@ -307,18 +330,16 @@
       </div>
       <ul class="cpx-why">
         <li>الحمل اليومي: ${fmt(i.days)} أيام × ${fmt(i.len)} دقيقة ← مدى «${esc(o.band.label)}» (${o.band.src})</li>
-        <li>${o.C == null ? "اكتب السعرات أو كمّل الطول والسن عشان يطلع اللي بيدخل في سعراتك." :
-        "اللي بيدخل في سعراتك: <b class='num'>" + fmt(o.C) + "</b> جم كارب مع " + fmt(o.P) + " جم بروتين و" + fmt(o.F) + " جم دهون (" + esc(o.kc.src) + ")"}</li>
-        ${fits === "low" ? "<li>المدى الموصى بيه أعلى من اللي سعراتك بتسمح بيه. ده طبيعي في التنشيف: البروتين بياخد الأولوية والكارب بيقل.</li>" : ""}
-        ${fits === "high" ? "<li>سعراتك بتسمح بأكتر من المدى. الزيادة دي متاحة للكارب أو للدهون، مش لازم تستهلكها كلها.</li>" : ""}
-        ${fits === "in" ? "<li>الرقم اللي بيدخل في سعراتك جوه المدى، فمفيش تعارض بينهم.</li>" : ""}
+        <li>${o.C == null ? "كمّل السعرات (أو السن والطول) عشان يطلع اللي بيدخل في سعرات العميل." :
+        "اللي بيدخل في سعرات العميل: <b class='num'>" + fmt(o.C) + "</b> جم كارب مع " + fmt(o.P) + " جم بروتين و" + fmt(o.F) + " جم دهون (" + esc(o.kc.src) + ")"}</li>
       </ul>
-      <p class="cpx-src">المصادر: Thomas 2016 (ACSM/AND/DC) · Slater & Phillips 2011 (تمرين مقاومة ٤-٧) · Ruiz-Castellano 2021 (تنشيف ٢-٥) · بروتين 1.2-2.0 جم/كجم (ACSM) و2.2-3.0 في التنشيف</p>`;
+      ${fits === "low" ? `<div class="cpx-warn"><b>تعارض لازم تحله:</b> المدى بيطلب ${fmt(gLo)}-${fmt(gHi)} جم كارب، لكن بعد البروتين ${fmt(o.P)} جم والدهون ${fmt(o.F)} جم، السعرات (${fmt(o.kcal)}) بتسمح بـ ${fmt(o.C)} جم بس، أي أقل من المدى بـ ${fmt(gapG)} جم (~${fmt(gapG * 4)} سعرة). يا تقلل البروتين أو الدهون، يا ترفع السعرات، يا تمشي على الرقم الأقل وتكتب السبب.</div>` : ""}
+      ${fits === "high" ? `<div class="cpx-warn"><b>سعرات أعلى من المدى:</b> السعرات بتسمح بـ ${fmt(o.C)} جم كارب، وده أعلى من المدى بـ ${fmt(gapG)} جم. الزيادة دي متاحة للكارب أو للدهون، مش لازم تستهلكها كلها.</div>` : ""}
+      ${fits === "in" ? `<p class="hint" style="margin:8px 0 0">الرقم اللي بيدخل في السعرات جوه المدى، فمفيش تعارض.</p>` : ""}
+      <p class="cpx-src">المصادر: Thomas 2016 (ACSM/AND/DC) لمدى الكارب حسب الحمل · Slater &amp; Phillips 2011 لتمرين المقاومة (٤-٧ جم/كجم) · Ruiz-Castellano 2021 للتنشيف (٢-٥ جم/كجم) · البروتين 1.2-2.0 جم/كجم (ACSM) و2.2-3.0 في التنشيف</p>`;
   }
 
-  /* ======================================================================
-     كوتش: التوصيل
-     ====================================================================== */
+  /* ---------- توصيل الكوتش ---------- */
   function wireCoach(p) {
     if (!$("#cpxCard")) return;
     ST.flags = flagsOf(ST.intake);
@@ -342,18 +363,18 @@
       renderFlags(p); renderOut(p);
     };
     if (ST.intake) intakeFill(ST.intake);
-    else loadIntake(p).then(inx => { intakeFill(inx); renderFlags(p); });
+    else loadIntake(p).then(inx => { intakeFill(inx); renderFlags(p); renderOut(p); });
 
     const mkProto = (mode, minutes, sessions, name) => {
       const i = readInputs(p), z = zoneBpm(i.age || 30, i.bf);
-      return { id: uid(), name: name || ("مود " + (protocolsOf(p).length + 1) + " · " + modeLabel(mode)), mode, minutes, sessions, hr_low: z.lo, hr_high: z.hi, note: "", added_at: new Date().toISOString() };
+      return { id: uid(), name: name || ("مود " + (protocolsOf(p).length + 1) + " · " + modeLabel(mode)), mode, minutes, sessions, hr_low: z.lo, hr_high: z.hi, note: "", added_at: new Date().toISOString(), published: false };
     };
 
     const pushAndSave = async proto => {
       const pr = protocolsOf(p).concat([proto]);
       const i = readInputs(p);
-      if (await savePlan(p, pr, { age: i.age, sex: i.sex, weight: i.weight, bf: i.bf, days: i.days, len: i.len, flags: i.flags, at: new Date().toISOString() }, i.steps)) {
-        say("✓ اتحفظ المود");
+      if (await savePlan(p, pr, { age: i.age, sex: i.sex, weight: i.weight, bf: i.bf, days: i.days, len: i.len, flags: i.flags, known: i.known, at: new Date().toISOString() }, i.steps)) {
+        say("✓ اتحفظت مسودة، انشرها لما تكون جاهز");
         const host = $("#cpxList"); if (host) { host.innerHTML = listHTML(p); wireList(p); }
       }
     };
@@ -366,9 +387,9 @@
     };
     $("#cxInt").onclick = () => {
       const i = readInputs(p), z = zoneBpm(i.age || 30, i.bf);
-      const lo = Math.round(z.max * 0.8), hi = Math.round(z.max * 0.9);
       const proto = mkProto("interval", 20, 1, "فترات · مرة في الأسبوع");
-      proto.hr_low = lo; proto.hr_high = hi; proto.note = "٥ دقايق إحماء، بعدها ٣٠ ثانية سريع / ٩٠ ثانية هادي";
+      proto.hr_low = Math.round(z.max * 0.8); proto.hr_high = Math.round(z.max * 0.9);
+      proto.note = "٥ دقايق إحماء، بعدها ٣٠ ثانية سريع / ٩٠ ثانية هادي";
       pushAndSave(proto);
     };
   }
@@ -387,35 +408,43 @@
       });
       return pr;
     };
+    const redraw = () => { host.innerHTML = listHTML(p); wireList(p); const mk = $("#cpxMarks"); if (mk) mk.innerHTML = marksHTML(p); };
+
     $$("[data-del]", host).forEach(b => b.onclick = async () => {
       const pr = collect(); pr.splice(+b.dataset.del, 1);
+      if (await savePlan(p, pr, null, num($("#cxSteps") && $("#cxSteps").value) ?? undefined)) { redraw(); say("✓ اتحذف"); }
+    });
+
+    $$("[data-pub]", host).forEach(b => b.onclick = async () => {
+      const pr = collect(), x = pr[+b.dataset.pub]; if (!x) return;
+      x.published = !x.published;
       if (await savePlan(p, pr, null, num($("#cxSteps") && $("#cxSteps").value) ?? undefined)) {
-        host.innerHTML = listHTML(p); wireList(p); say("✓ اتحذف");
+        redraw(); say(x.published ? "✓ ظهر للعميل" : "✓ اتشال من عند العميل");
       }
     });
+
     const add = $("#cxAddRow");
     if (add) add.onclick = () => {
       const pr = collect();
       const z = zoneBpm(num($("#cxAge") && $("#cxAge").value) || 30, num($("#cxBF") && $("#cxBF").value));
-      pr.push({ id: uid(), name: "مود " + (pr.length + 1), mode: "walk", minutes: 30, sessions: 3, hr_low: z.lo, hr_high: z.hi, note: "", added_at: new Date().toISOString() });
+      pr.push({ id: uid(), name: "مود " + (pr.length + 1), mode: "walk", minutes: 30, sessions: 3, hr_low: z.lo, hr_high: z.hi, note: "", added_at: new Date().toISOString(), published: false });
       host.innerHTML = listHTML(p); wireList(p);
-      /* الصف الجديد مش محفوظ لحد ما يدوس حفظ */
     };
     const save = $("#cxSaveAll");
     if (save) save.onclick = async () => {
       const pr = collect();
       const i = readInputs(p);
-      if (await savePlan(p, pr, { age: i.age, sex: i.sex, weight: i.weight, bf: i.bf, days: i.days, len: i.len, flags: i.flags, at: new Date().toISOString() }, i.steps)) {
+      if (await savePlan(p, pr, { age: i.age, sex: i.sex, weight: i.weight, bf: i.bf, days: i.days, len: i.len, flags: i.flags, known: i.known, at: new Date().toISOString() }, i.steps)) {
         say("✓ اتحفظت البروتوكولات");
-        host.innerHTML = listHTML(p); wireList(p);
-        const mk = $("#cpxMarks"); if (mk) mk.innerHTML = marksHTML(p);
+        redraw();
       }
     };
   }
 
   function wireCarb(p) {
-    const ids = ["cbW", "cbBF", "cbGoal", "cbDays", "cbLen", "cbKcal"];
-    ids.forEach(id => { const el = $("#" + id); if (el) el.addEventListener("change", () => renderCarb(p)); });
+    ["cbW", "cbBF", "cbGoal", "cbDays", "cbLen", "cbKcal"].forEach(id => {
+      const el = $("#" + id); if (el) el.addEventListener("change", () => renderCarb(p));
+    });
     renderCarb(p);
     const btn = $("#cbSave");
     if (!btn) return;
@@ -427,7 +456,10 @@
       };
       const o = carbOut(i);
       if (!o.kcal || o.C == null) return say("محتاج الوزن وسعرات (أو سن وطول) عشان أحسب");
-      if (!confirm("هحفظ السعرات " + fmt(o.kcal) + " · كارب " + fmt(o.C) + " جم · بروتين " + fmt(o.P) + " جم · دهون " + fmt(o.F) + " جم في بيانات العميل. البروتين والكارب والدهون في التطبيق هيتظبطوا على الأرقام دي. تمام؟")) return;
+      const gLo = Math.round(o.w * o.band.lo), gHi = Math.round(o.w * o.band.hi);
+      const conflict = o.C < gLo ? "المدى بيطلب " + fmt(gLo) + "-" + fmt(gHi) + " جم كارب وسعراتك بتسمح بـ " + fmt(o.C) + " جم بس. " : o.C > gHi ? "سعراتك بتسمح بأكتر من المدى. " : "";
+      const msg = (conflict ? "⚠ " + conflict + "\n\n" : "") + "هحفظ السعرات " + fmt(o.kcal) + " · كارب " + fmt(o.C) + " جم · بروتين " + fmt(o.P) + " جم · دهون " + fmt(o.F) + " جم في بيانات العميل. البروتين والكارب والدهون في التطبيق هيتظبطوا على الأرقام دي. تمام؟";
+      if (!confirm(msg)) return;
       const upd = {
         manual_kcal: o.kcal, protein_gpk: Math.round((o.P / o.w) * 100) / 100,
         p_pct: Math.round((o.P * 4 / o.kcal) * 1000) / 1000,
@@ -442,7 +474,7 @@
   }
 
   /* ======================================================================
-     العميل: كارت آخر قسم التمرين
+     العميل
      ====================================================================== */
   async function loadMarks(p) {
     if (ST.marksFor === p.id && ST.marks.length) return ST.marks;
@@ -470,6 +502,7 @@
         <div class="cpx-n"><b>${esc(modeLabel(x.mode))}</b><small>النوع</small></div>
         <div class="cpx-n"><b class="num">${hr || "—"}</b><small>نبضة/دقيقة</small></div>
       </div>
+      ${hr ? `<p class="cpx-cue">${esc(CUE)}</p>` : ""}
       ${x.note ? `<p class="hint" style="margin:6px 0 0">📝 ${esc(x.note)}</p>` : ""}
       ${isCoach ? `<p class="hint" style="margin:8px 0 0">ده اللي العميل بيشوفه، والزرار عنده هو.</p>`
         : (doneToday
@@ -479,7 +512,7 @@
   }
 
   function clientCardHTML(p, isCoach) {
-    const pr = protocolsOf(p);
+    const pr = publishedOf(p);
     if (!pr.length) return "";
     const steps = +p.steps_goal || 0;
     const marks = (ST.marksFor === p.id) ? ST.marks : [];
@@ -487,7 +520,7 @@
       <div class="card-h"><div class="ic acc">🏃</div><h2>الكارديو<small>آخر حاجة في تمرين النهارده</small></h2></div>
       <div id="cpxClientRows">${pr.map((x, i) => clientRowHTML(x, i, marks, isCoach)).join("")}</div>
       ${steps ? `<p class="hint" style="margin:10px 0 0">👣 ومعاهم ${fmt(steps)} خطوة في اليوم.</p>` : ""}
-      <p class="hint" style="margin:6px 0 0">النبض ده تقدير لنقطة بداية منطقة الحرق، وبيختلف من شخص للتاني. الكوتش بيظبطه معاك.</p>
+      <p class="hint" style="margin:6px 0 0">النبض ده مدى مرجعي للبداية، وبيختلف من شخص للتاني. الكوتش بيظبطه معاك.</p>
     </div>`;
   }
 
@@ -496,7 +529,7 @@
     const draw = () => {
       const rows = $("#cpxClientRows", host);
       if (!rows) return;
-      const pr = protocolsOf(p);
+      const pr = publishedOf(p);
       rows.innerHTML = pr.map((x, i) => clientRowHTML(x, i, ST.marksFor === p.id ? ST.marks : [], isCoach)).join("");
       $$("[data-done]", rows).forEach(b => b.onclick = () => markDone(p, pr.find(x => String(x.id) === String(b.dataset.done)), draw, refresh));
     };
@@ -514,7 +547,8 @@
     if (typeof dbWrite === "function") res = await dbWrite({ op: "upsert", table: "client_events", row, onConflict: "client_id,kind,event_date,ref" });
     else res = await sb.from("client_events").upsert(row, { onConflict: "client_id,kind,event_date,ref" });
     if (res && res.error) return say("مش قادر أسجل: " + res.error.message);
-    ST.marks = [Object.assign({ id: "local", event_date: row.event_date, ref: row.ref, data: row.data }, {})].concat(ST.marks.filter(m => !(String(m.ref) === row.ref && String(m.event_date) === row.event_date)));
+    ST.marks = [{ id: "local", event_date: row.event_date, ref: row.ref, data: row.data }]
+      .concat(ST.marks.filter(m => !(String(m.ref) === row.ref && String(m.event_date) === row.event_date)));
     ST.marksFor = p.id;
     say(res && res.queued ? "📴 اتحفظ على الموبايل" : "✓ تمام، الكوتش شافها");
     redraw && redraw();
@@ -527,8 +561,9 @@
     st.id = "cpxCss";
     st.textContent = `
 .cpx-flags{margin:10px 0 0}
-.cpx-chips{display:flex;flex-wrap:wrap;gap:6px}
+.cpx-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .cpx-muted{font-size:.78rem;color:var(--slate)}
+.cpx-bad{background:var(--bad-soft);color:#991B1B}
 .cpx-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin-top:12px;
   background:linear-gradient(135deg,var(--navy),var(--navy2));border-radius:16px;padding:12px}
 .cpx-out .cpx-n{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:8px 10px;text-align:center}
@@ -537,6 +572,7 @@
 .cpx-out .cpx-n small{display:block;color:#94A3B8;font-size:.68rem;margin-top:2px}
 .cpx-why{margin:10px 0 0;padding-inline-start:18px;font-size:.8rem;color:var(--slate);line-height:1.7}
 .cpx-why li{margin-bottom:2px}
+.cpx-warn{margin-top:10px;background:var(--acc-soft);border:1px solid var(--acc-line);color:#9A3412;border-radius:12px;padding:10px 12px;font-size:.8rem;line-height:1.7}
 .cpx-edit{border:1px solid var(--soft);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:var(--soft2)}
 .cpx-edit .f{margin-bottom:6px}
 .cpx-p{border:1px solid var(--soft);border-radius:16px;padding:12px;margin-bottom:10px;background:#fff}
@@ -546,6 +582,7 @@
 .cpx-nums .cpx-n b{display:block;font-size:1rem;line-height:1.2}
 .cpx-nums .cpx-n.acc b{color:var(--acc);font-size:1.3rem}
 .cpx-nums .cpx-n small{display:block;font-size:.68rem;color:var(--slate);margin-top:2px}
+.cpx-cue{margin:8px 0 0;font-size:.74rem;color:var(--slate);background:var(--soft2);border-radius:10px;padding:7px 9px;line-height:1.6}
 .cpx-btn{margin-top:10px}
 .cpx-done{margin-top:10px;background:var(--good-soft);color:#166534;border-radius:12px;padding:9px 12px;font-weight:800;text-align:center;font-size:.86rem}
 .cpx-mark{display:flex;flex-direction:column;gap:1px;border-bottom:1px solid var(--soft);padding:7px 0}
@@ -557,12 +594,10 @@
     document.head.appendChild(st);
   }
 
-  /* ---------- تصدير ---------- */
   window.mofitCardio = {
-    coachHTML, wireCoach, clientCardHTML, wireClient, protocolsOf,
+    coachHTML, wireCoach, clientCardHTML, wireClient, protocolsOf, publishedOf,
     zoneBpm, modeLabel, suggest, carbBand, carbOut
   };
-  /* coach.js بينادي الدالتين دول في تبويب التمرين، فبنستبدل القديم */
   window.cardioEditorHTML = function (p) { return coachHTML(p); };
   window.wireCardioEditor = function (p) { wireCoach(p); };
 })();
