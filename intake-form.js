@@ -18,8 +18,6 @@
   const DRAFT_KEY = "mofit_intake_draft";
   const DRAFT_DAYS = 7;
 
-  let sbx = null;
-  try { sbx = supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e) { console.warn(e); }
 
   const $ = (s) => document.querySelector(s);
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -392,12 +390,22 @@
     const btn = $("#next"), top = $("#topErr");
     busy = true; btn.disabled = true; btn.textContent = "⏳ بنبعت…";
     const p = payload();
+    /* plain REST call with Prefer: return=minimal - the anon key may only INSERT,
+       and asking for the row back would need a SELECT policy we deliberately do not have */
     let error = null;
-    if (!sbx) error = { message: "supabase client not loaded" };
-    else {
-      const { error: err } = await sbx.from("intake_submissions").insert(p);
-      error = err;
-    }
+    try {
+      const res = await fetch(SUPABASE_URL + "/rest/v1/intake_submissions", {
+        method: "POST",
+        headers: {
+          "apikey": SUPABASE_KEY,
+          "Authorization": "Bearer " + SUPABASE_KEY,
+          "Content-Type": "application/json",
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify(p)
+      });
+      if (!res.ok) error = { message: await res.text() };
+    } catch (e) { error = e; }
     busy = false;
     if (error) {
       console.warn(error);
