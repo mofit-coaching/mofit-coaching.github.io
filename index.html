@@ -97,7 +97,7 @@ body.has-install .login-card{padding-bottom:calc(26px + env(safe-area-inset-bott
 <section id="loginView" class="login hidden">
   <div class="login-art"><svg class="hero-svg" viewBox="0 0 320 130" aria-hidden="true"><defs><linearGradient id="hg" x1="0" x2="1"><stop offset="0" stop-color="#FF6B1A"/><stop offset="1" stop-color="#FFB347"/></linearGradient></defs><circle class="hs-o hs-o1" cx="160" cy="65" r="52" fill="none" stroke="rgba(255,255,255,.14)" stroke-dasharray="4 8"/><circle class="hs-o hs-o2" cx="160" cy="65" r="62" fill="none" stroke="rgba(255,107,26,.35)" stroke-dasharray="2 14"/><path class="hs-pulse" d="M10 65 H110 L124 30 L142 100 L158 48 L170 65 H310" fill="none" stroke="url(#hg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g class="hs-db"><rect x="136" y="55" width="48" height="10" rx="5" fill="#fff" opacity=".0"/></g><circle class="hs-dot" cx="160" cy="65" r="4" fill="#FFB347"/></svg><h1 class="logo-big">MO<b>FIT</b></h1><p>برنامجك · تغذيتك · تطورك — في مكان واحد</p></div>
   <div class="login-card">
-  <div class="ltabs" role="tablist"><button type="button" class="ltab on" data-lt="login" role="tab">🔐 تسجيل الدخول</button><button type="button" class="ltab" data-lt="plans" role="tab">💰 الأسعار والعروض</button><button type="button" class="ltab" data-lt="signup" role="tab">✨ حساب جديد</button></div>
+  <div class="ltabs" role="tablist"><button type="button" class="ltab on" data-lt="login" role="tab">🔐 تسجيل الدخول</button><button type="button" class="ltab" data-lt="plans" role="tab">💰 الأسعار والعروض</button></div>
   <form id="loginForm">
     <label class="f">الإيميل<input id="loginEmail" type="email" autocomplete="username" required></label>
     <label class="f">كلمة السر<input id="loginPass" type="password" autocomplete="current-password" required></label>
@@ -231,7 +231,7 @@ body.has-install .login-card{padding-bottom:calc(26px + env(safe-area-inset-bott
 <script src="supps.js?v=gym20261127" defer></script>
 
 <script src="sharecard.js?v=gym20261127" defer></script>
-<script src="prices.js?v=fixes1-20261211" defer></script>
+<script src="prices.js?v=nojoin-20261214" defer></script>
 <script src="rtl.js?v=2" defer></script>
 <script src="foodbudget.js?v=bud20261209c" defer></script><script src="views.js?v=signout1-20261211" defer></script><script src="mealsx.js?v=mealsx20261209" defer></script><script src="calcx.js?v=calcx20261209c" defer></script>
 <script src="home-calm.js?v=calm20261127" defer></script>
@@ -279,7 +279,7 @@ body.has-install .login-card{padding-bottom:calc(26px + env(safe-area-inset-bott
 <script defer src="dashfix.js?v=navfix-20261204a"></script>
 <script src="navreveal.js?v=rv1" defer></script>
 <script src="training.js?v=speed20261128" defer></script><script src="progbuilder.js?v=progbuilder-20261127" defer></script>
-<script src="referral.js?v=gym20261127" defer></script><script src="transform.js?v=gym20261127" defer></script>
+<script src="referral.js?v=nojoin-20261214" defer></script><script src="transform.js?v=gym20261127" defer></script>
 
 <!-- App-only scripts: loaded once the first screen is interactive.
      None of them runs at load and none is needed to draw the login, the home,
@@ -287,7 +287,7 @@ body.has-install .login-card{padding-bottom:calc(26px + env(safe-area-inset-bott
      defines what a screen or a button uses when it is opened. -->
 <script>
 (function(){
-  var L=["invite.js?v=gym20261127","photos.js?v=gym20261127",
+  var L=["invite.js?v=nojoin-20261214","photos.js?v=gym20261127",
          "diet-pdf.js","xlsx-export.js"];
   function go(){ for(var i=0;i<L.length;i++){ var s=document.createElement('script'); s.src=L[i]; s.async=false; document.body.appendChild(s); } }
   function kick(){ if(window.requestIdleCallback) requestIdleCallback(go,{timeout:2500}); else setTimeout(go,300); }

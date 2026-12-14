@@ -55,14 +55,16 @@ function plansHTML(plans, who){
   if(!plans.length) return `<p class="hint">العروض هتنزل قريب – كلم الكوتش على واتساب.</p>`;
   const perMonth=p=> planPrice(p) ? (+p.price)/((+p.months)+(+p.free_months||0)) : null;
   const card=(p,hot,hidden)=>{ const total=(+p.months)+(+p.free_months||0), pm=perMonth(p), pd=pm?pm/30:null, save=p.old_price&&planPrice(p)&&+p.old_price>+p.price?Math.round((1-(+p.price)/(+p.old_price))*100):0;
-    return `<a class="plan ptier-card ${hot?"hot":""}${hidden?" hidden":""}" href="${esc(waLink(planMsg(p,who)))}" target="_blank" rel="noopener">
+    /* a client renewing keeps the WhatsApp hand-off; the public gets the intake form */
+    const href = who ? esc(waLink(planMsg(p,who))) : "/form?src=plan";
+    return `<a class="plan ptier-card ${hot?"hot":""}${hidden?" hidden":""}" href="${href}"${who?' target="_blank" rel="noopener"':""}>
       ${save>0?`<span class="plan-save">وفّر ${save}%</span>`:""}
       <div class="plan-top"><b>${esc(monthsAr(p.months))}</b>${p.free_months?`<span class="plan-free">+ ${esc(monthsAr(p.free_months))} هدية 🎁</span>`:""}</div>
       <div class="plan-total">إجمالي ${esc(monthsAr(total))} ${planTier(p)===TIER_DEFS.b?"برنامج":"متابعة"}</div>
       <div class="plan-price">${planPrice(p)?`${p.old_price?`<s class="num">${fmt(p.old_price)}</s> `:""}<b class="num">${fmt(p.price)}</b> <small>${esc(p.currency||"ج.م")}</small>`:`<small>تواصل لمعرفة السعر</small>`}</div>
       ${pm?`<div class="plan-pm">يعني <span class="num">${fmt(pm)}</span> ${esc(p.currency||"ج.م")} في الشهر · <b class="num">${fmt(pd,1)}</b> في اليوم</div>`:""}
       ${p.note?`<div class="plan-note">${esc(p.note)}</div>`:""}
-      <span class="plan-cta">اشترك عن طريق واتساب ›</span></a>`; };
+      <span class="plan-cta">${who?"اشترك عن طريق واتساب ›":"املا الاستمارة وابدأ ›"}</span></a>`; };
   if(!plans.every(planTier)) return `<div class="plans">${plans.map(p=>card(p,false,false)).join("")}</div>`;
   /* مدة واحدة فوق (بتغيّر كل الباقات) + 3 كروت: البرنامج · المتابعة (الأكثر طلباً) · VIP */
   const durs=[...new Set(plans.map(p=>+p.months))].sort((x,y)=>x-y), def=durs.includes(6)?6:durs[durs.length-1];
@@ -109,6 +111,9 @@ document.addEventListener("click",e=>{ const c=e.target.closest(".pq-d"); if(!c|
 
 /* ---------- public: tab next to login ---------- */
 function loginTab(t){
+  /* nobody self-creates an account any more: the only way in is the public intake
+     form, the coach reads it and opens the account from his side. */
+  if(t==="signup"){ location.href="/form"; return; }
   document.querySelectorAll(".ltab").forEach(b=>b.classList.toggle("on",b.dataset.lt===t));
   $("#loginForm").classList.toggle("hidden",t!=="login"); $("#plansPane").classList.toggle("hidden",t!=="plans"); $("#signupPane").classList.toggle("hidden",t!=="signup");
   if(t==="plans") drawPublicPlans();

@@ -9,8 +9,9 @@
    ====================================================================== */
 (function(){
 function invUrl(code){
-  const u=location.origin+location.pathname+"?join=1";
-  return code?u+"&src="+encodeURIComponent(code):u;
+  /* the invitation opens the public intake form, not a sign-up screen */
+  const u=location.origin+"/form";
+  return code?u+"?src="+encodeURIComponent(code):u;
 }
 function drawInvQR(cv,text){
   const qr=qrcode(0,"M"); qr.addData(text); qr.make();
@@ -28,7 +29,7 @@ function renderInvite(el){
   const host=document.createElement("div"); host.className="card"; host.id="inviteCard";
   host.innerHTML=`<div class="card-h"><div class="ic acc">🔗</div><h2>دعوة عميل جديد<small>لينك أو QR يفتح صفحة التسجيل على طول</small></h2></div>
     <div style="text-align:center"><canvas id="invQr" width="188" height="188" style="border-radius:14px;background:#fff;padding:8px;width:188px;height:188px"></canvas>
-    <p class="hint" style="margin:8px 0 10px;font-size:12px">العميل يفتح اللينك، يسجّل حسابه، ويوصلك طلبه في "طلبات جديدة"</p></div>
+    <p class="hint" style="margin:8px 0 10px;font-size:12px">العميل يفتح اللينك، يملا الاستمارة، وتوصلك في تبويب «الاستمارات»</p></div>
     <label class="f" style="margin-bottom:8px">كود الدعوة (اختياري — للتتبع)<input id="invCode" placeholder="مثلاً: جيم-النور" style="text-align:center"></label>
     <div class="row"><button class="btn primary grow" id="invCopy">📋 نسخ اللينك</button><a class="btn grow" id="invWa" target="_blank" rel="noopener">💬 شارك واتساب</a></div>`;
   const anchor=el.querySelector("#addBtn"); if(anchor) anchor.after(host); else el.prepend(host);
@@ -36,7 +37,7 @@ function renderInvite(el){
   const refresh=()=>{
     const url=invUrl(codeIn.value.trim());
     try{ drawInvQR(cv,url); }catch(e){}
-    wa.href=waLink("السلام عليكم 👋 اشترك في Mofit من اللينك ده وسجّل حسابك، وأنا هفعّلهولك بعد تأكيد الاشتراك 💪\n"+url);
+    wa.href=waLink("السلام عليكم 👋 املا استمارة MOFIT من اللينك ده، وأنا هكلمك وأفعّل حسابك بعد تأكيد الاشتراك 💪\n"+url);
     cv.dataset.url=url;
   };
   codeIn.oninput=refresh; refresh();
