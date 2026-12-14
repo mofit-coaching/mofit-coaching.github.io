@@ -26,8 +26,8 @@
 
   const css = `
 .xp-wrap{position:absolute;left:-99999px;top:0;width:${PAGE_W}px}
-.xp-page{width:${PAGE_W}px;height:${PAGE_H}px;background:#fff;position:relative;overflow:hidden;
-  font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;color:${INK};direction:rtl;box-sizing:border-box;padding:${PAD}px}
+.xp-page{width:${PAGE_W}px;height:${PAGE_H}px;background:#0B1220;position:relative;overflow:hidden;
+  font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;color:#E2E8F0;direction:rtl;box-sizing:border-box;padding:${PAD}px}
 .xp-page *{box-sizing:border-box}
 .xp-cover{background:radial-gradient(120% 70% at 50% 0,#16233C 0,${NAVY} 55%,#05070D 100%);color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 60px}
 .xp-cover img{width:300px;max-width:78%;filter:drop-shadow(0 18px 40px rgba(0,0,0,.55))}
@@ -38,33 +38,33 @@
 .xp-cover .no{position:absolute;top:34px;right:44px;font-size:13px;color:#94A3B8}
 .xp-cover .tag{position:absolute;bottom:40px;left:0;right:0;font-size:11px;color:#64748B;letter-spacing:.18em}
 .xp-hd{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid ${ACC};padding-bottom:10px;margin-bottom:16px}
-.xp-hd b{font-family:Outfit,sans-serif;font-size:22px;letter-spacing:.5px}
+.xp-hd b{font-family:Outfit,sans-serif;font-size:22px;letter-spacing:.5px;color:#fff}
 .xp-hd b i{color:${ACC};font-style:normal}
-.xp-hd small{display:block;color:${SLATE};font-size:11px;font-weight:600}
-.xp-hd .r{text-align:left;font-size:12px;color:${SLATE}}
-.xp-hd .r b{display:block;font-size:14px;color:${INK};font-family:inherit}
-.xp-day{margin-bottom:14px;border:1.5px solid ${SOFT};border-radius:14px;overflow:hidden;break-inside:avoid}
-.xp-day>h2{margin:0;background:#FFF7ED;border-bottom:1.5px solid #FED7AA;padding:9px 14px;font-size:14.5px;display:flex;justify-content:space-between;align-items:center;color:#9A3412}
-.xp-day>h2 span{font-size:11px;color:#B45309;font-weight:700}
+.xp-hd small{display:block;color:#94A3B8;font-size:11px;font-weight:600}
+.xp-hd .r{text-align:left;font-size:12px;color:#94A3B8}
+.xp-hd .r b{display:block;font-size:14px;color:#fff;font-family:inherit}
+.xp-day{margin-bottom:14px;border:1px solid rgba(255,255,255,.09);border-radius:14px;overflow:hidden;break-inside:avoid;background:#111C31}
+.xp-day>h2{margin:0;background:linear-gradient(90deg,#182742,#111C31);border-bottom:1px solid rgba(249,115,22,.4);padding:9px 14px;font-size:14.5px;display:flex;justify-content:space-between;align-items:center;color:#FDBA74}
+.xp-day>h2 span{font-size:11px;color:#94A3B8;font-weight:700}
 table.xp-t{width:100%;border-collapse:collapse;font-size:11.5px}
-table.xp-t th{background:#F8FAFC;color:${SLATE};font-size:10.5px;font-weight:700;padding:6px 8px;text-align:right;border-bottom:1px solid ${SOFT}}
-table.xp-t td{padding:6px 8px;border-bottom:1px solid #F1F5F9;vertical-align:top}
-.xp-page table.xp-t td,.xp-page table.xp-t td.xp-ex{background:#fff !important;color:#0F172A !important;border-radius:0 !important;box-shadow:none !important}
-.xp-page table.xp-t th{background:#F8FAFC !important;color:#64748B !important;border-radius:0 !important}
+table.xp-t th{background:#0E1A2D;color:#94A3B8;font-size:10.5px;font-weight:700;padding:6px 8px;text-align:right;border-bottom:1px solid rgba(255,255,255,.09)}
+table.xp-t td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top;color:#E2E8F0}
+.xp-page table.xp-t td,.xp-page table.xp-t td.xp-ex{background:transparent !important;color:#E2E8F0 !important;border-radius:0 !important;box-shadow:none !important}
+.xp-page table.xp-t th{background:#0E1A2D !important;color:#94A3B8 !important;border-radius:0 !important}
 table.xp-t tr:last-child td{border-bottom:0}
 table.xp-t td.xp-n{text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
-table.xp-t td.xp-ex{font-weight:700}
-table.xp-t td .xp-sub{display:block;color:${SLATE};font-weight:500;font-size:10.5px;margin-top:2px}
-.xp-wu{background:#F8FAFC;border-top:1px dashed ${SOFT};padding:8px 14px;font-size:11px;color:#475569;line-height:1.8}
-.xp-wu b{color:#9A3412}
-.xp-meal{border:1.5px solid ${SOFT};border-radius:14px;overflow:hidden;margin-bottom:12px;break-inside:avoid}
-.xp-meal>h2{margin:0;background:#FFF7ED;border-bottom:1.5px solid #FED7AA;padding:8px 14px;font-size:13.5px;display:flex;justify-content:space-between;color:#9A3412}
-.xp-meal>h2 span{font-size:11px;color:#B45309;font-weight:700}
+table.xp-t td.xp-ex{font-weight:700;color:#fff !important}
+table.xp-t td .xp-sub{display:block;color:#94A3B8;font-weight:500;font-size:10.5px;margin-top:2px}
+.xp-wu{background:#0E1A2D;border-top:1px dashed rgba(255,255,255,.12);padding:8px 14px;font-size:11px;color:#CBD5E1;line-height:1.8}
+.xp-wu b{color:#FDBA74}
+.xp-meal{border:1px solid rgba(255,255,255,.09);border-radius:14px;overflow:hidden;margin-bottom:12px;break-inside:avoid;background:#111C31}
+.xp-meal>h2{margin:0;background:linear-gradient(90deg,#182742,#111C31);border-bottom:1px solid rgba(249,115,22,.4);padding:8px 14px;font-size:13.5px;display:flex;justify-content:space-between;color:#FDBA74}
+.xp-meal>h2 span{font-size:11px;color:#94A3B8;font-weight:700}
 .xp-tot{display:flex;gap:8px;margin:0 0 14px}
-.xp-tot div{flex:1;border:1.5px solid ${SOFT};border-radius:12px;padding:8px;text-align:center}
-.xp-tot b{display:block;font-size:16px;color:#EA580C}
-.xp-tot span{font-size:10.5px;color:${SLATE}}
-.xp-ft{position:absolute;bottom:18px;left:0;right:0;text-align:center;font-size:10px;color:#94A3B8}
+.xp-tot div{flex:1;border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:8px;text-align:center;background:#111C31}
+.xp-tot b{display:block;font-size:16px;color:#FB923C}
+.xp-tot span{font-size:10.5px;color:#94A3B8}
+.xp-ft{position:absolute;bottom:18px;left:0;right:0;text-align:center;font-size:10px;color:#64748B}
 .xp-pn{position:absolute;bottom:18px;left:44px;font-size:10px;color:#94A3B8;direction:ltr}
 `;
 
@@ -202,7 +202,7 @@ table.xp-t td .xp-sub{display:block;color:${SLATE};font-weight:500;font-size:10.
       holder.appendChild(clone);
       if (btn) btn.textContent = `بجهّز الصفحة ${i + 1} من ${pages.length}…`;
       await new Promise(r => setTimeout(r, 30));
-      const canvas = await window.html2canvas(clone, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false });
+      const canvas = await window.html2canvas(clone, { scale: 2, backgroundColor: "#0B1220", useCORS: true, logging: false });
       const img = canvas.toDataURL("image/jpeg", 0.92);
       if (i) pdf.addPage();
       pdf.addImage(img, "JPEG", 0, 0, 210, 297);
