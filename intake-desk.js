@@ -84,15 +84,15 @@
   function rowHTML(r) {
     const p = profileFor(r);
     const seen = r.status !== "new";
-    return `<div class="item" data-open="${esc(r.id)}" style="padding:12px 0;border-top:1px solid rgba(148,163,184,.18);cursor:pointer">
-      <div class="nm" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <b>${esc(r.full_name || "بدون اسم")}</b>
+    /* plain blocks, not the app's .item/.nm (those are a grid and squeezed the name) */
+    return `<div data-open="${esc(r.id)}" style="padding:12px 2px;border-top:1px solid rgba(148,163,184,.18);cursor:pointer">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <b style="font-size:.98rem">${esc(r.full_name || "بدون اسم")}</b>
         ${seen ? "" : '<span class="pill acc">جديد</span>'}
         ${p ? `<span class="pill ${p.active ? "good" : "navy"}">${p.active ? "عميل مفعّل" : "مسجل · مستني تفعيل"}</span>` : '<span class="pill">مش مسجل في التطبيق</span>'}
-        <span style="margin-inline-start:auto;font-size:.72rem;opacity:.65">${esc(rel(r.created_at))}</span>
       </div>
-      <small style="display:block;margin-top:4px;font-size:.78rem;opacity:.8">${esc(summary(r))}</small>
-      ${r.sex === "أنثى" ? '<small style="display:block;margin-top:4px;font-size:.75rem;opacity:.7">♀ أنثى · راجع نظام السيدات</small>' : ""}
+      <div style="margin-top:5px;font-size:.79rem;line-height:1.6;opacity:.85">${esc(summary(r))}</div>
+      <div style="margin-top:3px;font-size:.72rem;opacity:.6">${esc(rel(r.created_at))}${r.sex === "أنثى" ? " · ♀ راجع نظام السيدات" : ""}</div>
     </div>`;
   }
 
