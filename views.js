@@ -326,7 +326,7 @@ function mountCardioCard(list,p,el){
   }catch(e){}
 }
 async function viewTrain(el){
-  if(progWait()){ el.innerHTML=planningCard("train"); const _pw=document.createElement("div"); el.appendChild(_pw); mountCardioCard(_pw,p,el); return; }
+  if(progWait()){ el.innerHTML=planningCard("train"); const _pw=document.createElement("div"); el.appendChild(_pw); mountCardioCard(_pw,S.client,el); return; }
   const p=S.client, wkNow=currentWeek(p), tdn=todayDayNo();
   const days=[...new Set(S.program.map(e=>e.day_no))].sort((a,b)=>a-b);
   if(!days.length){ el.innerHTML=`<div class="card">${S.me.role==="coach"?emptyBox("📋","العميل ده لسه مالوش برنامج","حط برنامج التمرين من تبويب التحكم وهيظهرله هنا.",{label:"⚙️ روح للتحكم",go:"setup"}):emptyBox("📋","برنامجك بيتجهّز","الكوتش لسه ما حطش برنامج التمرين – هيظهر هنا أول ما يخلص.")}</div>`; const _cw=document.createElement("div"); el.appendChild(_cw); mountCardioCard(_cw,p,el); return; }
