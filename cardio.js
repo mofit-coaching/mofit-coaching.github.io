@@ -375,7 +375,9 @@
       const i = readInputs(p);
       if (await savePlan(p, pr, { age: i.age, sex: i.sex, weight: i.weight, bf: i.bf, days: i.days, len: i.len, flags: i.flags, known: i.known, at: new Date().toISOString() }, i.steps)) {
         say("✓ اتحفظت مسودة، انشرها لما تكون جاهز");
-        const host = $("#cpxList"); if (host) { host.innerHTML = listHTML(p); wireList(p); }
+        const host = $("#cpxList");
+        const c = (typeof S !== "undefined" && S.client && S.client.id === p.id) ? S.client : p;
+        if (host) { host.innerHTML = listHTML(c); wireList(c); }
       }
     };
 
@@ -396,6 +398,8 @@
 
   function wireList(p) {
     const host = $("#cpxList"); if (!host) return;
+    /* بعد refreshClient بيبقى S.client هو النسخة الجديدة، فبنرسم منها */
+    const live = () => (typeof S !== "undefined" && S.client && S.client.id === p.id) ? S.client : p;
     const collect = () => {
       const pr = protocolsOf(p);
       $$(".cpx-edit", host).forEach(row => {
@@ -408,7 +412,7 @@
       });
       return pr;
     };
-    const redraw = () => { host.innerHTML = listHTML(p); wireList(p); const mk = $("#cpxMarks"); if (mk) mk.innerHTML = marksHTML(p); };
+    const redraw = () => { const c = live(); host.innerHTML = listHTML(c); wireList(c); const mk = $("#cpxMarks"); if (mk) mk.innerHTML = marksHTML(c); };
 
     $$("[data-del]", host).forEach(b => b.onclick = async () => {
       const pr = collect(); pr.splice(+b.dataset.del, 1);
@@ -428,7 +432,7 @@
       const pr = collect();
       const z = zoneBpm(num($("#cxAge") && $("#cxAge").value) || 30, num($("#cxBF") && $("#cxBF").value));
       pr.push({ id: uid(), name: "مود " + (pr.length + 1), mode: "walk", minutes: 30, sessions: 3, hr_low: z.lo, hr_high: z.hi, note: "", added_at: new Date().toISOString(), published: false });
-      host.innerHTML = listHTML(p); wireList(p);
+      const c = live(); host.innerHTML = listHTML(c); wireList(c);
     };
     const save = $("#cxSaveAll");
     if (save) save.onclick = async () => {
