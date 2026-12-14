@@ -10,7 +10,8 @@
    ====================================================================== */
 (function(){
 function refUrl(code){
-  return location.origin+location.pathname+"?join=1&src="+encodeURIComponent(code);
+  /* referral links open the public intake form, tagged with the referrer */
+  return location.origin+"/form?src="+encodeURIComponent(code);
 }
 function drawRefQR(cv,text){
   const qr=qrcode(0,"M"); qr.addData(text); qr.make();
@@ -38,7 +39,7 @@ async function renderReferral(el){
   const me=S.me||{}, code=me.id||"", url=refUrl(code);
   el.innerHTML=`<div class="card" id="refCard"><div class="card-h"><div class="ic acc">🎁</div><h2>ادعُ صاحبك<small>كل صاحب يتفعّل = أسبوع هدية ليك</small></h2></div>
     <div style="text-align:center"><canvas id="refQr" width="172" height="172" style="border-radius:14px;background:#fff;padding:8px;width:172px;height:172px"></canvas>
-    <p class="hint" style="margin:8px 0 4px;font-size:12px">ابعت لينكك الشخصي لصاحبك — يسجّل منه، وأول ما الكوتش يفعّل اشتراكه تتضافلك <b style="color:var(--acc)">أسبوع مجاناً</b> على اشتراكك</p>
+    <p class="hint" style="margin:8px 0 4px;font-size:12px">ابعت لينكك الشخصي لصاحبك — يملا الاستمارة منه، وأول ما الكوتش يفعّل اشتراكه تتضافلك <b style="color:var(--acc)">أسبوع مجاناً</b> على اشتراكك</p>
     <p class="hint" style="margin:0 0 10px;font-size:11px;direction:ltr;opacity:.7">${esc(url)}</p></div>
     <div class="row"><button class="btn primary grow" id="refCopy">📋 نسخ اللينك</button><a class="btn grow" id="refWa" target="_blank" rel="noopener">💬 شارك واتساب</a></div></div>
   <div class="card"><div class="card-h"><div class="ic">📊</div><h2>إحصائياتك</h2></div>
@@ -47,7 +48,7 @@ async function renderReferral(el){
   <button class="btn navy block" id="refBack" style="margin-bottom:14px">→ رجوع للرئيسية</button>`;
   el.querySelector("#refBack").onclick=()=>{ S.tab="home"; render(); window.scrollTo(0,0); };
   const cv=el.querySelector("#refQr"); try{ drawRefQR(cv,url); }catch(e){}
-  el.querySelector("#refWa").href=waLink("السلام عليكم 👋 اشترك في Mofit من اللينك ده وقول للكوتش إنك من طرفي 💪\n"+url);
+  el.querySelector("#refWa").href=waLink("السلام عليكم 👋 املا استمارة MOFIT من اللينك ده وقول للكوتش إنك من طرفي 💪\n"+url);
   el.querySelector("#refCopy").onclick=async ev=>{
     const b=ev.currentTarget;
     try{ await navigator.clipboard.writeText(url); }catch(e){ const t=document.createElement("textarea"); t.value=url; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
