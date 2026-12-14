@@ -161,8 +161,9 @@ function addClientSheet(el){
    ====================================================================== */
 async function viewSetup(el){
   const tabsH=[["data","👤 البيانات"],["program","🏋️ التمرين"],["diet","🥗 التغذية"],["brain","🧠 عقل الكوتش"],["supps","💊 المكملات"],["report","📄 تقرير"],["account","🔐 الحساب"]];
-  el.innerHTML=`<div class="seg" style="margin-bottom:14px">${tabsH.map(([k,l])=>`<button data-sub="${k}" class="${S.setupTab===k?"on":""}">${l}</button>`).join("")}</div><div id="sub"></div>`;
+  el.innerHTML=`<div class="seg" style="margin-bottom:14px">${tabsH.map(([k,l])=>`<button data-sub="${k}" class="${S.setupTab===k?"on":""}">${l}</button>`).join("")}</div><div id="xpCardHost" class="card"></div><div id="sub"></div>`;
   el.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{ S.setupTab=b.dataset.sub; viewSetup(el); });
+  if(window.mofitExport){ try{ window.mofitExport.mount($("#xpCardHost"), S.client); }catch(e){} }
   const sub=$("#sub");
   if(S.setupTab==="data") return setupData(sub);
   if(S.setupTab==="brain") return window.viewBrain?viewBrain(sub):null;
