@@ -26,7 +26,7 @@ function _minFmt(v,d){ return v==null?"—":fmt(v,d); }
 function mineralLine(food,qty){
   if(!hasMinCols(food)) return "";
   if(!hasMinData(food)) return `<div class="min-na">الأملاح والألياف: مش متسجلة لهذا الصنف لسه</div>`;
-  const c=mineralCalc(food,qty), T=mineralTargets(S&&S.client, (typeof targets==="function"&&S&&S.client)?targets(S.client).kcal:null);
+  const c=mineralCalc(food,qty), T=mineralTargets(S&&S.client, (typeof targets==="function"&&S&&S.client)?targets(S.client,typeof shownDayType==="function"?shownDayType(S.client):undefined).kcal:null);
   return `<div class="min-chips">${MIN_KEYS.map(([k,l,u,d])=>{ const v=c[k], t=T[k].v, pc=v==null?null:Math.round(v/t*100);
     return `<div class="min-chip ${T[k].max?"lim":""}"><span>${l}</span><b class="num">${_minFmt(v,d)}</b><small>${u}${pc!=null?` · ${pc}%`:""}</small></div>`; }).join("")}</div>
     <div class="min-src">${food.mineral_source?("المصدر: "+esc(String(food.mineral_source).split(":")[0])):""} · النسبة من احتياجك اليومي</div>`;

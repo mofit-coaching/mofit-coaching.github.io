@@ -89,7 +89,7 @@
     var card=main.querySelector('#fTot'); if(!card) return;
     var rows=card.querySelectorAll('.macro'); if(rows.length<3) return;
     var v=[],t=[]; rows.forEach(function(r,i){ var sp=r.querySelectorAll('.between>span'); var b=r.querySelector('b.num'); v[i]=n(b&&b.textContent); t[i]=n(r.querySelector('.muted')&&r.querySelector('.muted').textContent); });
-    var kt=0; try{ kt=Math.round(targets(S.client).kcal||0); }catch(e){}
+    var kt=0; try{ kt=Math.round(targets(S.client,typeof shownDayType==="function"?shownDayType(S.client):undefined).kcal||0); }catch(e){}
     var sm=card.querySelector('h2 small'), smTxt=sm?(sm.textContent||''):'', hasLeft=/[0-9٠-٩]/.test(smTxt), left=hasLeft?n(smTxt):0;
     var sig=[v.join(','),t.join(','),left].join('|'), cur=card.querySelector('[data-ii-food]');
     if(cur&&cur.getAttribute('data-sig')===sig) return;

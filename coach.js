@@ -306,22 +306,83 @@ function weekEditor(host, panel){
     await refreshClient(); S.day=slots.findIndex(s=>s.t==="d")+1||1; toast("✓ اتحفظ الجدول"); setupProgram(panel);
   };
 }
-/* Macros typed by hand. The three grams are the entry; the calories are the
-   4/4/9 sum of them and update as he types, so the plan's numbers always agree. */
+/* Macros typed by hand, one set per day type. The three grams are the entry;
+   the calories are the 4/4/9 sum of them and update as he types, so the plan's
+   numbers always agree. The card follows the same يوم تمرين / يوم راحة switcher
+   as the meals: each day shows its own saved numbers, and saving or clearing
+   only touches the day on screen. */
+function macroDay(){ return S.planDayType==="rest"?"rest":"train"; }
+function macroDraftGet(p,dt){
+  S.macroDraft=S.macroDraft||{};
+  if(S.macroDraft[dt]) return S.macroDraft[dt];
+  const c=MACRO_COLS[dt];
+  const d={P:p[c[0]]??"",C:p[c[1]]??"",F:p[c[2]]??""};
+  S.macroDraft[dt]=d; return d;
+}
+function macroHint(p,dt,t){
+  const own=dt==="rest"?hasManualMacros(p,"rest"):hasManualMacros(p,"train");
+  const base="البروتين والكارب 4 سعر لكل جرام، والدهون 9.";
+  if(own) return `${base} هدف ${planTypeLabel(dt)} دلوقتي: <b>${fmt(t.kcal)} kcal</b> · ب ${fmt(t.P)} · ك ${fmt(t.C)} · د ${fmt(t.F)}`;
+  if(dt==="rest"&&hasManualMacros(p,"train")) return `${base} مفيش ماكروز ليوم الراحة لسه – يوم الراحة ماشي على أرقام يوم التمرين (${fmt(t.kcal)} kcal) لحد ما تكتب أرقامه وتدوس حفظ.`;
+  return `${base} مفيش ماكروز محفوظة – السعرات جاية من ${p.manual_kcal?"السعرات اليدوية ("+fmt(p.manual_kcal)+" kcal)":"حسبة العميل (BMR والنشاط)"}.`;
+}
 function macroCardHTML(p){
-  const P=p.manual_p_g, C=p.manual_c_g, F=p.manual_f_g, on=hasManualMacros(p);
-  const t=targets(p);
-  return `<div class="card"><div class="card-h"><div class="ic acc">🧮</div><h2>ماكروز الخطة<small>اكتب البروتين والكارب والدهون، والسعرات بتتحسب لوحدها</small></h2></div>
-    <div class="grid3"><label class="f">بروتين (جم)<input id="mpP" inputmode="decimal" style="color:#fff" value="${P!=null?esc(P):""}" placeholder="مثال 180"></label>
-    <label class="f">كارب (جم)<input id="mpC" inputmode="decimal" style="color:#fff" value="${C!=null?esc(C):""}" placeholder="مثال 220"></label>
-    <label class="f">دهون (جم)<input id="mpF" inputmode="decimal" style="color:#fff" value="${F!=null?esc(F):""}" placeholder="مثال 70"></label></div>
+  const dt=macroDay(), d=macroDraftGet(p,dt), t=targets(p,dt), lbl=planTypeLabel(dt);
+  const own=dt==="rest"?hasManualMacros(p,"rest"):hasManualMacros(p,"train");
+  const val=v=>v!=null&&v!==""?esc(v):"";
+  return `<div class="card-h"><div class="ic acc">🧮</div><h2>ماكروز الخطة<small>لكل يوم أرقامه – اكتب البروتين والكارب والدهون، والسعرات بتتحسب لوحدها</small></h2></div>
+    <div class="row" style="gap:8px;margin:0 2px 10px">${DAY_TYPES.map(([k,l])=>`<button type="button" class="chip ${dt===k?"on":""}" data-mdt="${k}" style="flex:1;min-height:44px">${l}</button>`).join("")}</div>
+    <div class="grid3"><label class="f">بروتين (جم)<input id="mpP" inputmode="decimal" value="${val(d.P)}" placeholder="مثال 150"></label>
+    <label class="f">كارب (جم)<input id="mpC" inputmode="decimal" value="${val(d.C)}" placeholder="مثال 220"></label>
+    <label class="f">دهون (جم)<input id="mpF" inputmode="decimal" value="${val(d.F)}" placeholder="مثال 70"></label></div>
     <div id="mpTot" style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin:10px 2px 0;padding:10px 14px;border-radius:14px;background:rgba(249,115,22,.12);border:1.5px solid rgba(249,115,22,.45);font-weight:800;font-size:.95rem"></div>
-    <div class="row" style="margin-top:8px"><button class="btn navy grow" id="mpSave">حفظ الماكروز</button>${on?`<button class="btn ghost" id="mpClear">مسح الماكروز</button>`:""}</div>
-    <p class="hint" style="margin:8px 2px 0">البروتين والكارب 4 سعر لكل جرام، والدهون 9. ${on?`الهدف الحالي من الماكروز: <b>${fmt(t.kcal)} kcal</b> · ب ${fmt(t.P)} · ك ${fmt(t.C)} · د ${fmt(t.F)}`:`مفيش ماكروز محفوظة – السعرات جاية من ${p.manual_kcal?"السعرات اليدوية ("+fmt(p.manual_kcal)+" kcal)":"حسبة العميل (BMR والنشاط)"}.`}</p></div>`;
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><button class="btn navy block" id="mpSave" style="white-space:nowrap">حفظ ماكروز ${lbl}</button>${own?`<button class="btn ghost block" id="mpClear" style="white-space:nowrap">مسح ماكروز ${lbl}</button>`:""}</div>
+    <p class="hint" style="margin:8px 2px 0">${macroHint(p,dt,t)}</p>`;
+}
+/* redraw the card in place when the day changes from the meals bar or its own chips */
+function syncMacroCard(p,el){
+  const host=$("#mpCard"); if(!host||!p) return;
+  host.innerHTML=macroCardHTML(p);
+  wireMacroCard(p,el);
+}
+function wireMacroCard(p,el){
+  const host=$("#mpCard"); if(!host) return;
+  const dt=macroDay(), d=macroDraftGet(p,dt);
+  window.macroCardSync=()=>syncMacroCard(p,el);
+  host.querySelectorAll("[data-mdt]").forEach(b=>b.onclick=()=>{
+    const k=b.dataset.mdt; if(k===dt) return;
+    S.planDayType=k; syncMacroCard(p,el);
+    const chip=document.querySelector('#dtBar [data-dt="'+k+'"]');
+    if(chip) chip.click(); else if(el) setupDiet(el);
+  });
+  const mkP=$("#mpP"), mkC=$("#mpC"), mkF=$("#mpF"), mkTot=$("#mpTot");
+  if(!(mkP&&mkC&&mkF&&mkTot)) return;
+  const mkCalc=()=>{ const P=num(mkP.value)||0, C=num(mkC.value)||0, F=num(mkF.value)||0, k=macroKcal(P,C,F);
+    d.P=mkP.value; d.C=mkC.value; d.F=mkF.value;
+    mkTot.innerHTML=`إجمالي ${planTypeLabel(dt)}: <b>${k?fmt(k):"—"}</b> kcal <small>· بروتين ${fmt(P)}×4 + كارب ${fmt(C)}×4 + دهون ${fmt(F)}×9</small>`;
+    return k; };
+  [mkP,mkC,mkF].forEach(i=>i.oninput=mkCalc); mkCalc();
+  $("#mpSave").onclick=async()=>{ const P=num(mkP.value)||0, C=num(mkC.value)||0, F=num(mkF.value)||0;
+    if(!(P>0||C>0||F>0)) return toast("اكتب البروتين أو الكارب أو الدهون الأول");
+    const k=macroKcal(P,C,F), cols=MACRO_COLS[dt], upd={};
+    upd[cols[0]]=P||null; upd[cols[1]]=C||null; upd[cols[2]]=F||null;
+    if(dt==="train") upd.manual_kcal=k;
+    const { error }=await sb.from("profiles").update(upd).eq("id",p.id);
+    if(error) return toast(error.message);
+    await refreshClient(); toast(`✓ اتحفظت ماكروز ${planTypeLabel(dt)} · ${fmt(k)} kcal`); if(el) setupDiet(el); };
+  const mc=$("#mpClear");
+  if(mc) mc.onclick=async()=>{ const cols=MACRO_COLS[dt];
+    const msg=dt==="rest"?"مسح ماكروز يوم راحة؟ يوم الراحة هيرجع لأرقام يوم التمرين.":"مسح ماكروز يوم تمرين؟ الهدف هيرجع لسعرات العميل المحفوظة (أو حسبة BMR لو مفيش).";
+    if(!confirm(msg)) return;
+    const upd={}; cols.forEach(c=>upd[c]=null);
+    const { error }=await sb.from("profiles").update(upd).eq("id",p.id);
+    if(error) return toast(error.message);
+    await refreshClient(); toast(`✓ اتشالت ماكروز ${planTypeLabel(dt)}`); if(el) setupDiet(el); };
 }
 async function setupDiet(el){
   const p=S.client, n=Math.max(1,Math.min(+p.meals_per_day||3,8));
-  el.innerHTML=`<div class="card" style="${p.diet_pending?"border:1.5px solid var(--acc-line,#FDBA74)":""}"><label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="dietPend" ${p.diet_pending?"checked":""} style="width:22px;height:22px;min-height:0;margin-top:2px"><span><b>النظام الغذائي لسه متعملش</b><br><small class="muted">لما تفعّلها، العميل بيشوف رسالة متحركة إن الكوتش لسه بيجهّز النظام الغذائي بدل الأكل والماكروز. الخطة بتاعتك محفوظة.</small></span></label></div>`+macroCardHTML(p)+`<div class="card"><div class="card-h"><div class="ic acc">🍽</div><h2>الوجبات<small>عددها وأسماؤها</small></h2></div>
+  S.macroDraft={}; window.macroCardSync=null;
+  el.innerHTML=`<div class="card" style="${p.diet_pending?"border:1.5px solid var(--acc-line,#FDBA74)":""}"><label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="dietPend" ${p.diet_pending?"checked":""} style="width:22px;height:22px;min-height:0;margin-top:2px"><span><b>النظام الغذائي لسه متعملش</b><br><small class="muted">لما تفعّلها، العميل بيشوف رسالة متحركة إن الكوتش لسه بيجهّز النظام الغذائي بدل الأكل والماكروز. الخطة بتاعتك محفوظة.</small></span></label></div>`+`<div class="card" id="mpCard">${macroCardHTML(p)}</div>`+`<div class="card"><div class="card-h"><div class="ic acc">🍽</div><h2>الوجبات<small>عددها وأسماؤها</small></h2></div>
       <div class="grid2"><label class="f">عدد الوجبات<select id="mCount">${[2,3,4,5,6].map(x=>`<option ${n===x?"selected":""}>${x}</option>`).join("")}</select></label>
       ${[...Array(n)].map((_,i)=>`<label class="f">${MEAL_ICONS[i]} اسم الوجبة ${i+1}<input data-mn="${i}" value="${esc(mealName(p,i+1))}"></label>`).join("")}</div>
       <button class="btn navy block" id="mSave">حفظ الوجبات</button></div>
@@ -333,26 +394,10 @@ async function setupDiet(el){
   $("#mSave").onclick=async()=>{ const names=[...el.querySelectorAll("[data-mn]")].map(i=>i.value.trim()||null);
     const { error } = await sb.from("profiles").update({meals_per_day:+$("#mCount").value, meal_names:names}).eq("id",p.id); if(error) return toast(error.message);
     await refreshClient(); toast("✓ اتحفظ"); setupDiet(el); };
-  const mkP=$("#mpP"), mkC=$("#mpC"), mkF=$("#mpF"), mkTot=$("#mpTot");
-  if(mkP&&mkC&&mkF){
-    const mkCalc=()=>{ const P=num(mkP.value)||0, C=num(mkC.value)||0, F=num(mkF.value)||0, k=macroKcal(P,C,F);
-      mkTot.innerHTML=`إجمالي السعرات: <b>${k?fmt(k):"—"}</b> kcal <small>· بروتين ${fmt(P)}×4 + كارب ${fmt(C)}×4 + دهون ${fmt(F)}×9</small>`;
-      return k; };
-    [mkP,mkC,mkF].forEach(i=>i.oninput=mkCalc); mkCalc();
-    $("#mpSave").onclick=async()=>{ const P=num(mkP.value)||0, C=num(mkC.value)||0, F=num(mkF.value)||0;
-      if(!(P>0||C>0||F>0)) return toast("اكتب البروتين أو الكارب أو الدهون الأول");
-      const k=macroKcal(P,C,F);
-      const { error }=await sb.from("profiles").update({manual_p_g:P||null,manual_c_g:C||null,manual_f_g:F||null,manual_kcal:k}).eq("id",p.id);
-      if(error) return toast(error.message);
-      await refreshClient(); toast(`✓ اتحفظت · ${fmt(k)} kcal`); setupDiet(el); };
-    const mc=$("#mpClear");
-    if(mc) mc.onclick=async()=>{ const { error }=await sb.from("profiles").update({manual_p_g:null,manual_c_g:null,manual_f_g:null}).eq("id",p.id);
-      if(error) return toast(error.message);
-      await refreshClient(); toast("✓ اتشالت · السعرات رجعت للحسبة التلقائية"); setupDiet(el); };
-  }
+  wireMacroCard(p,el);
   $("#dietPend").onchange=async e=>{ const v=e.target.checked; const { error } = await sb.from("profiles").update({diet_pending:v}).eq("id",p.id); if(error){ e.target.checked=!v; return toast(error.message); } await refreshClient(); S.tab="setup"; toast(v?"✓ النظام الغذائي مخفي عن العميل لحد ما تلغي الخيار":"✓ النظام الغذائي ظاهر للعميل"); render(); };
   $("#mCount").onchange=async()=>{ await sb.from("profiles").update({meals_per_day:+$("#mCount").value}).eq("id",p.id); await refreshClient(); setupDiet(el); };
-  const tk=targets(p).kcal;
+  const tk=targets(p,macroDay()).kcal;
   $("#dtList").innerHTML=(S.dietTpl||[]).length?S.dietTpl.map(t=>`<div class="item" style="padding:9px 0"><div class="nm"><b>${esc(t.name)}</b><small>${fmt(t.kcal)} kcal · ${t.items.length} صنف · ${t.meals_per_day||"—"} وجبات</small></div>
       <button class="btn sm primary" data-dta="${t.id}">تطبيق</button><button class="x" data-dtd="${t.id}">✕</button></div>`).join(""):emptyBox("📋","مفيش قوالب لسه","احفظ أي خطة كقالب وهتلاقيها هنا جاهزة تطبقها لأي عميل.","","es-sm");
   el.querySelectorAll("[data-dta]").forEach(b=>b.onclick=async()=>{ const t=S.dietTpl.find(x=>x.id===b.dataset.dta);
