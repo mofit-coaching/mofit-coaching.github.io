@@ -32,7 +32,7 @@
 .xp-cover{background:radial-gradient(120% 70% at 50% 0,#16233C 0,${NAVY} 55%,#05070D 100%);color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:0 60px}
 .xp-cover img{width:300px;max-width:78%;filter:drop-shadow(0 18px 40px rgba(0,0,0,.55))}
 .xp-ecg{width:320px;margin:26px auto 0}
-.xp-cover h1{font-family:Outfit,"IBM Plex Sans Arabic",sans-serif;font-size:34px;margin:34px 0 6px;font-weight:800;letter-spacing:.5px}
+.xp-cover h1{font-family:"IBM Plex Sans Arabic",sans-serif;font-size:34px;margin:34px 0 6px;font-weight:700;letter-spacing:0;direction:rtl;unicode-bidi:plaintext}
 .xp-cover .who{font-size:20px;color:#FDBA74;font-weight:700;margin-top:6px}
 .xp-cover .meta{font-size:13px;color:#94A3B8;margin-top:14px;line-height:1.9}
 .xp-cover .no{position:absolute;top:34px;right:44px;font-size:13px;color:#94A3B8}
@@ -202,8 +202,17 @@ table.xp-t td .xp-sub{display:block;color:#94A3B8;font-weight:500;font-size:10.5
     if (!window.html2canvas || !(window.jspdf && window.jspdf.jsPDF)) throw new Error("libs");
   }
 
+  async function waitForPdfFonts() {
+    if (!document.fonts || !document.fonts.load) return;
+    await document.fonts.load('700 34px "IBM Plex Sans Arabic"', "برنامج التمرين");
+    await document.fonts.load('600 14px "IBM Plex Sans Arabic"', "خطة التغذية");
+    await document.fonts.load('400 16px "IBM Plex Sans Arabic"', "خطة التغذية");
+    await document.fonts.ready;
+  }
+
   async function pagesToPdf(pages, name, btn) {
     await loadLibs();
+    await waitForPdfFonts();
     const holder = document.createElement("div");
     holder.className = "xp-wrap"; holder.style.left = "0"; holder.style.top = "0"; holder.style.opacity = "0";
     holder.style.position = "fixed"; holder.style.pointerEvents = "none"; holder.style.zIndex = "-1";
