@@ -312,9 +312,9 @@ function macroCardHTML(p){
   const P=p.manual_p_g, C=p.manual_c_g, F=p.manual_f_g, on=hasManualMacros(p);
   const t=targets(p);
   return `<div class="card"><div class="card-h"><div class="ic acc">🧮</div><h2>ماكروز الخطة<small>اكتب البروتين والكارب والدهون، والسعرات بتتحسب لوحدها</small></h2></div>
-    <div class="grid3"><label class="f">بروتين (جم)<input id="mpP" inputmode="decimal" value="${P!=null?esc(P):""}" placeholder="مثال 180"></label>
-    <label class="f">كارب (جم)<input id="mpC" inputmode="decimal" value="${C!=null?esc(C):""}" placeholder="مثال 220"></label>
-    <label class="f">دهون (جم)<input id="mpF" inputmode="decimal" value="${F!=null?esc(F):""}" placeholder="مثال 70"></label></div>
+    <div class="grid3"><label class="f">بروتين (جم)<input id="mpP" inputmode="decimal" style="color:#fff" value="${P!=null?esc(P):""}" placeholder="مثال 180"></label>
+    <label class="f">كارب (جم)<input id="mpC" inputmode="decimal" style="color:#fff" value="${C!=null?esc(C):""}" placeholder="مثال 220"></label>
+    <label class="f">دهون (جم)<input id="mpF" inputmode="decimal" style="color:#fff" value="${F!=null?esc(F):""}" placeholder="مثال 70"></label></div>
     <div id="mpTot" style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin:10px 2px 0;padding:10px 14px;border-radius:14px;background:rgba(249,115,22,.12);border:1.5px solid rgba(249,115,22,.45);font-weight:800;font-size:.95rem"></div>
     <div class="row" style="margin-top:8px"><button class="btn navy grow" id="mpSave">حفظ الماكروز</button>${on?`<button class="btn ghost" id="mpClear">مسح الماكروز</button>`:""}</div>
     <p class="hint" style="margin:8px 2px 0">البروتين والكارب 4 سعر لكل جرام، والدهون 9. ${on?`الهدف الحالي من الماكروز: <b>${fmt(t.kcal)} kcal</b> · ب ${fmt(t.P)} · ك ${fmt(t.C)} · د ${fmt(t.F)}`:`مفيش ماكروز محفوظة – السعرات جاية من ${p.manual_kcal?"السعرات اليدوية ("+fmt(p.manual_kcal)+" kcal)":"حسبة العميل (BMR والنشاط)"}.`}</p></div>`;
