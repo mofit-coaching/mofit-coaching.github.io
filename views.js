@@ -51,7 +51,14 @@ async function logout(){
 })();
 
 function skelCards(){ return [70,150,110].map(h=>`<div class="card"><div class="skel sk" style="height:20px;width:45%;margin-bottom:12px"></div><div class="skel sk" style="height:${h}px"></div></div>`).join(""); }
-function waitCard(host,retry,n=0){ host.innerHTML=skelCards()+`<p class="muted" style="text-align:center;font-weight:700">بنحمّل بياناتك... لحظة</p>`+(n>=5?`<button class="btn block" id="wRetry">جرّب تاني</button>`:""); if(n>=5){ $("#wRetry").onclick=()=>{ waitCard(host,retry,0); retry(); }; return; } setTimeout(()=>{ if(host.isConnected&&host.querySelector(".skel")) retry(n+1); },1500); }
+/* The loading card for the first profile query. It retries by itself, with a growing gap, so a
+   cold start fills in without anyone tapping anything; the button is only a way to try sooner. */
+function waitCard(host,retry,n=0){
+  if(!host) return;
+  host.innerHTML=bootSkeleton()+`<button class="btn block" id="wRetry">جرّب تاني</button>`;
+  const b=$("#wRetry"); if(b) b.onclick=()=>{ b.disabled=true; retry(n); };
+  setTimeout(()=>{ if(host.isConnected&&host.querySelector(".skel")) retry(n+1); },Math.min(8000,1500*(n+1)));
+}
 const PW={train:["🏋","خطة التمرين","الكوتش لسه بيجهّز برنامج التمرين بتاعك"],food:["🍽","الخطة الغذائية","الكوتش لسه بيجهّز نظامك الغذائي"]};
 function planningInner(k){ const [ic,t,m]=PW[k]; return `<div class="pw-orb"><span class="pw-ring"></span><span class="pw-ring r2"></span><div class="pw-ic">${ic}</div></div><h2 class="pw-t">${m}</h2><p class="pw-s">${t} هتظهر هنا أول ما تجهز<span class="pw-dots"><i></i><i></i><i></i></span></p><p class="pw-s2">تقدر تبدأ تسجّل نومك ومياهك وخطواتك من تبويب العادات في الأثناء.</p>`; }
 function planningCard(k){ return `<div class="card plan-wait">${planningInner(k)}</div>`; }
@@ -72,29 +79,82 @@ function storedSession(){
 /* deferred scripts all run before DOMContentLoaded, so nothing may draw the app before it:
    a dashboard drawn mid-load reached for a global (blockAlert) that a later script had not defined yet. */
 const appReady=()=>document.readyState==="loading"?new Promise(r=>document.addEventListener("DOMContentLoaded",r,{once:true})):Promise.resolve();
+/* The app's own shell while it boots: a device that already holds a session must never sit on
+   the sales page, or on a blank page, waiting for the first query. */
+function bootSkeleton(){
+  return `<div class="card"><div class="skel sk" style="height:20px;width:45%;margin-bottom:12px"></div><div class="skel sk" style="height:90px"></div></div>
+    <div class="card"><div class="skel sk" style="height:20px;width:35%;margin-bottom:12px"></div><div class="skel sk" style="height:120px"></div></div>
+    <p class="muted" style="text-align:center;font-weight:700">بنحمّل بياناتك... لحظة</p>`;
+}
+function enterAppShell(){
+  const lv=$("#loginView"), av=$("#appView"), st=document.getElementById("story");
+  if(lv) lv.classList.add("hidden");
+  if(st) st.classList.add("hidden");
+  if(av) av.classList.remove("hidden");
+  const m=$("#main"); if(m&&!m.children.length) m.innerHTML=bootSkeleton();
+}
+function showLogin(msg){
+  try{ document.documentElement.classList.remove("mf-boot"); }catch(e){}
+  const av=$("#appView"); if(av) av.classList.add("hidden");
+  const st=document.getElementById("story"); if(st) st.classList.remove("hidden");
+  const lv=$("#loginView"); if(lv) lv.classList.remove("hidden");
+  if(msg) $("#loginErr").textContent=msg;
+}
 async function boot(){
-  let session=null;
-  const ses=await raceMs(sb.auth.getSession(),2500);
-  session=(ses&&ses.data&&ses.data.session)||storedSession();
-  if(!session){ $("#loginView").classList.remove("hidden"); $("#appView").classList.add("hidden"); return; }
-  const vidsP=loadVideos(); window._progPre={id:session.user.id,p:sb.from("program_exercises").select("*").eq("client_id",session.user.id).order("day_no").order("position").then(r=>r,()=>null)};
-  /* A phone on mobile data can take longer than 3s to answer this one query. Abandoning it at 3s
-     threw the boot into a retry loop, which is what a client saw as half a minute of "بنحمّل بياناتك".
-     The ceiling now grows with each retry instead of giving up on a slow-but-working connection. */
-  const meCeil=Math.min(9000,5000+(window.__bootN||0)*1500);
-  let me=null; try{ const r=await raceMs(sb.from("profiles").select("*").eq("id",session.user.id).single(),meCeil); me=r?r.data:null; }catch(e){ me=null; }
-  if(me) cacheSet("me",me); else { me=cacheGet("me"); if(!me||me.id!==session.user.id){ $("#loginView").classList.add("hidden"); $("#appView").classList.remove("hidden"); window.__bootN=(window.__bootN||0)+1; waitCard($("#main"),()=>boot(),Math.min(window.__bootN-1,5)); return; } }
-  if(!me.active){ await sb.auth.signOut(); $("#loginView").classList.remove("hidden"); $("#loginErr").textContent=me.signup_days?"طلبك قيد المراجعة – الكوتش هيفعّل حسابك بعد تأكيد الاشتراك":"الحساب غير مفعّل – تواصل مع الكوتش"; return; }
-  S.me=me; $("#loginView").classList.add("hidden"); $("#appView").classList.remove("hidden");
-  if(me.role==="assistant"){ S.assistant=true; renderAssistantHome(); return; }
-  if(!$("#main").children.length) $("#main").innerHTML=skelCards();
-  /* videos are only needed when a client opens one: waiting up to 4s for them held the first screen back */
-  vidsP.catch(()=>{}); try{ flushQueue(); }catch(e){}
-  if(me.role==="coach"){ S.tab="clients"; await loadClients(); await appReady(); render(); Promise.all([loadCoachTemplates(),loadDietTemplates()]).catch(()=>{}); return; }
-  else { await openClient(me); const qt=new URLSearchParams(location.search).get("tab"); if(qt==="supps"&&S.supps?.length){ S.tab="supps"; } else if(qt==="train"||qt==="food"){ S.tab=qt; if(qt==="food") S.date=today(); } }
-  await appReady();
-  render();
-  (async()=>{ if(me.role==="client"){ try{ await ensureHealth(); }catch(e){} } setTimeout(maybeOnboard,400); })();
+  /* one boot at a time: a retry that lands while the first query is still in flight must not
+     start a second copy of the whole bootstrap */
+  if(window.__bootBusy){ window.__bootAgain=true; return; }
+  window.__bootBusy=true;
+  try{
+    const stored=storedSession();
+    const sesP=raceMs(sb.auth.getSession(),2500);
+    /* paint the app shell at once from what this device already has, before anything is awaited */
+    if(stored){ if(!S.me){ const c=cacheGet("me"); if(c&&c.id===stored.user.id) S.me=c; } enterAppShell(); }
+    const ses=await sesP;
+    const session=(ses&&ses.data&&ses.data.session)||stored;
+    if(!session){ S.me=null; showLogin(); return; }
+    const cached=cacheGet("me"), cachedOk=!!(cached&&cached.id===session.user.id);
+    if(cachedOk&&!S.me){ S.me=cached; enterAppShell(); }
+    const vidsP=loadVideos(); window._progPre={id:session.user.id,p:sb.from("program_exercises").select("*").eq("client_id",session.user.id).order("day_no").order("position").then(r=>r,()=>null)};
+    /* A phone on mobile data, or a project waking from a cold start, can take far longer than 5s
+       to answer the first query. Give the first attempt real room and grow it on each retry;
+       the shell above stays up the whole time. */
+    const n=window.__bootN||0;
+    const meCeil=n===0?12000:Math.min(20000,9000+n*2000);
+    let res=null; try{ res=await raceMs(sb.from("profiles").select("*").eq("id",session.user.id).single(),meCeil); }catch(e){ res=null; }
+    let me=res&&res.data?res.data:null;
+    const authErr=!!(res&&res.error&&(res.error.status===401||/jwt|expired|token/i.test((res.error.message||"")+" "+(res.error.code||""))));
+    if(me){ cacheSet("me",me); }
+    else if(authErr){
+      /* the token on this device is no longer accepted: the login screen, not an endless retry */
+      try{ await sb.auth.signOut({scope:"local"}); }catch(e){}
+      showLogin("انتهت الجلسة – سجّل الدخول تاني"); return;
+    }
+    else if(cachedOk){ me=cached; }   /* a slow or failed query must not blank an app that worked a moment ago */
+    else { window.__bootN=n+1; enterAppShell(); waitCard($("#main"),()=>boot(),n); return; }
+    if(!me.active){ await sb.auth.signOut(); showLogin(me.signup_days?"طلبك قيد المراجعة – الكوتش هيفعّل حسابك بعد تأكيد الاشتراك":"الحساب غير مفعّل – تواصل مع الكوتش"); return; }
+    S.me=me; enterAppShell(); try{ document.documentElement.classList.add("mf-ready"); }catch(e){}
+    if(me.role==="assistant"){ S.assistant=true; window.__bootN=0; renderAssistantHome(); return; }
+    if(!$("#main").children.length) $("#main").innerHTML=skelCards();
+    /* videos are only needed when a client opens one: waiting up to 4s for them held the first screen back */
+    vidsP.catch(()=>{}); try{ flushQueue(); }catch(e){}
+    if(me.role==="coach"){
+      S.tab="clients";
+      await appReady();
+      try{ await loadClients(); }catch(e){}
+      render(); window.__bootN=0;
+      Promise.all([loadCoachTemplates(),loadDietTemplates()]).catch(()=>{});
+      return;
+    }
+    try{ await openClient(me); }catch(e){}
+    const qt=new URLSearchParams(location.search).get("tab"); if(qt==="supps"&&S.supps?.length){ S.tab="supps"; } else if(qt==="train"||qt==="food"){ S.tab=qt; if(qt==="food") S.date=today(); }
+    await appReady();
+    render(); window.__bootN=0;
+    (async()=>{ if(me.role==="client"){ try{ await ensureHealth(); }catch(e){} } setTimeout(maybeOnboard,400); })();
+  } finally {
+    window.__bootBusy=false;
+    if(window.__bootAgain){ window.__bootAgain=false; setTimeout(()=>boot(),800); }
+  }
 }
 /* Assistants land here. They see ONLY the clients the coach assigned to them,
    read-only (profile summary, check-ins, messages). RLS enforces this server-side. */
@@ -1009,4 +1069,4 @@ async function homeCheckinCard(p,wk){
     `<div class="card"><div class="card-h"><div class="ic acc">📸</div><h2>متابعة الأسبوع ${wk}<small>${thisW?(thisW.reviewed_at?"✓✓ الكوتش رد":"✓ اتبعتت – مستنية رد الكوتش"):"لسه ما اتبعتتش – وزن + صور + إحساسك"}</small></h2><button class="btn sm ${thisW?"":"primary"}" id="goCI">${thisW?"عرض":"ابعت"}</button></div>
      ${lastReply?`<p class="hint" style="white-space:pre-wrap">💬 آخر رد (أسبوع ${lastReply.week}): ${esc(lastReply.coach_reply.slice(0,160))}${lastReply.coach_reply.length>160?"…":""}</p>`:""}</div>`;
   $("#goCI").onclick=()=>{ S.tab="body"; S.bodySeg="c"; S.ciWeek=wk; render(); };
-  }
+     }
