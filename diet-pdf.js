@@ -21,6 +21,8 @@ body{font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;color:#0F17
 .hd b{font-family:Outfit,sans-serif;font-size:26px;letter-spacing:1px}.hd b i{color:#F97316;font-style:normal}
 .hd small{display:block;opacity:.75;font-size:12px;margin-top:2px}
 h1{font-size:18px;margin:16px 0 4px}.sub{color:#64748B;font-size:12px;margin-bottom:10px}
+.day{display:flex;justify-content:space-between;align-items:center;border:1.5px solid #FDBA74;background:#FFF7ED;border-radius:12px;padding:9px 14px;margin:14px 0 0;color:#C2410C;font-size:15px}
+.day span{font-size:11px;color:#64748B;font-weight:700}
 .tot{display:flex;gap:8px;margin:10px 0 14px}.tot div{flex:1;border:1.5px solid #E2E8F0;border-radius:12px;padding:8px;text-align:center}
 .tot b{display:block;font-size:17px;color:#EA580C}.tot span{font-size:11px;color:#64748B}
 .meal{border:1.5px solid #E2E8F0;border-radius:14px;margin-bottom:10px;overflow:hidden;break-inside:avoid}
@@ -34,21 +36,29 @@ async function build(p){
   const { data, error }=await sb.from("diet_plan_items").select("*").eq("client_id",p.id).order("meal_no").order("position");
   if(error) throw error;
   const plan=data||[]; if(!plan.length) return null;
-  const meals=Math.max(1,Math.min(+p.meals_per_day||3,8)), t=targets(p), tot=sumMacros(plan);
-  const maxMeal=Math.max(meals,...plan.map(i=>+i.meal_no||1));
-  let h="";
-  for(let m=1;m<=maxMeal;m++){
-    const mp=plan.filter(i=>+i.meal_no===m); if(!mp.length) continue;
-    const s=sumMacros(mp);
-    h+=`<div class="meal"><h2><b>${MEAL_ICONS[m-1]||"🍽"} ${esc(mealName(p,m))}</b><span>${N(s.kcal)} سعر</span></h2><table><tr><th>الصنف</th><th class="n">الكمية</th><th class="n">سعرات</th><th class="n">بروتين</th><th class="n">كارب</th><th class="n">دهون</th></tr>`+
-      mp.map(i=>`<tr><td>${esc(i.food_name)}${i.notes?`<br><small style="color:#64748B">${esc(i.notes)}</small>`:""}</td><td class="n">${N(i.qty,2)} ${esc(i.unit||"جم")}</td><td class="n">${N(i.kcal)}</td><td class="n">${N(i.protein,1)}</td><td class="n">${N(i.carbs,1)}</td><td class="n">${N(i.fat,1)}</td></tr>`).join("")+`</table></div>`;
-  }
+  const meals=Math.max(1,Math.min(+p.meals_per_day||3,8)), t=targets(p);
+  /* يوم تمرين ويوم راحة: كل واحد بيتطبع بعنوانه وبإجماليه، والعميل يعرف
+     يتبع أنهي واحد. اليوم اللي ملهوش أصناف مش بيتطبع. */
+  const groups=[["train",plan.filter(i=>planType(i)==="train")],["rest",plan.filter(i=>planType(i)==="rest")]];
   const goal=(v,u)=>v?` <span>من ${N(v)}${u||""}</span>`:"";
+  let h="";
+  groups.forEach(([kind,rows])=>{
+    if(!rows.length) return;
+    const tot=sumMacros(rows), maxMeal=Math.max(meals,...rows.map(i=>+i.meal_no||1));
+    h+=`<div class="day"><b>${planTypeLabel(kind)}</b><span>${rows.length} صنف · ${N(tot.kcal)} سعر</span></div>
+    <div class="tot"><div><b>${N(tot.kcal)}</b><span>سعر حراري${t.kcal?" · الهدف "+N(t.kcal):""}</span></div><div><b>${N(tot.P)}</b><span>بروتين جم${t.P?" · الهدف "+N(t.P):""}</span></div><div><b>${N(tot.C)}</b><span>كارب جم${t.C?" · الهدف "+N(t.C):""}</span></div><div><b>${N(tot.F)}</b><span>دهون جم${t.F?" · الهدف "+N(t.F):""}</span></div></div>`;
+    for(let m=1;m<=maxMeal;m++){
+      const mp=rows.filter(i=>+i.meal_no===m); if(!mp.length) continue;
+      const s=sumMacros(mp);
+      h+=`<div class="meal"><h2><b>${MEAL_ICONS[m-1]||"🍽"} ${esc(mealName(p,m))}</b><span>${N(s.kcal)} سعر</span></h2><table><tr><th>الصنف</th><th class="n">الكمية</th><th class="n">سعرات</th><th class="n">بروتين</th><th class="n">كارب</th><th class="n">دهون</th></tr>`+
+        mp.map(i=>`<tr><td>${esc(i.food_name)}${i.notes?`<br><small style="color:#64748B">${esc(i.notes)}</small>`:""}</td><td class="n">${N(i.qty,2)} ${esc(i.unit||"جم")}</td><td class="n">${N(i.kcal)}</td><td class="n">${N(i.protein,1)}</td><td class="n">${N(i.carbs,1)}</td><td class="n">${N(i.fat,1)}</td></tr>`).join("")+`</table></div>`;
+    }
+  });
   const date=new Date().toLocaleDateString("ar-EG",{day:"numeric",month:"long",year:"numeric"});
+  const days=groups.filter(([k,r])=>r.length).map(([k])=>planTypeLabel(k)).join(" + ");
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>خطة-الدايت-${esc(p.full_name||"")}</title><link rel="stylesheet" href="${new URL("fonts.css",document.baseURI).href}"><style>${PCSS}</style></head><body>
   <div class="hd"><div><b>MO<i>FIT</i></b><small>خطة التغذية</small></div><div style="text-align:left"><b style="font-size:16px;font-family:inherit">${esc(p.full_name||"")}</b><small>${date}</small></div></div>
-  <h1>خطة الأكل اليومية</h1><div class="sub">${N(maxMeal)} وجبات · الأرقام محسوبة من أصناف الخطة</div>
-  <div class="tot"><div><b>${N(tot.kcal)}</b><span>سعر حراري${t.kcal?" · الهدف "+N(t.kcal):""}</span></div><div><b>${N(tot.P)}</b><span>بروتين جم${t.P?" · الهدف "+N(t.P):""}</span></div><div><b>${N(tot.C)}</b><span>كارب جم${t.C?" · الهدف "+N(t.C):""}</span></div><div><b>${N(tot.F)}</b><span>دهون جم${t.F?" · الهدف "+N(t.F):""}</span></div></div>
+  <h1>خطة الأكل اليومية</h1><div class="sub">${esc(days||"خطة يومية")} · الأرقام محسوبة من أصناف الخطة</div>
   ${h}<div class="ft">MOFIT · تابع تقدمك من التطبيق</div></body></html>`;
 }
 

@@ -250,12 +250,13 @@ async function viewCheckin(el){
 /* ---------- 5) diet templates ---------- */
 async function loadDietTemplates(){ const { data } = await sb.from("diet_templates").select("*").order("created_at",{ascending:false}); S.dietTpl=data||[]; }
 function roundQty(q,unit){ return COUNT_UNITS(unit)? Math.max(0.5,Math.round(q*2)/2) : Math.max(5,Math.round(q/5)*5); }
-async function applyDietTemplate(p, tpl, scaleTo){
+async function applyDietTemplate(p, tpl, scaleTo, dayType){
+  const dt = dayType==="rest"?"rest":"train";
   const k = scaleTo&&tpl.kcal ? scaleTo/tpl.kcal : 1;
   const rows=tpl.items.map((i,idx)=>{ const q=k===1?+i.qty:roundQty(i.qty*k,i.unit), r=q/i.qty;
-    return {client_id:p.id, meal_no:i.meal_no, position:idx, food_id:i.food_id, food_name:i.food_name, unit:i.unit, qty:q,
+    return {client_id:p.id, meal_no:i.meal_no, day_type:dt, position:idx, food_id:i.food_id, food_name:i.food_name, unit:i.unit, qty:q,
       kcal:+(i.kcal*r).toFixed(1), protein:+(i.protein*r).toFixed(1), carbs:+(i.carbs*r).toFixed(1), fat:+(i.fat*r).toFixed(1), notes:i.notes||null}; });
-  const { error:de } = await sb.from("diet_plan_items").delete().eq("client_id",p.id); if(de) return toast(de.message);
+  const { error:de } = await sb.from("diet_plan_items").delete().eq("client_id",p.id).eq("day_type",dt); if(de) return toast(de.message);
   if(rows.length){ const { error } = await sb.from("diet_plan_items").insert(rows); if(error) return toast(error.message); }
   const mpd=Math.max(...tpl.items.map(i=>i.meal_no),tpl.meals_per_day||0,1);
   if(mpd>(+p.meals_per_day||3)) await sb.from("profiles").update({meals_per_day:mpd}).eq("id",p.id);

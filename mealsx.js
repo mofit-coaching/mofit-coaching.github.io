@@ -11,7 +11,7 @@
   const KEY=()=>"mofitSavedMeals:"+CID();
   const load=()=>{ try{ const v=JSON.parse(localStorage.getItem(KEY())||"[]"); return Array.isArray(v)?v:[]; }catch(_){ return []; } };
   const store=l=>{ try{ localStorage.setItem(KEY(),JSON.stringify(l.slice(0,40))); }catch(_){} };
-  const FIELDS=["food_id","food_name","unit","qty","kcal","protein","carbs","fat","sat_fat_g","sugar_g"];
+  const FIELDS=["food_id","food_name","unit","qty","kcal","protein","carbs","fat","sat_fat_g","sugar_g","day_type"];
   const slim=r=>{ const o={}; FIELDS.forEach(k=>{ if(r[k]!=null) o[k]=r[k]; }); return o; };
   const kcalOf=items=>items.reduce((a,x)=>a+(+x.kcal||0),0);
   const uid=()=> (crypto&&crypto.randomUUID)?crypto.randomUUID():("sm-"+Date.now()+"-"+Math.random().toString(36).slice(2));
@@ -33,7 +33,7 @@
     }
     return {done};
   }
-  const same=(a,b)=> String(a.food_id||"")===String(b.food_id||"") && (+a.qty||0)===(+b.qty||0) && (+a.meal_no||0)===(+b.meal_no||0);
+  const same=(a,b)=> String(a.food_id||"")===String(b.food_id||"") && (+a.qty||0)===(+b.qty||0) && (+a.meal_no||0)===(+b.meal_no||0) && (a.day_type||"train")===(b.day_type||"train");
 
   /* ---------- save the meal that is logged right now ---------- */
   function sheetSave(mealNo){

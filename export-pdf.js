@@ -60,6 +60,8 @@ table.xp-t td .xp-sub{display:block;color:#94A3B8;font-weight:500;font-size:10.5
 .xp-meal{border:1px solid rgba(255,255,255,.09);border-radius:14px;overflow:hidden;margin-bottom:12px;break-inside:avoid;background:#111C31}
 .xp-meal>h2{margin:0;background:linear-gradient(90deg,#182742,#111C31);border-bottom:1px solid rgba(249,115,22,.4);padding:8px 14px;font-size:13.5px;display:flex;justify-content:space-between;color:#FDBA74}
 .xp-meal>h2 span{font-size:11px;color:#94A3B8;font-weight:700}
+.xp-dayhead{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid rgba(249,115,22,.45);background:linear-gradient(90deg,rgba(249,115,22,.18),rgba(249,115,22,.04));border-radius:12px;padding:9px 14px;margin:2px 0 10px;color:#FDBA74;font-size:15px}
+.xp-dayhead span{font-size:11px;color:#94A3B8;font-weight:700}
 .xp-tot{display:flex;gap:8px;margin:0 0 14px}
 .xp-tot div{flex:1;border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:8px;text-align:center;background:#111C31}
 .xp-tot b{display:block;font-size:16px;color:#FB923C}
@@ -137,6 +139,8 @@ table.xp-t td .xp-sub{display:block;color:#94A3B8;font-weight:500;font-size:10.5
   }
 
   /* ---------- بناء صفحات التغذية ---------- */
+  /* الخطة ممكن تكون ليومين: يوم تمرين ويوم راحة. كل يوم بيتطبع لوحده
+     بأكله وبإجماليه وبعنوانه، فالصفحة بتقول للعميل هو بياكل أنهي واحد. */
   function dietPages(p, plan) {
     const pages = [];
     const wrap = document.createElement("div"); wrap.className = "xp-wrap";
@@ -148,29 +152,41 @@ table.xp-t td .xp-sub{display:block;color:#94A3B8;font-weight:500;font-size:10.5
     };
     let body = newPage();
     const meals = Math.max(1, Math.min(+p.meals_per_day || 3, 8));
-    const maxMeal = Math.max(meals, ...plan.map(i => +i.meal_no || 1));
-    const tot = { kcal: 0, P: 0, C: 0, F: 0 };
-    plan.forEach(i => { tot.kcal += +i.kcal || 0; tot.P += +i.protein || 0; tot.C += +i.carbs || 0; tot.F += +i.fat || 0; });
     const t = (typeof targets === "function") ? targets(p) : {};
-    const totEl = document.createElement("div");
-    totEl.className = "xp-tot";
-    totEl.innerHTML = `<div><b>${N(tot.kcal)}</b><span>سعر${t.kcal ? " · الهدف " + N(t.kcal) : ""}</span></div>
-      <div><b>${N(tot.P)}</b><span>بروتين${t.P ? " · " + N(t.P) : ""}</span></div>
-      <div><b>${N(tot.C)}</b><span>كارب${t.C ? " · " + N(t.C) : ""}</span></div>
-      <div><b>${N(tot.F)}</b><span>دهون${t.F ? " · " + N(t.F) : ""}</span></div>`;
-    body.appendChild(totEl);
     const fit = el => body.getBoundingClientRect().height + el.getBoundingClientRect().height <= PAGE_H - PAD * 2 - 40;
-    for (let m = 1; m <= maxMeal; m++) {
-      const mp = plan.filter(i => +i.meal_no === m); if (!mp.length) continue;
-      const s = mp.reduce((a, i) => ({ kcal: a.kcal + (+i.kcal || 0) }), { kcal: 0 });
-      const block = document.createElement("div");
-      block.className = "xp-meal";
-      block.innerHTML = `<h2><b>${esc((typeof mealName === "function" ? mealName(p, m) : "وجبة " + m))}</b><span>${N(s.kcal)} سعرة</span></h2>
-        <table class="xp-t"><tr><th>الصنف</th><th style="width:74px">الكمية</th><th style="width:52px">سعرات</th><th style="width:46px">بروتين</th><th style="width:44px">كارب</th><th style="width:44px">دهون</th></tr>
-        ${mp.map(i => `<tr><td>${esc(i.food_name)}${i.notes ? `<span class="xp-sub">${esc(i.notes)}</span>` : ""}</td><td class="xp-n">${N(i.qty, 2)} ${esc(i.unit || "جم")}</td><td class="xp-n">${N(i.kcal)}</td><td class="xp-n">${N(i.protein, 1)}</td><td class="xp-n">${N(i.carbs, 1)}</td><td class="xp-n">${N(i.fat, 1)}</td></tr>`).join("")}</table>`;
-      body.appendChild(block);
-      if (!fit(block)) { block.remove(); body = newPage(); body.appendChild(block); }
-    }
+    const typeOf = i => (typeof planType === "function" ? planType(i) : (i.day_type === "rest" ? "rest" : "train"));
+    const groups = [["train", plan.filter(i => typeOf(i) === "train")], ["rest", plan.filter(i => typeOf(i) === "rest")]];
+    let started = false;
+    groups.forEach(([kind, rows]) => {
+      if (!rows.length) return;
+      if (started) body = newPage();
+      started = true;
+      const tot = { kcal: 0, P: 0, C: 0, F: 0 };
+      rows.forEach(i => { tot.kcal += +i.kcal || 0; tot.P += +i.protein || 0; tot.C += +i.carbs || 0; tot.F += +i.fat || 0; });
+      const dayHead = document.createElement("div");
+      dayHead.className = "xp-dayhead";
+      dayHead.innerHTML = `<b>${kind === "rest" ? "يوم راحة" : "يوم تمرين"}</b><span>${rows.length} صنف · ${N(tot.kcal)} سعرة</span>`;
+      body.appendChild(dayHead);
+      const totEl = document.createElement("div");
+      totEl.className = "xp-tot";
+      totEl.innerHTML = `<div><b>${N(tot.kcal)}</b><span>سعر${t.kcal ? " · الهدف " + N(t.kcal) : ""}</span></div>
+        <div><b>${N(tot.P)}</b><span>بروتين${t.P ? " · " + N(t.P) : ""}</span></div>
+        <div><b>${N(tot.C)}</b><span>كارب${t.C ? " · " + N(t.C) : ""}</span></div>
+        <div><b>${N(tot.F)}</b><span>دهون${t.F ? " · " + N(t.F) : ""}</span></div>`;
+      body.appendChild(totEl);
+      const maxMeal = Math.max(meals, ...rows.map(i => +i.meal_no || 1));
+      for (let m = 1; m <= maxMeal; m++) {
+        const mp = rows.filter(i => +i.meal_no === m); if (!mp.length) continue;
+        const s = mp.reduce((a, i) => ({ kcal: a.kcal + (+i.kcal || 0) }), { kcal: 0 });
+        const block = document.createElement("div");
+        block.className = "xp-meal";
+        block.innerHTML = `<h2><b>${esc((typeof mealName === "function" ? mealName(p, m) : "وجبة " + m))}</b><span>${N(s.kcal)} سعرة</span></h2>
+          <table class="xp-t"><tr><th>الصنف</th><th style="width:74px">الكمية</th><th style="width:52px">سعرات</th><th style="width:46px">بروتين</th><th style="width:44px">كارب</th><th style="width:44px">دهون</th></tr>
+          ${mp.map(i => `<tr><td>${esc(i.food_name)}${i.notes ? `<span class="xp-sub">${esc(i.notes)}</span>` : ""}</td><td class="xp-n">${N(i.qty, 2)} ${esc(i.unit || "جم")}</td><td class="xp-n">${N(i.kcal)}</td><td class="xp-n">${N(i.protein, 1)}</td><td class="xp-n">${N(i.carbs, 1)}</td><td class="xp-n">${N(i.fat, 1)}</td></tr>`).join("")}</table>`;
+        body.appendChild(block);
+        if (!fit(block)) { block.remove(); body = newPage(); body.appendChild(block); }
+      }
+    });
     wrap.remove();
     return pages;
   }
@@ -336,7 +352,7 @@ table.xp-t td .xp-sub{display:block;color:#94A3B8;font-weight:500;font-size:10.5
       injectCss();
       const pages = isW
         ? [htmlCover("برنامج التمرين", d.live, d.days.length + " أيام تدريب · " + (d.live.split_name || "")), ...workoutPages(d.live, d.days, d.plan)]
-        : [htmlCover("خطة التغذية", d.live, "خطة يومية · " + N(+d.live.meals_per_day || 3) + " وجبات"), ...dietPages(d.live, d.diet)];
+        : [htmlCover("خطة التغذية", d.live, dietSub(d)), ...dietPages(d.live, d.diet)];
       const name = fileName(kind, d.live);
       const out = await pagesToPdf(pages, name, btn);
       const res = await save(out.blob, name);
@@ -352,6 +368,12 @@ table.xp-t td .xp-sub{display:block;color:#94A3B8;font-weight:500;font-size:10.5
     }
   }
 
+  const dietSub = d => {
+    const typeOf = i => (typeof planType === "function" ? planType(i) : (i.day_type === "rest" ? "rest" : "train"));
+    const tr = d.diet.filter(i => typeOf(i) === "train").length, rs = d.diet.filter(i => typeOf(i) === "rest").length;
+    const parts = []; if (tr) parts.push("يوم تمرين"); if (rs) parts.push("يوم راحة");
+    return (parts.join(" + ") || "خطة يومية") + " · " + N(+d.live.meals_per_day || 3) + " وجبات";
+  };
   function htmlCover(title, p, sub) {
     const d = document.createElement("div");
     d.className = "xp-page xp-cover";
@@ -371,7 +393,7 @@ table.xp-t td .xp-sub{display:block;color:#94A3B8;font-weight:500;font-size:10.5
     const isW = kind === "W";
     const pages = isW
       ? [htmlCover("برنامج التمرين", d.live, d.days.length + " أيام تدريب · " + (d.live.split_name || "")), ...workoutPages(d.live, d.days, d.plan)]
-      : [htmlCover("خطة التغذية", d.live, "خطة يومية"), ...dietPages(d.live, d.diet)];
+      : [htmlCover("خطة التغذية", d.live, dietSub(d)), ...dietPages(d.live, d.diet)];
     const w = window.open("", "_blank");
     if (!w) return say("المتصفح منع فتح نافذة المعاينة");
     w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(fileName(kind, d.live).replace(/\.pdf$/, ""))}</title>
