@@ -12,6 +12,8 @@
       var v=cards[i].querySelector(".v"); if(v) v.textContent=val;
       var s=cards[i].querySelector(".s");
       if(!s){ s=document.createElement("div"); s.className="s"; s.setAttribute("data-df","1"); cards[i].appendChild(s); }
+      /* the acc card is the dark orange one: its caption is light in every theme */
+      if(cards[i].classList.contains("acc")) s.style.color="rgba(255,255,255,.95)";
       s.textContent=cap; return;
     }
   }
