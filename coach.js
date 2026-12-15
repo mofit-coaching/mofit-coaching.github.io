@@ -345,7 +345,8 @@ async function setupDiet(el){
       const { error }=await sb.from("profiles").update({manual_p_g:P||null,manual_c_g:C||null,manual_f_g:F||null,manual_kcal:k}).eq("id",p.id);
       if(error) return toast(error.message);
       await refreshClient(); toast(`✓ اتحفظت · ${fmt(k)} kcal`); setupDiet(el); };
-    $("#mpClear").onclick=async()=>{ const { error }=await sb.from("profiles").update({manual_p_g:null,manual_c_g:null,manual_f_g:null}).eq("id",p.id);
+    const mc=$("#mpClear");
+    if(mc) mc.onclick=async()=>{ const { error }=await sb.from("profiles").update({manual_p_g:null,manual_c_g:null,manual_f_g:null}).eq("id",p.id);
       if(error) return toast(error.message);
       await refreshClient(); toast("✓ اتشالت · السعرات رجعت للحسبة التلقائية"); setupDiet(el); };
   }
