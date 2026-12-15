@@ -79,6 +79,16 @@ function planWeekList(p,sel){ const n=planWeeks(p); if(n) return [...Array(n)].m
 function currentWeek(p){ if(!p?.start_date) return 1; return Math.min(Math.max(Math.floor(daysBetween(p.start_date,today())/7)+1,1),maxWeek(p)); }
 function weekOfDate(p,iso){ if(!p?.start_date) return null; const w=Math.floor(daysBetween(p.start_date,iso)/7)+1; return w>=1&&w<=MAX_WEEKS?w:null; }
 const blockOf=w=>Math.ceil(Math.max(+w||1,1)/BLOCK), wInBlock=w=>((Math.max(+w||1,1)-1)%BLOCK)+1;
+
+/* The block-end review alert. It lives here, beside the block helpers, because pro.js draws the
+   coach dashboard and calls it while training.js (which used to define it) is still loading:
+   that load order threw "blockAlert is not defined" on every client card and dropped the line. */
+function blockAlert(c){
+  if(!c||!c.active||!c.start_date) return null;
+  const wk=currentWeek(c), b=blockOf(wk);
+  if(wInBlock(wk)<11 || maxWeek(c)<=b*BLOCK || (+c.reviewed_block||0)>=b) return null;
+  return {p:2, icon:"🔁", text:`البلوك ${b} بيخلص – راجع البرنامج`};
+}
 function blockWeeks(w,p){ const b=blockOf(w), mx=p?maxWeek(p):MAX_WEEKS; return [...Array(BLOCK)].map((_,i)=>(b-1)*BLOCK+i+1).filter(x=>x<=mx); }
 /* keep the week chips where they were after a re-render (RTL scroller resets to the start otherwise); no saved spot = centre the selected chip */
 function restoreWeekChips(root,saved){ const sc=[...(root||document).querySelectorAll(".scroller")].find(s=>s.querySelector("[data-w]")); if(!sc) return; if(saved!=null&&saved!==undefined){ sc.scrollLeft=saved; return; } const on=sc.querySelector(".chip.on"); if(on){ const dr=sc.getBoundingClientRect(), sr=on.getBoundingClientRect(); sc.scrollLeft=sc.scrollLeft+(sr.left-dr.left)-(sc.clientWidth-sr.width)/2; } }
