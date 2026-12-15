@@ -207,6 +207,60 @@ function setupData(el){
     await refreshClient(); toast("✓ اتحفظت"); render();
   };
 }
+/* ---------- in-app exercise picker (no window.prompt) ----------
+   Draws the name list from the form library (exdb-data.js → window.EXDB) plus any
+   exercise that already has a performance video, and shows the first Arabic cue
+   under each name so the coach can tell two similar movements apart. */
+function exdbNames(){
+  const set=new Set(Object.keys(window.EXDB||{}));
+  Object.keys(S.videos||{}).forEach(n=>set.add(n));
+  return [...set].sort((a,b)=>a.localeCompare(b,"en"));
+}
+function exdbCue(name){ const e=(window.EXDB||{})[name]; return (e&&e.s&&e.s[0])||""; }
+function openExercisePicker(onPick){
+  const lib=exdbNames();
+  const body=openSheet(`<div class="between" style="margin-bottom:8px"><b>➕ ضيف تمرين</b><button class="btn sm ghost" data-close aria-label="إغلاق">✕</button></div>
+    <input id="exQ" placeholder="🔍 اكتب اسم التمرين بالإنجليزي…" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <div class="hint" id="exCnt" style="margin-top:6px"></div>
+    <div id="exRes" style="margin-top:8px"></div>
+    <div style="margin-top:16px;border-top:1px solid var(--soft,#E2E8F0);padding-top:12px">
+      <label class="f">مش لاقيه في المكتبة؟ اكتبه بنفسك</label>
+      <div class="row"><input id="exFree" class="grow" placeholder="اسم التمرين" autocomplete="off" autocapitalize="characters"><button class="btn sm primary" id="exFreeAdd">إضافة</button></div>
+      <p class="hint" style="margin:6px 0 0">التمرين اللي مش في المكتبة بيتضاف عادي، بس من غير صور وشرح الأداء.</p>
+    </div>`);
+  const q=body.querySelector("#exQ"), res=body.querySelector("#exRes"), cnt=body.querySelector("#exCnt");
+  body.querySelector("[data-close]").onclick=closeSheet;
+  let shown=[];
+  const draw=()=>{
+    const t=q.value.trim();
+    cnt.textContent=t?`${shown.length} نتيجة`:`${lib.length} تمرين في مكتبة الأداء`;
+    res.innerHTML=shown.length?shown.slice(0,60).map((n,i)=>{
+        const cue=exdbCue(n), hasVid=!!(S.videos&&S.videos[n]);
+        return `<div class="food-r" data-i="${i}"><div class="fi">🏋️</div><div class="nm"><b>${esc(n)}</b>${cue?`<small>${esc(cue)}</small>`:(hasVid?`<small>🎬 فيديو الأداء متاح</small>`:`<small>من غير شرح أداء في المكتبة</small>`)}</div></div>`;
+      }).join("")
+      :emptyBox("🔎","مفيش تمرين بالاسم ده في المكتبة — اكتبه في الخانة تحت.");
+    res.querySelectorAll("[data-i]").forEach(d=>d.onclick=()=>{ const n=shown[+d.dataset.i]; if(!n) return; closeSheet(); onPick(n); });
+  };
+  const run=()=>{ const raw=q.value.trim(), t=raw.toUpperCase();
+    shown=!t?lib.slice():lib.filter(n=>n.includes(t)||exdbCue(n).includes(raw));
+    draw(); };
+  q.oninput=run; run();
+  setTimeout(()=>{ try{ q.focus({preventScroll:true}); }catch(e){} },120);
+  body.querySelector("#exFreeAdd").onclick=()=>{ const v=body.querySelector("#exFree").value.trim(); if(!v) return toast("اكتب اسم التمرين"); closeSheet(); onPick(v.toUpperCase()); };
+}
+/* in-app replacement for the "name this coach program" prompt */
+function openProgramNameSheet(def,onSave){
+  const body=openSheet(`<div class="between" style="margin-bottom:10px"><b>💾 حفظ كبرنامج كوتش</b><button class="btn sm ghost" data-close aria-label="إغلاق">✕</button></div>
+    <label class="f">اسم البرنامج (هيظهر في قايمة أنظمة التمرين لكل العملاء)</label>
+    <input id="tpName" maxlength="80" autocomplete="off" value="${esc(def)}">
+    <p class="hint">هيتحفظ بكل الأيام اللي فيها تمارين دلوقتي، بنفس المجموعات والعدات والرير والملاحظات.</p>
+    <button class="btn primary block" id="tpSave" style="margin-top:12px">حفظ</button>`);
+  body.querySelector("[data-close]").onclick=closeSheet;
+  const inp=body.querySelector("#tpName");
+  setTimeout(()=>{ try{ inp.focus({preventScroll:true}); inp.select(); }catch(e){} },120);
+  body.querySelector("#tpSave").onclick=async()=>{ const name=inp.value.trim(); if(!name) return toast("اكتب اسم البرنامج"); await onSave(name); };
+}
+
 function setupProgram(el){
   const p=S.client, days=[...new Set(S.program.map(e=>e.day_no))].sort((a,b)=>a-b);
   if(S._bcid!==p.id){ S._bcid=p.id; S.day=days[0]||1; }
@@ -271,14 +325,15 @@ function setupProgram(el){
     d.querySelector("[data-up]").onclick=()=>move(-1); d.querySelector("[data-dn]").onclick=()=>move(1);
     list.appendChild(d);
   });
-  $("#exAdd").onclick=async()=>{ const name=prompt("اسم التمرين"); if(!name) return;
+  $("#exAdd").onclick=()=>openExercisePicker(async picked=>{
+    const name=String(picked||"").trim(); if(!name) return;
     const L=LEVELS[p.level]||LEVELS["متوسط"], c=isCompound(name.toUpperCase());
-    const { data, error } = await sb.from("program_exercises").insert({client_id:p.id,day_no:S.day,position:exs.length,name:name.trim().toUpperCase(),sets:3,target_reps:c?"6-10":"10-15",target_rir:c?L.rir.c:L.rir.i,rest_sec:c?L.rest.c:L.rest.i,tempo:c?L.tempo.c:L.tempo.i,day_label:dayLabel(S.day)||null}).select().single();
-    if(error) return toast(error.message); S.program.push(data); setupProgram(el); };
-  $("#tplSave")&&($("#tplSave").onclick=async()=>{ const name=prompt("اسم برنامج الكوتش", p.split_name||"برنامج الكوتش"); if(!name) return;
+    const { data, error } = await sb.from("program_exercises").insert({client_id:p.id,day_no:S.day,position:exs.length,name:name.toUpperCase(),sets:3,target_reps:c?"6-10":"10-15",target_rir:c?L.rir.c:L.rir.i,rest_sec:c?L.rest.c:L.rest.i,tempo:c?L.tempo.c:L.tempo.i,day_label:dayLabel(S.day)||null}).select().single();
+    if(error) return toast(error.message); S.program.push(data); toast("✓ "+name.toUpperCase()+" اتضاف"); setupProgram(el); });
+  $("#tplSave")&&($("#tplSave").onclick=()=>openProgramNameSheet(p.split_name||"برنامج الكوتش", async name=>{
     const ds=[...new Set(S.program.map(e=>e.day_no))].sort((a,b)=>a-b);
     const plan=ds.map(d=>({label:dayLabel(d)||("Day "+d), ex:S.program.filter(e=>e.day_no===d).map(e=>[e.name,e.sets,e.target_reps,e.target_rir,e.rest_sec,e.tempo,e.notes,e.video_url])}));
-    const { error } = await sb.from("program_templates").insert({name:name.trim(),days:ds.length,plan}); if(error) return toast(error.message); await loadCoachTemplates(); toast("✓ اتحفظ كبرنامج كوتش"); });
+    const { error } = await sb.from("program_templates").insert({name:name.trim(),days:ds.length,plan}); if(error) return toast(error.message); await loadCoachTemplates(); closeSheet(); toast("✓ اتحفظ كبرنامج كوتش"); }));
 }
 const WEEKDAYS=["الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
 function weekEditor(host, panel){
