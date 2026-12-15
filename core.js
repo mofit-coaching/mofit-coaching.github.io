@@ -102,11 +102,21 @@ function blockNavHTML(sel,p){
     <b>البلوك ${b}<small>أسابيع ${r[0]}–${r[r.length-1]}</small></b>
     <button class="chip" ${b<last?`data-w="${go(b+1)}"`:"disabled"}>التالي ←</button></div>`;
 }
+/* Macros typed by hand: protein and carbs are 4 kcal per gram, fat is 9.
+   When the coach enters the three grams the calorie total is exactly their
+   sum, so the plan's calories and its macros can never disagree. */
+function macroKcal(P,C,F){ return Math.round((+P||0)*4+(+C||0)*4+(+F||0)*9); }
+function hasManualMacros(p){ return !!(p&&((+p.manual_p_g>0)||(+p.manual_c_g>0)||(+p.manual_f_g>0))); }
 function targets(p){
   const r={bmr:null,tdee:null,kcal:null,P:null,C:null,F:null};
   if(p.sex&&p.age&&p.height_cm&&p.start_weight){
     r.bmr=10*p.start_weight+6.25*p.height_cm-5*p.age+(p.sex==="ذكر"?5:-161);
     r.tdee=r.bmr*(+p.activity_factor||1.2);
+  }
+  if(hasManualMacros(p)){
+    r.P=+p.manual_p_g>0?+p.manual_p_g:0; r.C=+p.manual_c_g>0?+p.manual_c_g:0; r.F=+p.manual_f_g>0?+p.manual_f_g:0;
+    r.kcal=macroKcal(r.P,r.C,r.F);
+    return r;
   }
   r.kcal = p.manual_kcal ? +p.manual_kcal : (r.tdee? r.tdee*(1+(+p.goal_adj||0)) : null);
   if(r.kcal){
@@ -150,6 +160,18 @@ function microRow(name, r, unit="جم"){
 }
 function microStrip(items){
   return `<div class="micro-strip">${microRow("دهون مشبعة", microTotal(items,"sat_fat_g"))}${microRow("سكريات كلية", microTotal(items,"sugar_g"))}</div>`;
+}
+/* ---------- rest day / workout day ---------- */
+const DAY_TYPES=[["train","يوم تمرين"],["rest","يوم راحة"]];
+function planType(i){ return (i&&i.day_type)==="rest"?"rest":"train"; }
+function planTypeLabel(t){ return t==="rest"?"يوم راحة":"يوم تمرين"; }
+/* Which plan a date asks for: a day the program trains on is a workout day. */
+function planTypeForDate(p,date){
+  const days=[...new Set((S.program||[]).map(e=>e.day_no))].sort((a,b)=>a-b);
+  if(!days.length) return "train";
+  const start=(p&&p.start_date)||today();
+  const n=((daysBetween(start,date||today())%7)+7)%7+1;
+  return days.includes(n)?"train":"rest";
 }
 function mealName(p,m){ return (p.meal_names&&p.meal_names[m-1]) || ["الفطار","الغدا","العشا","سناك 1","سناك 2","وجبة 6","وجبة 7","وجبة 8"][m-1]; }
 function dayLabel(d){ const e=S.program.find(x=>x.day_no===d&&x.day_label); return e?e.day_label:""; }

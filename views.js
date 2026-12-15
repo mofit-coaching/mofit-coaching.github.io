@@ -658,21 +658,23 @@ async function viewFood(el){ if(S.dietPending){ el.innerHTML=planningCard("food"
 async function renderMeals(el,{mode}){
   const p=S.client, t=targets(p), meals=Math.max(1,Math.min(+p.meals_per_day||3,8)), planMode=mode==="plan";
   el.innerHTML=(planMode?"":`<div class="card"><div class="between"><button class="btn sm" id="dPrev">→</button><div style="text-align:center"><b>${niceDate(S.date)}</b><div class="muted num">${S.date}</div></div><button class="btn sm" id="dNext">←</button></div>
-      <label class="datejump"><input type="date" id="fDate" value="${S.date}" aria-label="اختار اليوم"><span class="datejump-txt">📅 ${new Date(S.date+"T00:00:00").toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></label><button class="btn sm navy block" id="cpY" style="margin-top:8px">📋 نسخ أكل إمبارح</button><button class="btn sm block" id="wkV" style="margin-top:8px">📊 ملخص الأسبوع</button></div>`)+`<div class="card dark" id="fTot"></div><div id="meals"></div>`;
+      <label class="datejump"><input type="date" id="fDate" value="${S.date}" aria-label="اختار اليوم"><span class="datejump-txt">📅 ${new Date(S.date+"T00:00:00").toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></label><button class="btn sm navy block" id="cpY" style="margin-top:8px">📋 نسخ أكل إمبارح</button><button class="btn sm block" id="wkV" style="margin-top:8px">📊 ملخص الأسبوع</button></div>`)+`<div id="dtBar"></div><div class="card dark" id="fTot"></div><div id="meals"></div>`;
   if(!planMode){
-    $("#fDate").onchange=e=>{S.date=e.target.value; renderMeals(el,{mode});};
-    $("#dPrev").onclick=()=>{S.date=addDays(S.date,-1); renderMeals(el,{mode});};
-    $("#dNext").onclick=()=>{S.date=addDays(S.date,1); renderMeals(el,{mode});};
+    $("#fDate").onchange=e=>{S.date=e.target.value; S.clientDayType=null; renderMeals(el,{mode});};
+    $("#dPrev").onclick=()=>{S.date=addDays(S.date,-1); S.clientDayType=null; renderMeals(el,{mode});};
+    $("#dNext").onclick=()=>{S.date=addDays(S.date,1); S.clientDayType=null; renderMeals(el,{mode});};
     $("#cpY").onclick=async()=>{ const b=$("#cpY"); b.disabled=true; b.textContent="⏳ بنسخ…";
       const yd=addDays(S.date,-1);
       const { data:ydItems, error:yErr }=await sb.from("meal_items").select("*").eq("client_id",p.id).eq("log_date",yd).order("created_at");
       if(yErr){ toast(yErr.message); b.disabled=false; b.textContent="📋 نسخ أكل إمبارح"; return; }
       if(!ydItems||!ydItems.length){ toast("مفيش أكل متسجل إمبارح"); b.disabled=false; b.textContent="📋 نسخ أكل إمبارح"; return; }
-      const have=new Set(items.map(i=>i.meal_no+"|"+i.food_id+"|"+(+i.qty)));
-      const todo=ydItems.filter(i=>!have.has(i.meal_no+"|"+i.food_id+"|"+(+i.qty)));
+      const { data:todayItems }=await sb.from("meal_items").select("meal_no,day_type,food_id,qty").eq("client_id",p.id).eq("log_date",S.date);
+      const key=i=>planType(i)+"|"+i.meal_no+"|"+i.food_id+"|"+(+i.qty);
+      const have=new Set((todayItems||[]).map(key));
+      const todo=ydItems.filter(i=>!have.has(key(i)));
       if(!todo.length){ toast("أكل إمبارح متسجل هنا بالفعل ✓"); b.disabled=false; b.textContent="📋 نسخ أكل إمبارح"; return; }
       let done=0;
-      for(const i of todo){ const rec={id:crypto.randomUUID(),client_id:p.id,log_date:S.date,meal_no:i.meal_no,food_id:i.food_id,food_name:i.food_name,unit:i.unit,qty:i.qty,kcal:i.kcal,protein:i.protein,carbs:i.carbs,fat:i.fat}; MIN_KEYS.forEach(([k])=>{ if(i[k]!==undefined) rec[k]=i[k]; });
+      for(const i of todo){ const rec={id:crypto.randomUUID(),client_id:p.id,log_date:S.date,meal_no:i.meal_no,day_type:planType(i),food_id:i.food_id,food_name:i.food_name,unit:i.unit,qty:i.qty,kcal:i.kcal,protein:i.protein,carbs:i.carbs,fat:i.fat}; MIN_KEYS.forEach(([k])=>{ if(i[k]!==undefined) rec[k]=i[k]; });
         const { error:cErr }=await dbWrite({op:"insert",table:"meal_items",row:rec}); if(cErr){ toast(cErr.message); break; } done++; }
       if(done) toast(`✓ اتنسخ ${done} صنف من إمبارح`);
       renderMeals(el,{mode}); };
@@ -684,19 +686,34 @@ async function renderMeals(el,{mode}){
   if(!el.isConnected) return; /* user switched tab while loading */
   const plan=pl.data||[], items=lg.data||[];
   if(!planMode&&S.me.role!=="coach"&&!plan.length) el.insertAdjacentHTML("afterbegin",planningCard("food").replace("plan-wait","plan-wait slim"));
-  const drawTot=()=>{ const mt=macroTotals(planMode?plan:items), tot=mt.tot;
-    const remTxt=planMode?"مقارنة بأهداف العميل":(t.kcal?((mt.miss.kcal>0?"المتبقي: ≤ ":"المتبقي: ")+fmt(t.kcal-tot.kcal)+" kcal"):"—");
-    $("#fTot").innerHTML=`<div class="card-h"><div class="ic">${planMode?"📋":"🔥"}</div><h2>${planMode?"إجمالي الخطة":"ملخص اليوم"}<small>${remTxt}</small></h2></div>
+  /* يوم تمرين / يوم راحة: the coach edits both from here, the client picks the one
+     that matches the day he is looking at. */
+  let dt = planMode ? (S.planDayType==="rest"?"rest":"train") : (S.clientDayType||planTypeForDate(p,S.date));
+  const planNow=()=>plan.filter(i=>planType(i)===dt);
+  const drawDayBar=()=>{ const host=$("#dtBar"); if(!host) return;
+    const cnt=k=>plan.filter(i=>planType(i)===k).length;
+    const todayType=planTypeForDate(p,S.date), isToday=S.date===today();
+    host.innerHTML=`<div class="row" style="gap:8px;margin:0 2px 10px">${DAY_TYPES.map(([k,l])=>`<button type="button" class="chip ${dt===k?"on":""}" data-dt="${k}" style="flex:1;min-height:44px;line-height:1.25">${l}<br><small style="opacity:.75;font-weight:600">${cnt(k)?cnt(k)+" صنف":"فاضية"}${(!planMode&&isToday&&todayType===k)?" · النهارده":""}</small></button>`).join("")}</div>`;
+    host.querySelectorAll("[data-dt]").forEach(b=>b.onclick=()=>{ dt=b.dataset.dt; if(planMode) S.planDayType=dt; else S.clientDayType=dt; renderMeals(el,{mode}); });
+    if(planMode){ host.insertAdjacentHTML("beforeend",`<p class="hint" style="margin:0 4px 10px">تعدّل اليومين من هنا – دوس على اليوم اللي عايز تشتغل عليه، والاتنين بيتحفظوا للعميل.</p>`); }
+    else if(!planNow().length&&plan.length){
+      host.insertAdjacentHTML("beforeend",`<div class="card" style="margin:0 0 10px"><p class="hint" style="margin:0">الكوتش لسه محددش خطة ${planTypeLabel(dt)} – سجّل اللي بتاكله عادي، أو دوس على ${planTypeLabel(dt==="rest"?"train":"rest")}.</p></div>`);
+    }
+  };
+  drawDayBar();
+  const drawTot=()=>{ const mt=macroTotals(planMode?planNow():items), tot=mt.tot;
+    const remTxt=planMode?("إجمالي "+planTypeLabel(dt)+" · مقارنة بأهداف العميل"+(!planNow().length?" · لسه فاضية":"")):(t.kcal?((mt.miss.kcal>0?"المتبقي: ≤ ":"المتبقي: ")+fmt(t.kcal-tot.kcal)+" kcal"):"—");
+    $("#fTot").innerHTML=`<div class="card-h"><div class="ic">${planMode?"📋":"🔥"}</div><h2>${planMode?("إجمالي "+planTypeLabel(dt)):"ملخص اليوم"}<small>${remTxt}</small></h2></div>
       <div style="display:flex;gap:16px;align-items:center">${ring(tot.kcal,t.kcal||1,{size:112,track:"rgba(255,255,255,.15)",label:partLabel(tot.kcal,mt.miss.kcal),sub:"من "+fmt(t.kcal),textColor:"#fff"})}
-      <div style="flex:1;color:#fff">${macroRow("بروتين",tot.P,t.P,"جم","",mt.miss.P)}${macroRow("كارب",tot.C,t.C,"جم","",mt.miss.C)}${macroRow("دهون",tot.F,t.F,"جم","",mt.miss.F)}</div></div>${microStrip(planMode?plan:items)}${mt.part?`<div class="part-note">علامة + معناها المجموع على الأقل: فيه صنف مسجّل من غير القيمة دي.</div>`:""}${planMode?mineralTotHTML(plan,"الخطة",p,t.kcal):mineralTotHTML(items,"اللي اتاكل النهارده",p,t.kcal)}${(()=>{ const b=fbTotal(planMode?plan:items); if(!b.known) return "";
+      <div style="flex:1;color:#fff">${macroRow("بروتين",tot.P,t.P,"جم","",mt.miss.P)}${macroRow("كارب",tot.C,t.C,"جم","",mt.miss.C)}${macroRow("دهون",tot.F,t.F,"جم","",mt.miss.F)}</div></div>${microStrip(planMode?planNow():items)}${mt.part?`<div class="part-note">علامة + معناها المجموع على الأقل: فيه صنف مسجّل من غير القيمة دي.</div>`:""}${planMode?mineralTotHTML(planNow(),planTypeLabel(dt),p,t.kcal):mineralTotHTML(items,"اللي اتاكل النهارده",p,t.kcal)}${(()=>{ const b=fbTotal(planMode?planNow():items); if(!b.known) return "";
         return `<div style="color:#fff;opacity:.9;margin-top:8px;font-size:.86rem">${planMode?"تقدير تكلفة الخطة في اليوم":"تقدير تكلفة اللي اتاكل"}: <b>${fbMoney(b.cost)}</b>${b.unknown?` <span style="opacity:.7">· ${b.unknown} صنف من غير سعر</span>`:""}</div>`; })()}`; };
   drawTot();
   const wrap=$("#meals");
   for(let m=1;m<=meals;m++){
     const box=document.createElement("div"); box.className="meal"; let edit=planMode, qEdit=null;
     const draw=()=>{
-      const mp=plan.filter(i=>i.meal_no===m), ml=items.filter(i=>i.meal_no===m);
-      const used=new Set(); const match=pi=>{ const x=ml.find(l=>!used.has(l.id)&&l.food_id===pi.food_id); if(x){used.add(x.id);} return x; };
+      const mp=plan.filter(i=>planType(i)===dt&&i.meal_no===m), ml=items.filter(i=>i.meal_no===m);
+      const used=new Set(); const match=pi=>{ const x=ml.find(l=>!used.has(l.id)&&planType(l)===dt&&l.food_id===pi.food_id); if(x){used.add(x.id);} return x; };
       const planRows=mp.map(pi=>({pi, hit:planMode?null:match(pi)}));
       const extras=ml.filter(l=>!used.has(l.id));
       const sPlan=sumMacros(mp), sEat=sumMacros(ml);
@@ -711,7 +728,7 @@ async function renderMeals(el,{mode}){
         ${!mp.length&&!ml.length&&!edit?`<div class="item"><span class="muted">مفيش أصناف لسه</span></div>`:""}
         <div class="meal-f">${edit?`<button class="btn sm navy grow" data-padd>+ صنف للخطة</button>`:`${mp.length?`<button class="btn sm grow" data-all>✓ أكلت الوجبة كلها</button>`:""}<button class="btn sm primary grow" data-ladd>+ سجّل صنف</button>`}</div>`;
       box.querySelector("[data-edit]")&&(box.querySelector("[data-edit]").onclick=()=>{edit=!edit; draw();});
-      const logOne=async pi=>{ const rec={id:crypto.randomUUID(),client_id:p.id,log_date:S.date,meal_no:m,food_id:pi.food_id,food_name:pi.food_name,unit:pi.unit,qty:pi.qty,kcal:pi.kcal,protein:pi.protein,carbs:pi.carbs,fat:pi.fat}; MIN_KEYS.forEach(([k])=>{ if(pi[k]!==undefined) rec[k]=pi[k]; });
+      const logOne=async pi=>{ const rec={id:crypto.randomUUID(),client_id:p.id,log_date:S.date,meal_no:m,day_type:planType(pi),food_id:pi.food_id,food_name:pi.food_name,unit:pi.unit,qty:pi.qty,kcal:pi.kcal,protein:pi.protein,carbs:pi.carbs,fat:pi.fat}; MIN_KEYS.forEach(([k])=>{ if(pi[k]!==undefined) rec[k]=pi[k]; });
         const { data:ins, error } = await dbWrite({op:"insert",table:"meal_items",row:rec}); if(error){ toast(error.message); return; } items.push(ins); };
       box.querySelectorAll("[data-swap]").forEach(b=>b.onclick=()=>{ const pi=plan.find(i=>i.id===b.dataset.swap);
         openFoodPicker("تبديل "+pi.food_name, async(food,qty)=>{ const upd={food_id:food.id,food_name:food.name,unit:food.unit,qty,...foodCalc(food,qty),...mineralCalc(food,qty)};
@@ -744,17 +761,17 @@ async function renderMeals(el,{mode}){
         if(hit) return qOpen("p:"+pi.id,pi.food_name,src,{save:async v=>{ const upd=scaleQty(src,v); const {error}=await sb.from("meal_items").update(upd).eq("id",hit.id); if(error) return error; Object.assign(hit,upd); return null; }});
         if(planMode||edit||coach) return qOpen("p:"+pi.id,pi.food_name,src,{save:async v=>{ const upd=scaleQty(pi,v); const {error}=await sb.from("diet_plan_items").update(upd).eq("id",pi.id); if(error) return error; Object.assign(pi,upd); return null; }});
         qOpen("p:"+pi.id,pi.food_name,src,{label:"سجّل",toast:"✓ اتسجل بالكمية دي",save:async v=>{ const upd=scaleQty(pi,v);
-          const rec=Object.assign({id:crypto.randomUUID(),client_id:p.id,log_date:S.date,meal_no:m,food_id:pi.food_id,food_name:pi.food_name,unit:pi.unit||"جم"},upd);
+          const rec=Object.assign({id:crypto.randomUUID(),client_id:p.id,log_date:S.date,meal_no:m,day_type:planType(pi),food_id:pi.food_id,food_name:pi.food_name,unit:pi.unit||"جم"},upd);
           const {data:ins,error}=await dbWrite({op:"insert",table:"meal_items",row:rec}); if(error) return error; items.push(ins||rec); return null; }}); });
       box.querySelectorAll("[data-ql]").forEach(b=>b.onclick=()=>{ const it=items.find(i=>i.id===b.dataset.ql); if(!it) return;
         qOpen("l:"+it.id,it.food_name,it,{save:async v=>{ const upd=scaleQty(it,v); const {error}=await sb.from("meal_items").update(upd).eq("id",it.id); if(error) return error; Object.assign(it,upd); return null; }}); });
       box.querySelectorAll("[data-ldel]").forEach(b=>b.onclick=async()=>{ const { error } = await sb.from("meal_items").delete().eq("id",b.dataset.ldel); if(error) return toast(error.message); items.splice(items.findIndex(i=>i.id===b.dataset.ldel),1); draw(); drawTot(); });
       box.querySelectorAll("[data-pdel]").forEach(b=>b.onclick=async()=>{ const { error } = await sb.from("diet_plan_items").delete().eq("id",b.dataset.pdel); if(error) return toast(error.message); plan.splice(plan.findIndex(i=>i.id===b.dataset.pdel),1); draw(); drawTot(); });
       box.querySelector("[data-ladd]")&&(box.querySelector("[data-ladd]").onclick=()=>openFoodPicker("سجّل في "+mealName(p,m), async(food,qty)=>{
-        const { data:ins, error } = await sb.from("meal_items").insert({client_id:p.id,log_date:S.date,meal_no:m,food_id:food.id||null,food_name:food.name,unit:food.unit,qty,...foodCalc(food,qty),...mineralCalc(food,qty)}).select().single();
+        const { data:ins, error } = await sb.from("meal_items").insert({client_id:p.id,log_date:S.date,meal_no:m,day_type:dt,food_id:food.id||null,food_name:food.name,unit:food.unit,qty,...foodCalc(food,qty),...mineralCalc(food,qty)}).select().single();
         if(error) return toast(error.message); items.push(ins); draw(); drawTot(); toast("✓ اتسجل"); },{quick:true}));
       box.querySelector("[data-padd]")&&(box.querySelector("[data-padd]").onclick=()=>openFoodPicker("أضف لخطة "+mealName(p,m), async(food,qty)=>{
-        const { data:ins, error } = await sb.from("diet_plan_items").insert({client_id:p.id,meal_no:m,position:mp.length,food_id:food.id,food_name:food.name,unit:food.unit,qty,...foodCalc(food,qty),...mineralCalc(food,qty)}).select().single();
+        const { data:ins, error } = await sb.from("diet_plan_items").insert({client_id:p.id,meal_no:m,day_type:dt,position:mp.length,food_id:food.id,food_name:food.name,unit:food.unit,qty,...foodCalc(food,qty),...mineralCalc(food,qty)}).select().single();
         if(error) return toast(error.message); plan.push(ins); draw(); drawTot(); toast("✓ اتضاف للخطة"); }));
     };
     draw(); wrap.appendChild(box);

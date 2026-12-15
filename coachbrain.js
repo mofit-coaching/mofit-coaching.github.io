@@ -200,7 +200,7 @@ function coachBrainFoodSuggestions(p,plan,logs,t){
       before:"مش في الخطة",
       after:`${esc(mealName(p,meal))} · ${brainQty(want,ref.unit)} · ${fmt((+ref.kcal||0)*r)} kcal`,
       note:"بيتضاف كصنف جديد في الخطة – تقدر تشيله بضغطة من شاشة الخطة",
-      run:async()=>{ const { error }=await sb.from("diet_plan_items").insert({ client_id:p.id, meal_no:meal,
+      run:async()=>{ const { error }=await sb.from("diet_plan_items").insert({ client_id:p.id, meal_no:meal, day_type:"train",
         position:plan.filter(x=>+x.meal_no===+meal).length, food_id:ref.food_id||null, food_name:ref.food_name, unit:ref.unit||"جم", qty:want,
         kcal:+((+ref.kcal||0)*r).toFixed(1), protein:+((+ref.protein||0)*r).toFixed(1),
         carbs:+((+ref.carbs||0)*r).toFixed(1), fat:+((+ref.fat||0)*r).toFixed(1) }); return error||null; } });
@@ -228,13 +228,13 @@ async function viewBrain(el){
   const minW=Math.max(1,wk-8);
   const [{ data:sets, error }, { data:plan }, { data:mlogs }] = await Promise.all([
     sb.from("set_logs").select("exercise_id,week,set_no,reps,weight,rir,failure").eq("client_id",p.id).gte("week",minW).range(0,4999),
-    sb.from("diet_plan_items").select("id,meal_no,position,food_id,food_name,unit,qty,kcal,protein,carbs,fat").eq("client_id",p.id).order("meal_no").order("position").range(0,1999),
+    sb.from("diet_plan_items").select("id,meal_no,day_type,position,food_id,food_name,unit,qty,kcal,protein,carbs,fat").eq("client_id",p.id).order("meal_no").order("position").range(0,1999),
     sb.from("meal_items").select("log_date,meal_no,food_id,food_name,unit,qty,kcal,protein,carbs,fat").eq("client_id",p.id).gte("log_date",brainDaysBack(28)).range(0,4999) ]);
   if(error){ $("#brainList").innerHTML=`<p class="hint">تعذر التحميل: ${esc(error.message)}</p>`; return; }
   const dismissed=brainDismissedSet(p.id);
   const sug=[
     ...coachBrainSuggestions(p,S.program,sets||[],S.overview?.[p.id]?.weights,S.overview?.[p.id]?.adherence7).map(s=>({...s, sec:"🏋️ التمرين"})),
-    ...coachBrainFoodSuggestions(p,plan||[],mlogs||[]).map(s=>({...s, sec:"🍽️ الأكل"}))
+    ...coachBrainFoodSuggestions(p,(plan||[]).filter(r=>planType(r)==="train"),mlogs||[]).map(s=>({...s, sec:"🍽️ الأكل (يوم التمرين)"}))
   ].filter(s=>!dismissed.has(brainKey(s)));
   const host=$("#brainList");
   if(!sug.length){
