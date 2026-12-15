@@ -210,33 +210,56 @@ function setupData(el){
 /* ---------- in-app exercise picker (no window.prompt) ----------
    Draws the name list from the form library (exdb-data.js → window.EXDB) plus any
    exercise that already has a performance video, and shows the first Arabic cue
-   under each name so the coach can tell two similar movements apart. */
+   under each name so the coach can tell two similar movements apart.
+   The panel paints its own dark surface so it stays readable in every theme. */
 function exdbNames(){
   const set=new Set(Object.keys(window.EXDB||{}));
   Object.keys(S.videos||{}).forEach(n=>set.add(n));
   return [...set].sort((a,b)=>a.localeCompare(b,"en"));
 }
 function exdbCue(name){ const e=(window.EXDB||{})[name]; return (e&&e.s&&e.s[0])||""; }
+function expickCSS(){
+  if(document.getElementById("expickCSS")) return;
+  const st=document.createElement("style"); st.id="expickCSS";
+  st.textContent=`.expick{margin:-8px -16px calc(-20px - env(safe-area-inset-bottom));padding:14px 16px calc(22px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#121E38,#0D1730);color:#F1F5F9;border-radius:26px 26px 0 0}
+  .expick .between b{color:#F8FAFC}
+  .expick .sub-lbl{color:#9FB0D0;font-size:.74rem;font-weight:600}
+  .expick input{background:#16223D!important;color:#F1F5F9!important;border:1px solid #2A3C64!important;box-shadow:none!important}
+  .expick input::placeholder{color:#7F8FB3}
+  .expick .hint,.expick p{color:#9FB0D0}
+  .expick label.f{color:#C7D3EA}
+  .expick .btn.ghost{color:#C7D3EA;border-color:#2A3C64}
+  .expick .exr{display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;cursor:pointer;border:1.5px solid transparent;transition:background .15s}
+  .expick .exr:active{background:rgba(249,115,22,.14)}
+  .expick .exr .fi{width:40px;height:40px;border-radius:12px;background:rgba(249,115,22,.16);color:#FDBA74;display:grid;place-items:center;flex:none}
+  .expick .exr .fi svg{width:20px;height:20px;stroke:currentColor;fill:none}
+  .expick .exr .nm{flex:1;min-width:0;font-size:.86rem}
+  .expick .exr .nm b{display:block;color:#F8FAFC;font-weight:700;letter-spacing:.2px}
+  .expick .exr .nm small{display:block;color:#9FB0D0;font-size:.75rem;line-height:1.65;margin-top:2px}
+  .expick .empty{color:#9FB0D0}
+  .expick .sep{border-top:1px solid #24365B;margin-top:14px;padding-top:12px}`;
+  document.head.appendChild(st);
+}
 function openExercisePicker(onPick){
-  const lib=exdbNames();
-  const body=openSheet(`<div class="between" style="margin-bottom:8px"><b>➕ ضيف تمرين</b><button class="btn sm ghost" data-close aria-label="إغلاق">✕</button></div>
+  const lib=exdbNames(), lbl=(typeof dayLabel==="function"&&dayLabel(S.day))||"";
+  const body=openSheet(`<div class="expick"><div class="between" style="margin-bottom:8px"><div><b>➕ ضيف تمرين</b><div class="sub-lbl">يوم ${S.day}${lbl?" · "+esc(lbl):""}</div></div><button class="btn sm ghost" data-close aria-label="إغلاق">✕</button></div>
     <input id="exQ" placeholder="🔍 اكتب اسم التمرين بالإنجليزي…" autocomplete="off" autocapitalize="characters" spellcheck="false">
     <div class="hint" id="exCnt" style="margin-top:6px"></div>
     <div id="exRes" style="margin-top:8px"></div>
-    <div style="margin-top:16px;border-top:1px solid var(--soft,#E2E8F0);padding-top:12px">
+    <div class="sep">
       <label class="f">مش لاقيه في المكتبة؟ اكتبه بنفسك</label>
       <div class="row"><input id="exFree" class="grow" placeholder="اسم التمرين" autocomplete="off" autocapitalize="characters"><button class="btn sm primary" id="exFreeAdd">إضافة</button></div>
-      <p class="hint" style="margin:6px 0 0">التمرين اللي مش في المكتبة بيتضاف عادي، بس من غير صور وشرح الأداء.</p>
-    </div>`);
+      <p class="hint" style="margin:6px 0 0">التمرين اللي مش في المكتبة بيتضاف عادي، بس من غير صور وشرح أداء.</p>
+    </div></div>`);
+  expickCSS();
   const q=body.querySelector("#exQ"), res=body.querySelector("#exRes"), cnt=body.querySelector("#exCnt");
   body.querySelector("[data-close]").onclick=closeSheet;
   let shown=[];
   const draw=()=>{
-    const t=q.value.trim();
-    cnt.textContent=t?`${shown.length} نتيجة`:`${lib.length} تمرين في مكتبة الأداء`;
+    cnt.textContent=q.value.trim()?`${shown.length} نتيجة`:`${lib.length} تمرين في مكتبة الأداء`;
     res.innerHTML=shown.length?shown.slice(0,60).map((n,i)=>{
         const cue=exdbCue(n), hasVid=!!(S.videos&&S.videos[n]);
-        return `<div class="food-r" data-i="${i}"><div class="fi">🏋️</div><div class="nm"><b>${esc(n)}</b>${cue?`<small>${esc(cue)}</small>`:(hasVid?`<small>🎬 فيديو الأداء متاح</small>`:`<small>من غير شرح أداء في المكتبة</small>`)}</div></div>`;
+        return `<div class="exr" data-i="${i}"><div class="fi">🏋️</div><div class="nm"><b>${esc(n)}</b><small>${cue?esc(cue):(hasVid?"🎬 فيديو الأداء متاح":"من غير شرح أداء في المكتبة")}</small></div></div>`;
       }).join("")
       :emptyBox("🔎","مفيش تمرين بالاسم ده في المكتبة — اكتبه في الخانة تحت.");
     res.querySelectorAll("[data-i]").forEach(d=>d.onclick=()=>{ const n=shown[+d.dataset.i]; if(!n) return; closeSheet(); onPick(n); });
@@ -250,11 +273,12 @@ function openExercisePicker(onPick){
 }
 /* in-app replacement for the "name this coach program" prompt */
 function openProgramNameSheet(def,onSave){
-  const body=openSheet(`<div class="between" style="margin-bottom:10px"><b>💾 حفظ كبرنامج كوتش</b><button class="btn sm ghost" data-close aria-label="إغلاق">✕</button></div>
+  const body=openSheet(`<div class="expick"><div class="between" style="margin-bottom:10px"><b>💾 حفظ كبرنامج كوتش</b><button class="btn sm ghost" data-close aria-label="إغلاق">✕</button></div>
     <label class="f">اسم البرنامج (هيظهر في قايمة أنظمة التمرين لكل العملاء)</label>
     <input id="tpName" maxlength="80" autocomplete="off" value="${esc(def)}">
     <p class="hint">هيتحفظ بكل الأيام اللي فيها تمارين دلوقتي، بنفس المجموعات والعدات والرير والملاحظات.</p>
-    <button class="btn primary block" id="tpSave" style="margin-top:12px">حفظ</button>`);
+    <button class="btn primary block" id="tpSave" style="margin-top:12px">حفظ</button></div>`);
+  expickCSS();
   body.querySelector("[data-close]").onclick=closeSheet;
   const inp=body.querySelector("#tpName");
   setTimeout(()=>{ try{ inp.focus({preventScroll:true}); inp.select(); }catch(e){} },120);
