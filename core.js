@@ -104,20 +104,32 @@ function blockNavHTML(sel,p){
 }
 /* Macros typed by hand: protein and carbs are 4 kcal per gram, fat is 9.
    When the coach enters the three grams the calorie total is exactly their
-   sum, so the plan's calories and its macros can never disagree. */
+   sum, so the plan's calories and its macros can never disagree. The grams are
+   kept per day type, so يوم تمرين and يوم راحة can each carry their own. */
 function macroKcal(P,C,F){ return Math.round((+P||0)*4+(+C||0)*4+(+F||0)*9); }
-function hasManualMacros(p){ return !!(p&&((+p.manual_p_g>0)||(+p.manual_c_g>0)||(+p.manual_f_g>0))); }
-function targets(p){
+/* Each day type carries its own three grams: يوم تمرين in the plan-wide columns,
+   يوم راحة in its own. A rest day that was never given numbers follows the
+   training day, so a client who never split his days keeps the number he had. */
+const MACRO_COLS={train:["manual_p_g","manual_c_g","manual_f_g"],rest:["manual_p_g_rest","manual_c_g_rest","manual_f_g_rest"]};
+function macroGrams(p,dt){
+  if(!p) return null;
+  const any=g=>(+g.P>0)||(+g.C>0)||(+g.F>0);
+  if(dt==="rest"){
+    const g={P:p.manual_p_g_rest,C:p.manual_c_g_rest,F:p.manual_f_g_rest};
+    if(any(g)) return {P:+g.P||0,C:+g.C||0,F:+g.F||0};
+  }
+  const g={P:p.manual_p_g,C:p.manual_c_g,F:p.manual_f_g};
+  return any(g)?{P:+g.P||0,C:+g.C||0,F:+g.F||0}:null;
+}
+function hasManualMacros(p,dt){ return !!macroGrams(p,dt); }
+function targets(p,dt){
   const r={bmr:null,tdee:null,kcal:null,P:null,C:null,F:null};
   if(p.sex&&p.age&&p.height_cm&&p.start_weight){
     r.bmr=10*p.start_weight+6.25*p.height_cm-5*p.age+(p.sex==="ذكر"?5:-161);
     r.tdee=r.bmr*(+p.activity_factor||1.2);
   }
-  if(hasManualMacros(p)){
-    r.P=+p.manual_p_g>0?+p.manual_p_g:0; r.C=+p.manual_c_g>0?+p.manual_c_g:0; r.F=+p.manual_f_g>0?+p.manual_f_g:0;
-    r.kcal=macroKcal(r.P,r.C,r.F);
-    return r;
-  }
+  const g=macroGrams(p,dt);
+  if(g){ r.P=g.P; r.C=g.C; r.F=g.F; r.kcal=macroKcal(g.P,g.C,g.F); return r; }
   r.kcal = p.manual_kcal ? +p.manual_kcal : (r.tdee? r.tdee*(1+(+p.goal_adj||0)) : null);
   if(r.kcal){
     r.F=r.kcal*(+p.f_pct||0)/9;
@@ -172,6 +184,14 @@ function planTypeForDate(p,date){
   const start=(p&&p.start_date)||today();
   const n=((daysBetween(start,date||today())%7)+7)%7+1;
   return days.includes(n)?"train":"rest";
+}
+/* Which day type the food screens are showing right now: the day the coach or the
+   client picked on the diet tab, otherwise the type of the day being looked at. */
+function shownDayType(p){
+  const me=(typeof S!=="undefined"&&S&&S.me)||null;
+  const onDiet=!!me&&(me.role==="coach"?(S.tab==="setup"&&S.setupTab==="diet"):S.tab==="food");
+  const picked=onDiet?(me.role==="coach"?(S.planDayType||null):(S.clientDayType||null)):null;
+  return picked||planTypeForDate(p,(typeof S!=="undefined"&&S&&S.date)||today());
 }
 function mealName(p,m){ return (p.meal_names&&p.meal_names[m-1]) || ["الفطار","الغدا","العشا","سناك 1","سناك 2","وجبة 6","وجبة 7","وجبة 8"][m-1]; }
 function dayLabel(d){ const e=S.program.find(x=>x.day_no===d&&x.day_label); return e?e.day_label:""; }

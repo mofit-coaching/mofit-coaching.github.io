@@ -554,3 +554,25 @@ html.ii-lite .ii-train .iit-shock{animation:none;opacity:0}
 .top-row .ii-theme-btn{position:static;flex:0 0 auto;margin:0}
 .top-row .brand-mood{flex:0 0 auto;white-space:nowrap;min-width:max-content}
 @media (max-width:420px){.top-row{gap:6px}.top-row .logo{flex:0 0 auto}.top-row .ibtn{font-size:.72rem;padding:6px 9px}.top-row .brand-mood{font-size:.72rem;padding:4px 9px}}
+
+/* ===== light theme wins over the phone's dark media query =====
+   The dark rules in this bundle key off prefers-color-scheme: dark, but the app's own
+   switch (html.ii-light / html.ii-dark, localStorage key ii-theme) can put the app in
+   light mode on a phone that is set to dark. Fields then kept the dark fill from the
+   media query while the text took the light palette's ink, so everything typed in the
+   coach control panel was dark on dark. These rules give the light theme its own field
+   palette. They only match html.ii-light, so the dark theme is untouched. */
+html.ii-light{color-scheme:light}
+html.ii-light #appView :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),textarea,select),
+html.ii-light #sheet :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]),textarea,select){
+  background:#FFFDF8;border-color:rgba(20,17,13,.16);color:#14110D;
+  -webkit-text-fill-color:#14110D;caret-color:#14110D}
+html.ii-light #appView :is(input,textarea,select):hover,
+html.ii-light #sheet :is(input,textarea,select):hover{border-color:rgba(20,17,13,.3)}
+html.ii-light #appView :is(input,textarea,select):focus,
+html.ii-light #sheet :is(input,textarea,select):focus{
+  background:#fff;border-color:var(--acc,#F97316);box-shadow:0 0 0 3px rgba(249,115,22,.18)}
+html.ii-light #appView :is(input,textarea)::placeholder,
+html.ii-light #sheet :is(input,textarea)::placeholder{color:#6B6458;-webkit-text-fill-color:#6B6458;opacity:1}
+html.ii-light #appView select option,html.ii-light #sheet select option{background:#fff;color:#14110D}
+html.ii-light #appView .set :is(input,select),html.ii-light #sheet .set :is(input,select){background:#FFFDF8;color:#14110D}

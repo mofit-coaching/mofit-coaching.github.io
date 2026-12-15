@@ -36,7 +36,7 @@ async function build(p){
   const { data, error }=await sb.from("diet_plan_items").select("*").eq("client_id",p.id).order("meal_no").order("position");
   if(error) throw error;
   const plan=data||[]; if(!plan.length) return null;
-  const meals=Math.max(1,Math.min(+p.meals_per_day||3,8)), t=targets(p);
+  const meals=Math.max(1,Math.min(+p.meals_per_day||3,8));
   /* يوم تمرين ويوم راحة: كل واحد بيتطبع بعنوانه وبإجماليه، والعميل يعرف
      يتبع أنهي واحد. اليوم اللي ملهوش أصناف مش بيتطبع. */
   const groups=[["train",plan.filter(i=>planType(i)==="train")],["rest",plan.filter(i=>planType(i)==="rest")]];
@@ -44,7 +44,8 @@ async function build(p){
   let h="";
   groups.forEach(([kind,rows])=>{
     if(!rows.length) return;
-    const tot=sumMacros(rows), maxMeal=Math.max(meals,...rows.map(i=>+i.meal_no||1));
+    /* each day prints its own target line, taken from that day's macros */
+    const t=targets(p,kind), tot=sumMacros(rows), maxMeal=Math.max(meals,...rows.map(i=>+i.meal_no||1));
     h+=`<div class="day"><b>${planTypeLabel(kind)}</b><span>${rows.length} صنف · ${N(tot.kcal)} سعر</span></div>
     <div class="tot"><div><b>${N(tot.kcal)}</b><span>سعر حراري${t.kcal?" · الهدف "+N(t.kcal):""}</span></div><div><b>${N(tot.P)}</b><span>بروتين جم${t.P?" · الهدف "+N(t.P):""}</span></div><div><b>${N(tot.C)}</b><span>كارب جم${t.C?" · الهدف "+N(t.C):""}</span></div><div><b>${N(tot.F)}</b><span>دهون جم${t.F?" · الهدف "+N(t.F):""}</span></div></div>`;
     for(let m=1;m<=maxMeal;m++){

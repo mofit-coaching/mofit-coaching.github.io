@@ -225,7 +225,7 @@ function renderTop(){
       <div class="hello"><div class="av">${initials(S.me)}</div><div><h1>أهلاً كوتش ${esc((S.me.full_name||"").split(" ")[0])} 👋</h1><p>${S.coachClients.length} عميل · ${S.coachClients.filter(x=>x.active).length} مفعّل</p></div></div>`;
     return;
   }
-  const wk=currentWeek(c), t=targets(c);
+  const wk=currentWeek(c), t=targets(c,shownDayType(c));
   $("#top").innerHTML=`<div class="top-row"><div class="logo">MO<b>FIT</b></div><div class="sp"></div>${S.me.role==="coach"?"":`<button class="ibtn" onclick="contactCoach()" title="كلّم الكوتش">💬 الكوتش</button><button class="ibtn" onclick="logout()">خروج</button>`}</div>
     <div class="hello"><div class="av">${initials(c)}</div><div><h1>${S.me.role==="coach"?esc(c.full_name||c.email):"أهلاً، "+esc((c.full_name||"").split(" ")[0])+" 👋"}</h1>
       <p>${esc(c.goal||"")}${c.level?" · "+LEVELS[c.level]?.icon+" "+esc(c.level):""}${t.kcal?" · "+fmt(t.kcal)+" kcal":""}</p></div>
@@ -265,7 +265,7 @@ function weekRecapHTML(all,bodyRows,wk){
 }
 function wsRows(id){ const w=window._ws; if(!w||w.id!==id||Date.now()-w.t>2000) window._ws={id,t:Date.now(),p:sb.from("workout_sessions").select("log_date,week,duration_min,rpe,volume").eq("client_id",id).order("log_date").then(r=>r)}; return window._ws.p; }
 async function viewHome(el){ window._ws=null;
-  const p=S.client, t=targets(p), wk=currentWeek(p), dn=todayDayNo();
+  const p=S.client, t=targets(p,shownDayType(p)), wk=currentWeek(p), dn=todayDayNo();
   const todayEx=S.program.filter(e=>e.day_no===dn);
   el.innerHTML=`${progWait()?planningCard("train"):`<div class="card dark hero"><div class="card-h"><div class="ic">💪</div><h2>تمرين النهارده<small>${dn?"يوم "+dn+(dayLabel(dn)?" · "+esc(dayLabel(dn)):""):"يوم راحة واستشفاء"}</small></h2>${dn?`<span class="pill acc">${todayEx.length} تمارين</span>`:""}</div>
       ${dn?`<div class="hero-body">${anatomySVG(muscleVol(todayEx.map(e=>[e.name,e.sets])),{dark:true})}<div>${muscleLegend(muscleVol(todayEx.map(e=>[e.name,e.sets])),{dark:true})}<small class="hero-sub">${todayEx.length} تمارين · ${todayEx.reduce((a,e)=>a+(+e.sets||0),0)} مجموعة</small></div></div><button class="btn primary block" style="margin-top:10px" id="goTrain">ابدأ التمرين ←</button>`
@@ -623,7 +623,10 @@ function qtyEditorHTML(q){
     <small class="qprev"></small></div>`; }
 
 async function renderFoodWeek(el){
-  const p=S.client, t=targets(p);
+  const p=S.client;
+  /* every day of the week is measured against its own day type */
+  const tOf=d=>targets(p,planTypeForDate(p,d));
+  const t=tOf(S.date);
   const dow=(new Date(S.date+"T00:00:00Z").getUTCDay()+1)%7; /* Saturday = 0 */
   const wkStart=addDays(S.date,-dow), wkEnd=addDays(wkStart,6);
   el.innerHTML=`<div class="card"><div class="between"><button class="btn sm" id="wPrev">→</button><div style="text-align:center"><b>الأسبوع</b><div class="muted num">${wkStart} ← ${wkEnd}</div></div><button class="btn sm" id="wNext">←</button></div>
@@ -636,17 +639,20 @@ async function renderFoodWeek(el){
   if(!el.isConnected) return;
   if(error){ toast(error.message); return; }
   const byD={}; (data||[]).forEach(i=>{ (byD[i.log_date]=byD[i.log_date]||[]).push(i); });
-  const days=Array.from({length:7},(_,i)=>{ const d=addDays(wkStart,i); return { d, s:sumMacros(byD[d]||[]), n:(byD[d]||[]).length }; });
+  const days=Array.from({length:7},(_,i)=>{ const d=addDays(wkStart,i); return { d, s:sumMacros(byD[d]||[]), n:(byD[d]||[]).length, t:tOf(d) }; });
   const logged=days.filter(x=>x.n);
   const avg=k=>logged.length?logged.reduce((a,x)=>a+x.s[k],0)/logged.length:0;
-  const maxK=Math.max(t.kcal||0,...days.map(x=>x.s.kcal),1);
+  const avgT=k=>days.reduce((a,x)=>a+(+x.t[k]||0),0)/7;
+  const tAvg={kcal:avgT("kcal"),P:avgT("P"),C:avgT("C"),F:avgT("F")};
+  const tSet=[...new Set(days.map(x=>Math.round(+x.t.kcal||0)))].filter(Boolean);
+  const maxK=Math.max(...days.map(x=>+x.t.kcal||0),...days.map(x=>x.s.kcal),1);
   const wk=sumMacros(data||[]);
   $("#wTot").innerHTML=`<div class="card-h"><div class="ic">🔥</div><h2>متوسط اليوم في الأسبوع<small>${logged.length} من 7 أيام متسجلة</small></h2></div>
-    <div style="display:flex;gap:16px;align-items:center">${ring(avg("kcal"),t.kcal||1,{size:104,track:"rgba(255,255,255,.15)",label:fmt(avg("kcal")),sub:"من "+(t.kcal?fmt(t.kcal):"—"),textColor:"#fff"})}
-    <div style="flex:1;color:#fff">${macroRow("بروتين",avg("P"),t.P,"جم")}${macroRow("كارب",avg("C"),t.C,"جم")}${macroRow("دهون",avg("F"),t.F,"جم")}</div></div>
+    <div style="display:flex;gap:16px;align-items:center">${ring(avg("kcal"),tAvg.kcal||1,{size:104,track:"rgba(255,255,255,.15)",label:fmt(avg("kcal")),sub:"من "+(tAvg.kcal?fmt(tAvg.kcal):"—"),textColor:"#fff"})}
+    <div style="flex:1;color:#fff">${macroRow("بروتين",avg("P"),tAvg.P,"جم")}${macroRow("كارب",avg("C"),tAvg.C,"جم")}${macroRow("دهون",avg("F"),tAvg.F,"جم")}</div></div>
     <p style="color:#CBD5E1;font-size:.75rem;margin:8px 0 0">المتوسط محسوب على الأيام المتسجلة بس · إجمالي الأسبوع ${fmt(wk.kcal)} kcal</p>`;
-  $("#wBars").innerHTML=`<div class="card-h"><div class="ic">📊</div><h2>سعرات كل يوم<small>السبت للجمعة · الهدف ${t.kcal?fmt(t.kcal):"—"} kcal</small></h2></div>
-    <div style="display:flex;align-items:flex-end;gap:6px;direction:ltr">${days.map(x=>{ const h=x.n?Math.max(6,Math.round(x.s.kcal/maxK*110)):6; const over=t.kcal&&x.n&&x.s.kcal>t.kcal*1.08; const dn=new Date(x.d+"T00:00:00").toLocaleDateString("ar-EG",{weekday:"short"});
+  $("#wBars").innerHTML=`<div class="card-h"><div class="ic">📊</div><h2>سعرات كل يوم<small>السبت للجمعة · الهدف ${tSet.length>1?fmt(Math.min(...tSet))+"–"+fmt(Math.max(...tSet))+" kcal حسب نوع اليوم":(tSet[0]?fmt(tSet[0])+" kcal":"—")}</small></h2></div>
+    <div style="display:flex;align-items:flex-end;gap:6px;direction:ltr">${days.map(x=>{ const h=x.n?Math.max(6,Math.round(x.s.kcal/maxK*110)):6; const over=x.t.kcal&&x.n&&x.s.kcal>x.t.kcal*1.08; const dn=new Date(x.d+"T00:00:00").toLocaleDateString("ar-EG",{weekday:"short"});
       return `<div style="flex:1;text-align:center;min-width:0"><div class="wbar" style="height:4px;background:${x.n?(over?"#e0507a":"linear-gradient(180deg,var(--acc,#ff6a13),#c2410c)"):"rgba(128,128,150,.18)"};border-radius:8px 8px 3px 3px;transition:height .9s cubic-bezier(.34,1.56,.64,1)" data-h="${h}"></div><small class="muted">${dn}</small><div class="num" style="font-size:.66rem">${x.n?fmt(x.s.kcal):"—"}</div></div>`; }).join("")}</div>
     <p class="hint">الأيام الفاضية ملهاش تسجيل · الأحمر معناه عدّيت الهدف</p>`;
   requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll(".wbar").forEach(b=>b.style.height=b.dataset.h+"px")));
@@ -656,7 +662,10 @@ async function renderFoodWeek(el){
 
 async function viewFood(el){ if(S.dietPending){ el.innerHTML=planningCard("food"); return; } return renderMeals(el,{mode:"day"}); }
 async function renderMeals(el,{mode}){
-  const p=S.client, t=targets(p), meals=Math.max(1,Math.min(+p.meals_per_day||3,8)), planMode=mode==="plan";
+  const p=S.client, meals=Math.max(1,Math.min(+p.meals_per_day||3,8)), planMode=mode==="plan";
+  /* the day on screen decides the target: يوم تمرين and يوم راحة can carry different macros */
+  let dt = planMode ? (S.planDayType==="rest"?"rest":"train") : (S.clientDayType||planTypeForDate(p,S.date));
+  const t=targets(p,dt);
   el.innerHTML=(planMode?"":`<div class="card"><div class="between"><button class="btn sm" id="dPrev">→</button><div style="text-align:center"><b>${niceDate(S.date)}</b><div class="muted num">${S.date}</div></div><button class="btn sm" id="dNext">←</button></div>
       <label class="datejump"><input type="date" id="fDate" value="${S.date}" aria-label="اختار اليوم"><span class="datejump-txt">📅 ${new Date(S.date+"T00:00:00").toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></label><button class="btn sm navy block" id="cpY" style="margin-top:8px">📋 نسخ أكل إمبارح</button><button class="btn sm block" id="wkV" style="margin-top:8px">📊 ملخص الأسبوع</button></div>`)+`<div id="dtBar"></div><div class="card dark" id="fTot"></div><div id="meals"></div>`;
   if(!planMode){
@@ -688,13 +697,12 @@ async function renderMeals(el,{mode}){
   if(!planMode&&S.me.role!=="coach"&&!plan.length) el.insertAdjacentHTML("afterbegin",planningCard("food").replace("plan-wait","plan-wait slim"));
   /* يوم تمرين / يوم راحة: the coach edits both from here, the client picks the one
      that matches the day he is looking at. */
-  let dt = planMode ? (S.planDayType==="rest"?"rest":"train") : (S.clientDayType||planTypeForDate(p,S.date));
   const planNow=()=>plan.filter(i=>planType(i)===dt);
   const drawDayBar=()=>{ const host=$("#dtBar"); if(!host) return;
     const cnt=k=>plan.filter(i=>planType(i)===k).length;
     const todayType=planTypeForDate(p,S.date), isToday=S.date===today();
     host.innerHTML=`<div class="row" style="gap:8px;margin:0 2px 10px">${DAY_TYPES.map(([k,l])=>`<button type="button" class="chip ${dt===k?"on":""}" data-dt="${k}" style="flex:1;min-height:44px;line-height:1.25">${l}<br><small style="opacity:.75;font-weight:600">${cnt(k)?cnt(k)+" صنف":"فاضية"}${(!planMode&&isToday&&todayType===k)?" · النهارده":""}</small></button>`).join("")}</div>`;
-    host.querySelectorAll("[data-dt]").forEach(b=>b.onclick=()=>{ dt=b.dataset.dt; if(planMode) S.planDayType=dt; else S.clientDayType=dt; renderMeals(el,{mode}); });
+    host.querySelectorAll("[data-dt]").forEach(b=>b.onclick=()=>{ dt=b.dataset.dt; if(planMode) S.planDayType=dt; else S.clientDayType=dt; if(window.macroCardSync) window.macroCardSync(); renderTop(); renderMeals(el,{mode}); });
     if(planMode){ host.insertAdjacentHTML("beforeend",`<p class="hint" style="margin:0 4px 10px">تعدّل اليومين من هنا – دوس على اليوم اللي عايز تشتغل عليه، والاتنين بيتحفظوا للعميل.</p>`); }
     else if(!planNow().length&&plan.length){
       host.insertAdjacentHTML("beforeend",`<div class="card" style="margin:0 0 10px"><p class="hint" style="margin:0">الكوتش لسه محددش خطة ${planTypeLabel(dt)} – سجّل اللي بتاكله عادي، أو دوس على ${planTypeLabel(dt==="rest"?"train":"rest")}.</p></div>`);

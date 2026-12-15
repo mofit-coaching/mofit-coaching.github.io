@@ -152,7 +152,6 @@ table.xp-t td .xp-sub{display:block;color:#94A3B8;font-weight:500;font-size:10.5
     };
     let body = newPage();
     const meals = Math.max(1, Math.min(+p.meals_per_day || 3, 8));
-    const t = (typeof targets === "function") ? targets(p) : {};
     const fit = el => body.getBoundingClientRect().height + el.getBoundingClientRect().height <= PAGE_H - PAD * 2 - 40;
     const typeOf = i => (typeof planType === "function" ? planType(i) : (i.day_type === "rest" ? "rest" : "train"));
     const groups = [["train", plan.filter(i => typeOf(i) === "train")], ["rest", plan.filter(i => typeOf(i) === "rest")]];
@@ -161,6 +160,7 @@ table.xp-t td .xp-sub{display:block;color:#94A3B8;font-weight:500;font-size:10.5
       if (!rows.length) return;
       if (started) body = newPage();
       started = true;
+      const t = (typeof targets === "function") ? targets(p, kind) : {};
       const tot = { kcal: 0, P: 0, C: 0, F: 0 };
       rows.forEach(i => { tot.kcal += +i.kcal || 0; tot.P += +i.protein || 0; tot.C += +i.carbs || 0; tot.F += +i.fat || 0; });
       const dayHead = document.createElement("div");
