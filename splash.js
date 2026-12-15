@@ -14,7 +14,10 @@
   var done=0, mo=null, iv=0, cap=0, seenLL=0;
   function appShown(){
     var l=document.getElementById('loginView'), a=document.getElementById('appView');
-    return !!((l&&!l.classList.contains('hidden'))||(a&&!a.classList.contains('hidden')));
+    /* the boot shell (#appView with mf-boot) is a loading state, not a finished boot: the opening
+       screen keeps its beat until boot() marks the app ready (mf-ready). */
+    var ready=!document.documentElement.classList.contains('mf-boot')||document.documentElement.classList.contains('mf-ready');
+    return !!((l&&!l.classList.contains('hidden'))||(a&&!a.classList.contains('hidden')&&ready));
   }
   /* the stage loader (#llScreen, levelloading.js) is what actually covers the screen while
      the app boots, so the splash owns that beat and hands over when the loader clears.
