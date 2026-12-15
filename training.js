@@ -138,12 +138,6 @@ async function loadCardHTML(p){
 }
 
 /* ---------- 4) block-end program review ---------- */
-function blockAlert(c){
-  if(!c.active||!c.start_date) return null;
-  const wk=currentWeek(c), b=blockOf(wk);
-  if(wInBlock(wk)<11 || maxWeek(c)<=b*BLOCK || (+c.reviewed_block||0)>=b) return null;
-  return {p:2, icon:"🔁", text:`البلوك ${b} بيخلص – راجع البرنامج`};
-}
 async function blockReviewHTML(p){
   const wk=currentWeek(p), b=blockOf(wk), a=blockAlert(p);
   if(!a) return "";
