@@ -42,11 +42,14 @@
   /* failed attempts in the last 24h for one code, from followup_attempt_summary */
   const watchOf = (code) => (watch || {})[String(code || "").toUpperCase()] || null;
 
+  /* filled chips: solid colour + fixed text colour, so they read the same on
+     the light paper theme and the dark one (the theme vars flip to pale reds) */
   function flagPill(w) {
     if (!w) return "";
-    if (w.locked) return `<span class="pill" style="background:var(--bad-soft);color:var(--bad);box-shadow:inset 0 0 0 1px rgba(239,68,68,.35)">🔒 الكود مقفول · ${ar(w.n)} محاولة غلط</span>`;
-    return `<span class="pill acc-soft">⚠️ ${ar(w.n)} محاولات غلط</span>`;
+    if (w.locked) return `<span class="pill" style="background:#DC2626;color:#fff">🔒 الكود مقفول · ${ar(w.n)} محاولة غلط</span>`;
+    return `<span class="pill" style="background:#F59E0B;color:#1A1207">⚠️ ${ar(w.n)} محاولات غلط</span>`;
   }
+  const flagChip = (txt, locked) => `<span class="pill" style="background:${locked ? "#DC2626" : "#F59E0B"};color:${locked ? "#fff" : "#1A1207"}">${txt}</span>`;
 
   const byClient = (id) => (entries || []).filter((x) => x.client_id === id);
 
@@ -126,8 +129,8 @@
     const hits = withCode.map((c) => watchOf(c.followup_code)).filter(Boolean);
     const lockedN = hits.filter((w) => w.locked).length;
     const alert = hits.length
-      ? `<div style="margin:8px 0 2px;padding:10px 12px;border-radius:12px;background:var(--bad-soft);border:1px solid rgba(239,68,68,.35)">
-          <b style="font-size:.88rem;color:var(--bad)">${lockedN ? "🔒 " + ar(lockedN) + " كود مقفول دلوقتي" : "⚠️ في أكواد بتتحاول غلط"}</b>
+      ? `<div style="margin:8px 0 2px;padding:10px 12px;border-radius:12px;background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.32);border-inline-start:4px solid #DC2626">
+          ${flagChip(lockedN ? "🔒 " + ar(lockedN) + " كود مقفول دلوقتي" : "⚠️ في أكواد بتتحاول غلط", !!lockedN)}
           <div style="font-size:.78rem;opacity:.78;margin-top:4px;line-height:1.5">الكود بيقفل لوحده بعد ${ar(5)} محاولات غلط في ${ar(24)} ساعة، وبيرجع يفتح تاني لوحده بعدها. صاحب الكود المقفول مش هيقدر يفتح صفحة المتابعة لحد ما الوقت يعدي.</div>
         </div>`
       : "";
