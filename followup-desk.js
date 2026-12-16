@@ -5,6 +5,8 @@
      - every client with their permanent code, ready to copy or send on WhatsApp
      - how many months they have sent and which month was last
      - opening a client shows every month newest-first, nothing overwritten
+     - a flag on any code that is being hammered or is locked out (5 failed
+       attempts in 24h, counted in the database by followup_attempt_summary)
    The public page is /followup (followup-form.js).
    ====================================================================== */
 (function () {
@@ -19,16 +21,31 @@
   const PAGE = (location.origin || "https://mofit-coaching.github.io") + "/followup";
   const digits = (s) => String(s || "").replace(/[^\d]/g, "");
 
-  let clients = null, entries = null, busy = false;
+  let clients = null, entries = null, watch = null, busy = false;
 
   async function load(force) {
-    if (clients && entries && !force) return;
-    const [p, e] = await Promise.all([
+    if (clients && entries && watch && !force) return;
+    const [p, e, a] = await Promise.all([
       sb.from("profiles").select("id,full_name,client_no,followup_code,phone,active,role").eq("role", "client").order("client_no"),
-      sb.from("followup_entries").select("*").order("month", { ascending: false }).limit(500)
+      sb.from("followup_entries").select("*").order("month", { ascending: false }).limit(500),
+      sb.rpc("followup_attempt_summary")
     ]);
     clients = p.data || [];
     entries = e.data || [];
+    watch = {};
+    ((a && a.data) || []).forEach((r) => {
+      const k = String((r && r.code) || "").toUpperCase();
+      if (k) watch[k] = { n: Number(r.attempts) || 0, locked: !!r.locked };
+    });
+  }
+
+  /* failed attempts in the last 24h for one code, from followup_attempt_summary */
+  const watchOf = (code) => (watch || {})[String(code || "").toUpperCase()] || null;
+
+  function flagPill(w) {
+    if (!w) return "";
+    if (w.locked) return `<span class="pill" style="background:rgba(248,113,113,.18);color:#FCA5A5;box-shadow:inset 0 0 0 1px rgba(248,113,113,.5)">🔒 الكود مقفول · ${ar(w.n)} محاولة غلط</span>`;
+    return `<span class="pill" style="background:rgba(251,191,36,.16);color:#FCD34D;box-shadow:inset 0 0 0 1px rgba(251,191,36,.45)">⚠️ ${ar(w.n)} محاولات غلط</span>`;
   }
 
   const byClient = (id) => (entries || []).filter((x) => x.client_id === id);
@@ -51,6 +68,7 @@
         <span class="pill ${c.active ? "good" : "navy"}">${c.active ? "مفعّل" : "مستني"}</span>
         <span class="pill">${list.length ? ar(list.length) + " متابعة" : "مفيش متابعة"}</span>
         ${last ? `<span class="pill acc">آخر شهر: ${esc(monthName(last.month))}</span>` : ""}
+        ${flagPill(watchOf(c.followup_code))}
       </div>
       <div style="margin-top:7px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <code style="direction:ltr;font:700 .82rem/1 ui-monospace,monospace;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14)">${esc(c.followup_code || "—")}</code>
@@ -105,7 +123,15 @@
     const box = el.querySelector("#fuList"); if (!box) return;
     const withCode = (clients || []).filter((c) => c.followup_code);
     const sent = withCode.filter((c) => byClient(c.id).length).length;
-    box.innerHTML = `<div class="pill navy" style="margin-bottom:4px">${ar(withCode.length)} عميل · ${ar(sent)} بعتوا متابعة</div>` + withCode.map(clientRow).join("");
+    const hits = withCode.map((c) => watchOf(c.followup_code)).filter(Boolean);
+    const lockedN = hits.filter((w) => w.locked).length;
+    const alert = hits.length
+      ? `<div style="margin:8px 0 2px;padding:10px 12px;border-radius:12px;background:rgba(248,113,113,.10);border:1px solid rgba(248,113,113,.38)">
+          <b style="font-size:.88rem">${lockedN ? "🔒 " + ar(lockedN) + " كود مقفول دلوقتي" : "⚠️ في أكواد بتتحاول غلط"}</b>
+          <div style="font-size:.78rem;opacity:.78;margin-top:4px;line-height:1.5">الكود بيقفل لوحده بعد ${ar(5)} محاولات غلط في ${ar(24)} ساعة، وبيرجع يفتح تاني لوحده بعدها. صاحب الكود المقفول مش هيقدر يفتح صفحة المتابعة لحد ما الوقت يعدي.</div>
+        </div>`
+      : "";
+    box.innerHTML = `<div class="pill navy" style="margin-bottom:4px">${ar(withCode.length)} عميل · ${ar(sent)} بعتوا متابعة</div>` + alert + withCode.map(clientRow).join("");
     box.querySelectorAll("[data-copy]").forEach((b) => {
       b.onclick = () => navigator.clipboard.writeText(b.dataset.copy).then(() => toast("✓ اتنسخ")).catch(() => toast(b.dataset.copy));
     });
