@@ -1,0 +1,3 @@
+Build trigger only. Not part of the site: Jekyll skips dotfiles, so this file is never published.
+
+Added 2026-12-18 to start a fresh GitHub Pages deployment after the queued build for commit 365a788c (prices: remove the founding-offer banner) sat in the queue without a runner.
