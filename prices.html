@@ -182,6 +182,14 @@ h2.sec small{display:block;margin-top:4px;font:400 12.5px/1.6 "IBM Plex Sans Ara
   .mtot{font-size:12px}
   .mlab{font-size:11px}
 }
+
+/* plate icon beside the tier name */
+.pq-h{display:flex;align-items:center;gap:10px;justify-content:flex-start}
+.pq-plate{flex:0 0 auto;width:34px;height:34px;display:block;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
+.t-v .pq-plate{filter:drop-shadow(0 0 10px rgba(229,169,59,.45))}
+/* entrance: move only, never fade (a tab switch must never leave a card half-visible) */
+@keyframes pqin{from{transform:translateY(14px)}to{transform:none}}
+.pq-card{opacity:1!important}
 </style>
 </head>
 <body>
@@ -211,7 +219,7 @@ h2.sec small{display:block;margin-top:4px;font:400 12.5px/1.6 "IBM Plex Sans Ara
   <div class="duo">
       <div class="vcol">
         <div class="phoneframe">
-          <video src="https://mofit-coaching.github.io/mofit-preview/squat-analysis.mp4" autoplay muted loop playsinline preload="metadata" poster="https://mofit-coaching.github.io/mofit-preview/squat-analysis-poster.jpg"></video>
+          <video src="squat-analysis.mp4" autoplay muted loop playsinline preload="metadata" poster="squat-analysis-poster.jpg"></video>
         </div>
         <div class="vlab">تحليل من محرك MO FIT على فيديو Pexels · ديمو مش نتيجة عميل</div>
       </div>
@@ -273,6 +281,7 @@ const PLANS=[
 ];
 const TAG={1:"تجربة",3:"بداية",6:"اختيار الكوتش",12:"أوفر سعر"};
 const DURS=[1,3,6,12];
+const PLATE='<svg class="pq-plate" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="#8b95a8" stroke-width="3"/><circle cx="24" cy="24" r="13.5" fill="none" stroke="#b9c2d2" stroke-width="2.2"/><circle cx="24" cy="24" r="4" fill="#b9c2d2" opacity=".55"/></svg>';
 const fmt=n=>Number(n).toLocaleString("en-US");
 const monthsAr=n=>n===1?"شهر":n<=10?n+" شهور":n+" شهر";
 function card(k,m){
@@ -282,7 +291,7 @@ function card(k,m){
   return '<div class="pq-card t-'+k+'" tabindex="0">'
     +(k==="s"?'<span class="pq-flag">اختيار الكوتش</span>':(k==="v"?'<span class="pq-flag">متابعة فردية</span>':''))
     +'<small class="pq-k">'+t.eyebrow+'</small>'
-    +'<div class="pq-h"><b>'+t.name+'</b></div><p class="pq-tag">'+t.tag+'</p>'
+    +'<div class="pq-h">'+PLATE+'<b>'+t.name+'</b></div><p class="pq-tag">'+t.tag+'</p>'
     +'<div class="pq-price"><span class="cur">ج.م</span><b class="num">'+fmt(p.p)+'</b><span class="per">/ '+monthsAr(p.m)+'</span></div>'
     +'<div class="pq-sub"><span><b class="num">'+fmt(Math.round(pm))+'</b> ج.م في الشهر</span>'
       +(p.o?'<s class="num">'+fmt(p.o)+'</s><i>وفّر <bdi dir="ltr">'+sv+'%</bdi></i>':'')+'</div>'
