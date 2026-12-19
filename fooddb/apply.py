@@ -203,6 +203,22 @@ def main():
     print("existing foods: %d (barcodes %d, names %d)" % (len(existing), len(by_barcode), len(by_name)))
 
     candidates = []
+    bs_path = os.path.join(DATA, "brand_sites.json")
+    if os.path.exists(bs_path):
+        for b in json.load(open(bs_path, encoding="utf-8")):
+            c = {
+                "source": b["source"], "source_url": b["source_url"],
+                "panel_source": b["panel_source"], "barcode": b.get("barcode"),
+                "name": b["name"], "brand": b["brand"], "category": b["category"],
+                "unit": b.get("unit") or "جم", "package_g": b.get("package_g"),
+                "additives": b.get("additives") or [],
+            }
+            for f in NUT_FIELDS:
+                v = (b.get("values") or {}).get(f)
+                if v is not None:
+                    c[f] = v
+            if "kcal" in c or "protein" in c:
+                candidates.append(c)
     iam = json.load(open(os.path.join(DATA, "iamdieter.json"), encoding="utf-8"))
     for r in iam:
         if "error" in r:
