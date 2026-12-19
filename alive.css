@@ -1,4 +1,4 @@
-html .login-art .logo-big.mf-alive{background-image:url("alive/logo-alive.webp")!important}
+html .login-art .logo-big.mf-alive{background-image:url("alive/logo-alive.webp?v=metali1")!important}
 html .login-art .logo-big .mf-m{display:block!important;position:absolute;inset:0;pointer-events:none;background:url("alive/logo-layer-m.webp") center/100% 100% no-repeat;animation:mfAlivem 4.8s ease-in-out infinite;transform-origin:50% 80%;will-change:transform}
 html .login-art .logo-big .mf-f{display:block!important;position:absolute;inset:0;pointer-events:none;background:url("alive/logo-layer-f.webp") center/100% 100% no-repeat;animation:mfAlivef 4.8s ease-in-out infinite;transform-origin:50% 80%;will-change:transform}
 html .login-art .logo-big .mf-t{display:block!important;position:absolute;inset:0;pointer-events:none;background:url("alive/logo-layer-t.webp") center/100% 100% no-repeat;animation:mfAlivet 4.8s ease-in-out infinite;transform-origin:50% 80%;will-change:transform}

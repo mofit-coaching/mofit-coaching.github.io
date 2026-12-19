@@ -20,7 +20,7 @@
   const num = v => (v == null || v === "" || isNaN(+v)) ? null : +v;
 
   const NAVY = "#0B1220", NAVY2 = "#111C31", ACC = "#F97316", ACC2 = "#FB923C", INK = "#0F172A", SLATE = "#64748B", SOFT = "#E2E8F0";
-  const LOGO = "graffiti/logo-big.webp";
+  const LOGO = "graffiti/logo-big.webp?v=metali1";
   const ECG = "M10 65 H110 L124 30 L142 100 L158 48 L170 65 H310";
   const PAGE_W = 794, PAGE_H = 1123, PAD = 40;
 
