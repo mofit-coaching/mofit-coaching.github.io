@@ -211,6 +211,13 @@ def main():
         if c:
             candidates.append(c)
     off = json.load(open(os.path.join(DATA, "off_egypt.json"), encoding="utf-8"))["products"]
+    det_path = os.path.join(DATA, "off_details.json")
+    if os.path.exists(det_path):
+        det = json.load(open(det_path, encoding="utf-8"))
+        have = {p.get("code") for p in off}
+        extra = [v for k, v in det.items() if v and k not in have]
+        off = off + extra
+        print("details file adds %d products" % len(extra))
     for p in off:
         c = cand_from_off(p)
         if c:

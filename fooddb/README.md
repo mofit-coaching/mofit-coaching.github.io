@@ -71,3 +71,15 @@ Every row records `food_id`, `field`, `old_value`, `new_value`, `source_url`.
 
 Still open for coverage: brand sites that do publish panels, Egyptian retailer PDFs, and
 label photos read by eye (accurate but slow) for the brands that no structured source has.
+
+## Second pass (Dec 19, afternoon)
+
+* `fetch_off_details.py` — the legacy OFF search API blocks after a few pages, but
+  `search.openfoodfacts.org` returns the whole Egyptian set in five fast calls
+  (4,914 products, 1,185 brands: Juhayna 66, Nestlé 36, Cadbury 26, Heinz 25,
+  Almarai 25, Domty 23, Abu Auf 41, McVitie's 18, Corona 17, Rich Bake 29,
+  Organic Nation 15, Imtenan 16 …). Per-product details then come from the
+  product API, which throttles to roughly 50 products per two minutes.
+* `parse_narrative.py` — **rejected**. Only 5% of IamDieter's prose pages parse,
+  and the ones that do are wrong (a 15 g product came out at 1047 kcal/100 g).
+  Do not feed its output into `apply.py`.
