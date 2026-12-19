@@ -83,3 +83,16 @@ label photos read by eye (accurate but slow) for the brands that no structured s
 * `parse_narrative.py` — **rejected**. Only 5% of IamDieter's prose pages parse,
   and the ones that do are wrong (a 15 g product came out at 1047 kcal/100 g).
   Do not feed its output into `apply.py`.
+
+## Brand-site sweep (Dec 19, evening)
+
+| brand site | what happened |
+| --- | --- |
+| **edita.com.eg** | works: every brand page carries one "Per 100 g" table per product. 157 products (Molto, Twinkies, HOHOs, TODO, Freska, Bake Rolz, Bake Stix, Forni, Mimix, Oniro). Arabic names are used only when the Arabic page's numbers match the English row. |
+| **indomie.com.eg** | works: full panel with "Serving Size (100g)" per product, 4 products. |
+| domty.com | domain is for sale. arabdairy.com (Arab Dairy) has no sitemap and no tables. |
+| beyti.com, faragalla.com, almarai.com, halwani.com | product pages carry no nutrition table. |
+| biscomisr.com | parked lander. |
+| elrashidielmizan.com, vitrac.com | JS-driven with a one-URL sitemap; no server-rendered panel. |
+| juhayna.com | brand pages time out; the export catalogue PDF is image-only (no text layer). |
+| iamdieter category pages | 132 extra URLs, all articles — no more product cards. |
