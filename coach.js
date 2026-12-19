@@ -138,6 +138,7 @@ function addClientSheet(el){
     <p class="err" id="nErr"></p>
     <div class="row"><button class="btn grow hidden" id="nBack">→ السابق</button><button class="btn navy grow" id="nNext">التالي ←</button><button class="btn primary grow hidden" id="nCreate">إنشاء الحساب ✓</button></div><div id="nDone"></div>`);
   let step=1; const getSys=wireSystemPicker($("#nSys"),null);
+  if(typeof mfWireDateField==="function") mfWireDateField(body,"pStart",{title:"تاريخ بداية البرنامج",fallback:today});
   const go=n=>{ step=n; body.querySelectorAll("[data-step]").forEach(d=>d.classList.toggle("hidden",+d.dataset.step!==n)); body.querySelectorAll("[data-st]").forEach(b=>b.classList.toggle("on",+b.dataset.st===n));
     $("#nBack").classList.toggle("hidden",n===1); $("#nNext").classList.toggle("hidden",n===3); $("#nCreate").classList.toggle("hidden",n!==3); };
   body.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>go(+b.dataset.st));
