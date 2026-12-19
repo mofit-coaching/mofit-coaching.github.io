@@ -57,3 +57,17 @@ python3 apply.py                             # commit
 select * from food_fill_undo order by id desc;   -- what was written, and where from
 ```
 Every row records `food_id`, `field`, `old_value`, `new_value`, `source_url`.
+
+## Sources tried and ruled out (Dec 19)
+
+| source | verdict |
+| --- | --- |
+| **Shelfpedia** | its Egypt data *is* Open Food Facts (206 products, ODbL footer). No new products; also blocks cloud IPs. |
+| **NotaMart** | also OFF-derived (product images are openfoodfacts.org). No new data. |
+| **Carrefour Egypt** | product pages carry no nutrition table, only back-label photos; the photo CDN returns an HTML stub to non-browser clients. |
+| **Brand sites** (Juhayna, Rich Bake, Faragalla, Beyti, Domty) | product pages exist but publish no nutrition panel. |
+| **OFF label photos + OCR** | user-shot photos of Egyptian labels are too poor for tesseract (tested 4, 0 usable); `ocr_labels.py` stays for the cases where a clean table photo exists. |
+| **OFF search API** | rate-limits hard (503/401 after a few pages). `fetch_off_egypt.py` is resumable; run it in short bursts. |
+
+Still open for coverage: brand sites that do publish panels, Egyptian retailer PDFs, and
+label photos read by eye (accurate but slow) for the brands that no structured source has.
