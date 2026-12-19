@@ -85,10 +85,10 @@ const CHEV2R='<svg viewBox="0 0 24 24"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></sv
 const CHEV2L='<svg viewBox="0 0 24 24"><path d="M19 5l-7 7 7 7M11 5l-7 7 7 7"/></svg>';
 
 /* ---------- the field itself (same look as djField, but a real button) ---------- */
-window.mfDateField=function(id,value,aria,dp){
+window.mfDateField=function(id,value,aria,attrs){
   const v=(value||"").trim();
-  const dpAttr=dp?` data-p="${esc(dp)}"`:"";
-  return `<span class="datejump mfp-field" data-mfp="${esc(id)}"><input type="hidden" id="${esc(id)}"${dpAttr} value="${esc(v)}"><span class="datejump-txt" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${esc(aria||"اختار التاريخ")}">📅 ${v?dAr(v):"اختار التاريخ"}</span></span>`;
+  const extra=attrs?(" "+attrs):"";            /* e.g. data-p="start_date" or data-k="log_date" */
+  return `<span class="datejump mfp-field" data-mfp="${esc(id)}"><input type="hidden" id="${esc(id)}"${extra} value="${esc(v)}"><span class="datejump-txt" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${esc(aria||"اختار التاريخ")}">📅 ${v?dAr(v):"اختار التاريخ"}</span></span>`;
 };
 
 /* ---------- the picker itself ----------
