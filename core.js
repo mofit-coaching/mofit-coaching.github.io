@@ -69,7 +69,7 @@ async function adminCall(opts){
 const BLOCK=12, MAX_WEEKS=260;
 /* Plan length in weeks: 1 month=4, 3=12, 6=26, 12=52 (other lengths ~4.33 weeks/month), taken from sub_start→sub_end.
    Bonus (gift) weeks from profiles.bonus_weeks (when that column exists) are added on top. No end date = no limit. */
-function planBaseWeeks(p){ if(!(p?.sub_start&&p?.sub_end)) return null; const m=Math.max(1,Math.round((daysBetween(p.sub_start,p.sub_end)+1)/30.44)); return m<=3?m*4:m===6?26:m===12?52:Math.round(m*52/12); }
+function planBaseWeeks(p){ if(!(p?.sub_start&&p?.sub_end)) return null; const bonus=Math.max(0,Math.floor(+p.bonus_weeks||0))*7; const days=Math.max(1,daysBetween(p.sub_start,p.sub_end)+1-bonus); const m=Math.max(1,Math.round(days/30.44)); return m<=3?m*4:m===6?26:m===12?52:Math.round(m*52/12); }
 function maxWeek(p){ const b=planBaseWeeks(p); if(b===null) return MAX_WEEKS; return Math.min(b+Math.max(0,Math.floor(+p.bonus_weeks||0)),MAX_WEEKS); }
 /* Weeks the client's own plan runs for: the subscription length (1 month=4, 3=12, 6=26, 12=52) plus gift weeks.
    null = no subscription dates yet, so the app falls back to the current 12-week block. */

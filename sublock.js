@@ -96,9 +96,9 @@ window.wireSubPicker=function(root){
     else if(months&&typeof monthsAr==="function") planIn.value=monthsAr(months);
     if(months){
       const st=startIn.value||today(); startIn.value=st;
-      const d=new Date(st+"T00:00:00"); d.setMonth(d.getMonth()+months); d.setDate(d.getDate()-1);
-      endIn.value=d.toISOString().slice(0,10);
-      if(typeof djSync==="function"){ djSync(startIn); djSync(endIn); }
+      if(typeof djSync==="function") djSync(startIn);
+      if(typeof mfSubRecalcEnd==="function"&&mfSubRecalcEnd()){ /* end date + weeks line follow start + duration + gift weeks (subdates.js) */ }
+      else { const d=new Date(st+"T00:00:00"); d.setMonth(d.getMonth()+months); d.setDate(d.getDate()-1); endIn.value=d.toISOString().slice(0,10); if(typeof djSync==="function") djSync(endIn); }
     }
     note.hidden=true;
     if(tier&&months&&priceIn){

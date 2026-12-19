@@ -186,10 +186,10 @@ function setupData(el){
       ${typeof subPickerHTML==="function"?subPickerHTML(p):""}
       <div class="grid2"><label class="f">الباقة<input id="sPlan" placeholder="شهري / 3 شهور…" value="${esc(p.sub_plan??"")}"></label>
       <label class="f">السعر<input id="sPrice" inputmode="decimal" value="${esc(p.sub_price??"")}"></label>
-      <label class="f">من${djField(`<input type="date" id="sStart" value="${esc(p.sub_start??"")}">`,p.sub_start)}</label>
-      <label class="f">إلى${djField(`<input type="date" id="sEnd" value="${esc(p.sub_end??"")}">`,p.sub_end)}</label></div>
+      <label class="f">من${typeof mfDateField==="function"?mfDateField("sStart",p.sub_start,"تاريخ بداية الاشتراك"):djField(`<input type="date" id="sStart" value="${esc(p.sub_start??"")}">`,p.sub_start)}</label>
+      <label class="f">إلى${typeof mfDateField==="function"?mfDateField("sEnd",p.sub_end,"تاريخ نهاية الاشتراك"):djField(`<input type="date" id="sEnd" value="${esc(p.sub_end??"")}">`,p.sub_end)}</label></div>
       <div class="row" style="margin-bottom:10px"><label class="row" style="gap:6px;margin-inline-start:auto;font-weight:700"><input type="checkbox" id="sPaid" style="width:auto;min-height:0" ${p.sub_paid?"checked":""}> مدفوع</label></div>
-      ${"bonus_weeks" in p?`<label class="f">🎁 أسابيع هدية (بتتضاف على أسابيع الباقة)<input id="sBonus" inputmode="numeric" value="${esc(p.bonus_weeks??0)}"></label><p class="hint">الباقة: ${planBaseWeeks(p)??"—"} أسبوع · الإجمالي للعميل: ${planBaseWeeks(p)===null?"مفتوح":maxWeek(p)} أسبوع</p>`:`<p class="hint">الأسابيع الظاهرة للعميل: ${planBaseWeeks(p)===null?"مفتوحة (حدد التواريخ)":planBaseWeeks(p)+" أسبوع"}</p>`}
+      ${"bonus_weeks" in p?`<label class="f">🎁 أسابيع هدية (بتتضاف على أسابيع الباقة)<input id="sBonus" inputmode="numeric" value="${esc(p.bonus_weeks??0)}"></label><p class="hint" id="sWeeks">الباقة: ${planBaseWeeks(p)??"—"} أسبوع · الإجمالي للعميل: ${planBaseWeeks(p)===null?"مفتوح":maxWeek(p)} أسبوع</p>`:`<p class="hint" id="sWeeks">الأسابيع الظاهرة للعميل: ${planBaseWeeks(p)===null?"مفتوحة (حدد التواريخ)":planBaseWeeks(p)+" أسبوع"}</p>`}
       <label class="f">ملاحظات الدفع<input id="sNotes" value="${esc(p.sub_notes??"")}"></label>
       <label class="f">📱 رقم واتساب العميل (للتذكيرات)<input id="sPhone" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" value="${esc(p.phone??"")}"></label>
       <button class="btn navy block" id="sSave">حفظ الاشتراك</button></div>
@@ -198,6 +198,7 @@ function setupData(el){
       <label class="f">ملاحظات الكوتش (خاصة – العميل مش بيشوفها)<textarea rows="2" data-x="coach_notes" placeholder="بيتحمل…"></textarea></label>
       <button class="btn primary block" id="pSave">حفظ البيانات</button></div>`;
   if(typeof wireSubPicker==="function") wireSubPicker(el);
+  if(typeof mfWireSubDates==="function") mfWireSubDates(el);
   el.insertAdjacentHTML("afterbegin",healthCard(p)+painCard(p)+'<div class="card" id="aicH" hidden></div>'); fillCoachNote(el,p); el.insertAdjacentHTML("beforeend",assessmentCardHTML(p)); wireAssessment($("#ohsa"),p);
   if(typeof aiClientCard==="function") aiClientCard(p);
   el.querySelectorAll("[data-pres]").forEach(b=>b.onclick=async()=>{ const { error } = await sb.from("client_events").update({resolved_at:new Date().toISOString()}).eq("id",b.dataset.pres); if(error) return toast("تعذر الحفظ"); await loadEvents(); toast("تم ✓"); setupData(el); });
