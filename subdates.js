@@ -24,7 +24,7 @@
 (function(){
 const CSS=`
 .mfp-wrap{position:fixed;inset:0;z-index:80}
-.mfp-bg{position:absolute;inset:0;background:rgba(11,18,32,.55);backdrop-filter:blur(6px)}
+.mfp-bg{position:absolute;inset:0;background:rgba(11,18,32,.42);backdrop-filter:blur(3px)}
 .mfp-wrap .sheet-card{z-index:1}
 .mfp-field .datejump-txt{cursor:pointer;transition:border-color .15s,box-shadow .15s}
 .mfp-field .datejump-txt:focus-visible{outline:none;border-color:var(--acc);box-shadow:var(--ring)}
