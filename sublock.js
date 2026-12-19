@@ -107,16 +107,18 @@ window.wireSubPicker=function(root){
       else { note.textContent=`مفيش سعر مسجّل لباقة ${TIER_DEFS[tier].name} ${monthsAr(months)} – اكتب السعر يدوي.`; note.hidden=false; }
     }
   }
+  /* a chip that is already selected stays selected: tapping it again is a no-op,
+     so the package name and the dates it already filled are never cleared by a stray tap */
   box.querySelectorAll("[data-stier]").forEach(b=>b.onclick=()=>{
-    const was=b.classList.contains("on");
+    if(b.classList.contains("on")) return;
     box.querySelectorAll("[data-stier]").forEach(x=>x.classList.remove("on"));
-    if(!was) b.classList.add("on");
+    b.classList.add("on");
     apply();
   });
   box.querySelectorAll("[data-smth]").forEach(b=>b.onclick=()=>{
-    const was=b.classList.contains("on");
+    if(b.classList.contains("on")) return;
     box.querySelectorAll("[data-smth]").forEach(x=>x.classList.remove("on"));
-    if(!was) b.classList.add("on");
+    b.classList.add("on");
     apply(true);
   });
 };
