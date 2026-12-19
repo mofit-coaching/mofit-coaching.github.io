@@ -12,7 +12,7 @@ function profileFields(p={}){
     <label class="f">الطول (سم)<input inputmode="decimal" data-p="height_cm" value="${esc(p.height_cm??"")}"></label>
     <label class="f">الوزن عند البداية (كجم)<input inputmode="decimal" data-p="start_weight" value="${esc(p.start_weight??"")}"></label>
     <label class="f">🎯 الوزن المستهدف (كجم)<input inputmode="decimal" data-p="target_weight" value="${esc(p.target_weight??"")}"></label>
-    <label class="f">تاريخ البداية${djField(`<input type="date" data-p="start_date" value="${esc(p.start_date??today())}">`,p.start_date??today())}</label>
+    <label class="f">تاريخ البداية${typeof mfDateField==="function"?mfDateField("pStart",p.start_date??today(),"تاريخ بداية البرنامج","start_date"):djField(`<input type="date" data-p="start_date" value="${esc(p.start_date??today())}">`,p.start_date??today())}</label>
     <label class="f">عدد الوجبات<select data-p="meals_per_day">${[2,3,4,5,6].map(n=>`<option ${(+p.meals_per_day||3)===n?"selected":""}>${n}</option>`).join("")}</select></label>
     <label class="f">مستوى النشاط<select data-p="activity_factor">${ACTIVITY.map(([l,v])=>`<option value="${v}" ${(+p.activity_factor||1.2)===v?"selected":""}>${l}</option>`).join("")}</select></label>
     <label class="f">الهدف<select data-p="goal">${GOALS.map(([l])=>`<option ${p.goal===l?"selected":""}>${l}</option>`).join("")}</select></label>
@@ -199,6 +199,7 @@ function setupData(el){
       <button class="btn primary block" id="pSave">حفظ البيانات</button></div>`;
   if(typeof wireSubPicker==="function") wireSubPicker(el);
   if(typeof mfWireSubDates==="function") mfWireSubDates(el);
+  if(typeof mfWireDateField==="function") mfWireDateField(el,"pStart",{title:"تاريخ بداية البرنامج",fallback:today});
   el.insertAdjacentHTML("afterbegin",healthCard(p)+painCard(p)+'<div class="card" id="aicH" hidden></div>'); fillCoachNote(el,p); el.insertAdjacentHTML("beforeend",assessmentCardHTML(p)); wireAssessment($("#ohsa"),p);
   if(typeof aiClientCard==="function") aiClientCard(p);
   el.querySelectorAll("[data-pres]").forEach(b=>b.onclick=async()=>{ const { error } = await sb.from("client_events").update({resolved_at:new Date().toISOString()}).eq("id",b.dataset.pres); if(error) return toast("تعذر الحفظ"); await loadEvents(); toast("تم ✓"); setupData(el); });

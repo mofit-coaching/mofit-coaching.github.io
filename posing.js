@@ -124,12 +124,13 @@ async function viewPeak(el){
     return;
   }
   el.innerHTML=`<div class="card"><div class="card-h"><div class="ic acc">🏁</div><h2>بيك ويك<small>انت بتكتب الأرقام بنفسك · مستقلة عن الدايت والمكملات · العميل بيشوفها للقراءة بس</small></h2></div>
-    <label class="f">تاريخ العرض<input type="date" id="pwD" value="${esc(data?.show_date||"")}"></label></div>
+    <label class="f">تاريخ العرض${typeof mfDateField==="function"?mfDateField("pwD",data?.show_date||"","تاريخ العرض"):`<input type="date" id="pwD" value="${esc(data?.show_date||"")}">`}</label></div>
     ${days.map((d,i)=>`<div class="card" data-pwd="${i}"><div class="card-h"><div class="ic">${i+1}</div><h2><input data-k="label" value="${esc(d.label||"")}" style="font-weight:700"></h2></div>
       <div class="grid3">${PW_FIELDS.map(([k,l,u])=>`<label class="f">${l} <small class="muted">${u}</small><input data-k="${k}" value="${esc(d[k]||"")}" inputmode="decimal"></label>`).join("")}</div>
       <label class="f">🏋️ التمرين<input data-k="training" value="${esc(d.training||"")}"></label>
       <label class="f">📝 ملاحظات<textarea data-k="notes" rows="2">${esc(d.notes||"")}</textarea></label></div>`).join("")}
     <button class="btn primary block" id="pwSave">حفظ الخطة</button>`;
+  if(window.mfWireDateField) mfWireDateField(el,"pwD",{title:"تاريخ العرض"});
   $("#pwSave").onclick=async()=>{
     const out=[...el.querySelectorAll("[data-pwd]")].map(c=>{ const o={}; c.querySelectorAll("[data-k]").forEach(i=>{ const v=i.value.trim(); if(v) o[i.dataset.k]=v; }); return o; });
     const { error } = await sb.from("peak_week_plans").upsert({client_id:p.id,show_date:$("#pwD").value||null,days:out,updated_at:new Date().toISOString()},{onConflict:"client_id"});

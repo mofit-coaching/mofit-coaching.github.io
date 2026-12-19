@@ -23,6 +23,9 @@
    ====================================================================== */
 (function(){
 const CSS=`
+.mfp-wrap{position:fixed;inset:0;z-index:80}
+.mfp-bg{position:absolute;inset:0;background:rgba(11,18,32,.55);backdrop-filter:blur(6px)}
+.mfp-wrap .sheet-card{z-index:1}
 .mfp-field .datejump-txt{cursor:pointer;transition:border-color .15s,box-shadow .15s}
 .mfp-field .datejump-txt:focus-visible{outline:none;border-color:var(--acc);box-shadow:var(--ring)}
 .mfp-field:active .datejump-txt{border-color:var(--acc-line)}
@@ -43,6 +46,7 @@ const CSS=`
 .mfp-d{min-height:42px;border:1.5px solid transparent;border-radius:12px;background:var(--soft2);color:inherit;font:800 .9rem/1 "IBM Plex Sans Arabic",system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;font-variant-numeric:tabular-nums;transition:transform .14s,background .14s}
 .mfp-d:active{transform:scale(.92)}
 .mfp-d.off{background:transparent;color:var(--slate);opacity:.5}
+.mfp-d.dis{opacity:.28;cursor:default}
 .mfp-d.now{border-color:var(--acc-line);background:var(--acc-soft);color:#C2410C}
 .mfp-d.sel{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 8px 18px -8px rgba(249,115,22,.75)}
 .mfp-f{display:flex;gap:8px;margin-top:12px}
@@ -81,17 +85,26 @@ const CHEV2R='<svg viewBox="0 0 24 24"><path d="M5 5l7 7-7 7M13 5l7 7-7 7"/></sv
 const CHEV2L='<svg viewBox="0 0 24 24"><path d="M19 5l-7 7 7 7M11 5l-7 7 7 7"/></svg>';
 
 /* ---------- the field itself (same look as djField, but a real button) ---------- */
-window.mfDateField=function(id,value,aria){
+window.mfDateField=function(id,value,aria,dp){
   const v=(value||"").trim();
-  return `<span class="datejump mfp-field" data-mfp="${esc(id)}"><input type="hidden" id="${esc(id)}" value="${esc(v)}"><span class="datejump-txt" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${esc(aria||"اختار التاريخ")}">📅 ${v?dAr(v):"اختار التاريخ"}</span></span>`;
+  const dpAttr=dp?` data-p="${esc(dp)}"`:"";
+  return `<span class="datejump mfp-field" data-mfp="${esc(id)}"><input type="hidden" id="${esc(id)}"${dpAttr} value="${esc(v)}"><span class="datejump-txt" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${esc(aria||"اختار التاريخ")}">📅 ${v?dAr(v):"اختار التاريخ"}</span></span>`;
 };
 
-/* ---------- picker sheet ---------- */
+/* ---------- the picker itself ----------
+   It lives in its own overlay (not the shared #sheet) so it also opens on top of
+   another open sheet, e.g. the new-client form or a saved-meal sheet. */
 window.mfOpenDatePicker=function(opts){
   opts=opts||{};
   const cur=/^\d{4}-\d{2}-\d{2}$/.test(opts.value||"")?opts.value:today();
+  const min=(typeof opts.min==="function"?opts.min():opts.min)||"";
+  const max=(typeof opts.max==="function"?opts.max():opts.max)||"";
   let sel=cur, ym=cur.slice(0,7);
-  const body=openSheet(`<div class="mfp" role="dialog" aria-modal="true" aria-label="${esc(opts.title||"اختار التاريخ")}">
+  const opener=document.activeElement;
+  const wrap=document.createElement("div");
+  wrap.className="mfp-wrap";
+  wrap.setAttribute("role","dialog"); wrap.setAttribute("aria-modal","true"); wrap.setAttribute("aria-label",opts.title||"اختار التاريخ");
+  wrap.innerHTML=`<div class="mfp-bg"></div><div class="sheet-card"><div class="mfp">
     <div class="mfp-h"><b>${esc(opts.title||"اختار التاريخ")}</b><button type="button" class="mfp-x" data-close aria-label="إغلاق النافذة">✕</button></div>
     <div class="mfp-nav">
       <button type="button" class="mfp-ar" data-nav="-12" aria-label="السنة اللي فاتت">${CHEV2R}</button>
@@ -104,8 +117,12 @@ window.mfOpenDatePicker=function(opts){
     <div class="mfp-grid" id="mfpG"></div>
     <div class="mfp-f"><button type="button" class="mfp-b mfp-today" id="mfpToday">النهاردة</button><button type="button" class="mfp-b mfp-ok" id="mfpDone">تم</button></div>
     ${opts.note?`<p class="mfp-note">${esc(opts.note)}</p>`:""}
-  </div>`);
-  const g=body.querySelector("#mfpG"), t=body.querySelector("#mfpT");
+  </div></div>`;
+  const prevOverflow=document.body.style.overflow;
+  document.body.style.overflow="hidden";
+  document.body.appendChild(wrap);
+  const body=wrap.querySelector(".mfp"), g=body.querySelector("#mfpG"), t=body.querySelector("#mfpT");
+  const outOfRange=iso=>(min&&iso<min)||(max&&iso>max);
   const paint=()=>{
     const [y,m]=ym.split("-").map(Number);
     t.textContent=monthLabel(y,m-1);
@@ -116,16 +133,25 @@ window.mfOpenDatePicker=function(opts){
     const now=today(), out=[];
     for(let i=0;i<cells;i++){
       const dt=new Date(y,m-1,1-off+i), iso=isoLocal(dt);
-      const cls="mfp-d"+(iso.slice(0,7)!==ym?" off":"")+(iso===sel?" sel":"")+(iso===now?" now":"");
-      out.push(`<button type="button" class="${cls}" data-d="${iso}" aria-pressed="${iso===sel}">${dt.getDate()}</button>`);
+      const dis=outOfRange(iso);
+      const cls="mfp-d"+(iso.slice(0,7)!==ym?" off":"")+(iso===sel?" sel":"")+(iso===now?" now":"")+(dis?" dis":"");
+      out.push(`<button type="button" class="${cls}" data-d="${iso}" aria-pressed="${iso===sel}"${dis?" disabled":""}>${dt.getDate()}</button>`);
     }
     g.innerHTML=out.join("");
-    g.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{ sel=b.dataset.d; ym=sel.slice(0,7); pick(); });
+    g.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{ if(b.disabled) return; sel=b.dataset.d; ym=sel.slice(0,7); pick(); });
   };
-  const pick=()=>{ closeSheet(); try{ opts.onPick&&opts.onPick(sel); }catch(e){} };
-  body.querySelector("[data-close]").onclick=closeSheet;
+  const onKey=e=>{ if(e.key==="Escape"){ e.stopPropagation(); e.preventDefault(); close(); } };
+  const close=()=>{
+    wrap.remove(); document.body.style.overflow=prevOverflow;
+    document.removeEventListener("keydown",onKey,true);
+    try{ opener&&opener.focus&&opener.focus({preventScroll:true}); }catch(e){}
+  };
+  const pick=()=>{ close(); try{ opts.onPick&&opts.onPick(sel); }catch(e){} };
+  document.addEventListener("keydown",onKey,true);
+  wrap.querySelector(".mfp-bg").onclick=close;
+  body.querySelector("[data-close]").onclick=close;
   body.querySelector("#mfpDone").onclick=pick;
-  body.querySelector("#mfpToday").onclick=()=>{ sel=today(); ym=sel.slice(0,7); paint(); };
+  body.querySelector("#mfpToday").onclick=()=>{ const t2=today(); if(outOfRange(t2)) return; sel=t2; ym=sel.slice(0,7); paint(); };
   body.querySelectorAll("[data-nav]").forEach(b=>b.onclick=()=>{
     const [y,m]=ym.split("-").map(Number);
     const d=new Date(y,m-1+(+b.dataset.nav),1);
@@ -133,7 +159,24 @@ window.mfOpenDatePicker=function(opts){
   });
   paint();
   const selBtn=g.querySelector(".mfp-d.sel"); if(selBtn) try{ selBtn.focus({preventScroll:true}); }catch(e){}
-  return body;
+  return wrap;
+};
+
+/* ---------- one field, wired: tap opens the picker, label follows the value ---------- */
+window.mfWireDateField=function(root,id,opts){
+  opts=opts||{};
+  const f=root&&root.querySelector('[data-mfp="'+id+'"]'); if(!f) return null;
+  const input=f.querySelector("input");
+  const paint=()=>{ const t=f.querySelector(".datejump-txt"); if(t) t.textContent="📅 "+(input.value?dAr(input.value):"اختار التاريخ"); };
+  const open=()=>mfOpenDatePicker({
+    value:input.value||(typeof opts.fallback==="function"?opts.fallback():opts.fallback)||today(),
+    title:opts.title, note:opts.note, min:opts.min, max:opts.max,
+    onPick:iso=>{ input.value=iso; paint(); try{ opts.onPick&&opts.onPick(iso); }catch(e){} }
+  });
+  f.addEventListener("click",e=>{ e.preventDefault(); open(); });
+  f.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); open(); } });
+  paint();
+  return {input,paint,open};
 };
 
 /* ---------- months implied by the picker chips or by the typed package name ---------- */
@@ -178,21 +221,8 @@ window.mfWireSubDates=function(root){
     paint();
     return true;
   };
-  const open=(id)=>{
-    const f=root.querySelector(`[data-mfp="${id}"]`); if(!f) return;
-    const input=f.querySelector("input");
-    mfOpenDatePicker({
-      value:input.value||today(),
-      title:id==="sStart"?"تاريخ بداية الاشتراك":"تاريخ نهاية الاشتراك",
-      note:id==="sEnd"?"لو غيّرت البداية أو المدة، النهاية بتتحسب من جديد.":"",
-      onPick:iso=>{ input.value=iso; if(id==="sStart") recalc(); else paint(); }
-    });
-  };
-  ["sStart","sEnd"].forEach(id=>{
-    const f=root.querySelector(`[data-mfp="${id}"]`); if(!f) return;
-    f.addEventListener("click",e=>{ e.preventDefault(); open(id); });
-    f.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); open(id); } });
-  });
+  mfWireDateField(root,"sStart",{title:"تاريخ بداية الاشتراك",onPick:()=>recalc()});
+  mfWireDateField(root,"sEnd",{title:"تاريخ نهاية الاشتراك",note:"لو غيّرت البداية أو المدة، النهاية بتتحسب من جديد.",onPick:()=>paint()});
   const bonus=root.querySelector("#sBonus");
   if(bonus){ bonus.addEventListener("input",recalc); bonus.addEventListener("change",recalc); }
   window.__mfSubDates={root,start,end,recalc,paint};

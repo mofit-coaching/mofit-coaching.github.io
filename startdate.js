@@ -123,11 +123,12 @@ window.mfStartDateSheet=function(c){
   const body=openSheet(`<div class="between"><b style="font-size:1.05rem">تاريخ بداية الخطة</b><button class="btn sm ghost" data-close>✕</button></div>
     <p class="hint" style="margin:10px 0 12px">كل حاجة بتتحسب من التاريخ ده: رقم الأسبوع، تمرين النهارده، التقدم. لو حطيته في المستقبل، العميل هيشوف "خطتك هتبدأ يوم …" لحد ما اليوم ده يجي.</p>
     <label class="f">العميل<b style="display:block;margin-top:4px">${esc(c.full_name||c.email)}</b></label>
-    <label class="f">تبدأ الخطة يوم<input type="date" id="sdDate" value="${esc(cur||today())}"></label>
+    <label class="f">تبدأ الخطة يوم${typeof mfDateField==="function"?mfDateField("sdDate",cur||today(),"تاريخ بداية الخطة"):`<input type="date" id="sdDate" value="${esc(cur||today())}">`}</label>
     <div class="row" style="display:flex;gap:8px;margin-top:12px">
       <button class="btn primary" id="sdSave" style="flex:1">💾 احفظ التاريخ</button>
       <button class="btn ghost" id="sdClear">امسح</button>
     </div>`);
+  if(window.mfWireDateField) mfWireDateField(body,"sdDate",{title:"تاريخ بداية الخطة"});
   body.querySelector("#sdSave").onclick=async()=>{
     const v=body.querySelector("#sdDate").value||null;
     if(!v) return toast("اختار تاريخ");

@@ -66,9 +66,10 @@
     openSheet(`<div class="between"><b>${esc(m.name)}</b><button class="btn sm ghost" data-close>✕</button></div>
       <p class="hint" style="margin:6px 0 0">${m.items.length} صنف · ${fmt(kcalOf(m.items))} kcal${m.date?" · محفوظة من "+esc(niceDate(m.date)):""}</p>
       <label class="f">تسجلها في أنهي وجبة</label><select id="smSlot">${opts}</select>
-      <label class="f">أنهي يوم</label><input type="date" id="smDate" value="${S.date||today()}">
+      <label class="f">أنهي يوم</label>${typeof mfDateField==="function"?mfDateField("smDate",S.date||today(),"يوم تسجيل الوجبة"):`<input type="date" id="smDate" value="${S.date||today()}">`}
       <div class="row" style="gap:8px;margin-top:12px"><button class="btn primary grow" id="smLog">سجّل الوجبة</button><button class="btn ghost" id="smDel" title="امسحها">🗑</button></div>`);
     $("#sheetBody").querySelector("[data-close]").onclick=closeSheet;
+    if(window.mfWireDateField) mfWireDateField($("#sheetBody"),"smDate",{title:"يوم تسجيل الوجبة"});
     $("#smDel").onclick=()=>{ store(load().filter(x=>x.id!==m.id)); closeSheet(); paintCard(); toast("اتمسحت"); };
     $("#smLog").onclick=async()=>{
       const b=$("#smLog"); b.disabled=true; b.textContent="⏳ بسجّل…";
@@ -89,7 +90,7 @@
     const yd=addDays(S.date||today(),-1);
     openSheet(`<div class="between"><b>📋 انسخ يوم</b><button class="btn sm ghost" data-close>✕</button></div>
       <p class="hint" style="margin:6px 0 0">هينسخ كل اللي متسجل في اليوم اللي تختاره، في نفس الوجبات، على ${niceDate(S.date||today())}.</p>
-      <label class="f">انسخ من يوم</label><input type="date" id="cdFrom" value="${yd}">
+      <label class="f">انسخ من يوم</label>${typeof mfDateField==="function"?mfDateField("cdFrom",yd,"انسخ من يوم"):`<input type="date" id="cdFrom" value="${yd}">`}
       <div id="cdPrev" class="card" style="background:var(--acc-soft);box-shadow:none;margin:10px 0"><div class="muted">بجيب بيانات اليوم…</div></div>
       <button class="btn primary block" id="cdGo">انسخ اليوم كله</button>`);
     $("#sheetBody").querySelector("[data-close]").onclick=closeSheet;
@@ -98,7 +99,8 @@
       $("#cdPrev").innerHTML=rows.length?`<div class="between"><b>${rows.length} صنف في ${new Set(rows.map(r=>r.meal_no)).size} وجبة</b><b class="num">${fmt(k)} kcal</b></div>`
         :`<div class="muted">مفيش حاجة متسجلة في اليوم ده</div>`; };
     const fetchSrc=()=>dayRows(CID(),src.value).then(rs=>{ rows=rs; paint(); }).catch(()=>{ rows=[]; paint(); });
-    src.onchange=fetchSrc; fetchSrc();
+    if(window.mfWireDateField) mfWireDateField($("#sheetBody"),"cdFrom",{title:"انسخ من يوم",onPick:()=>fetchSrc()}); else src.onchange=fetchSrc;
+    fetchSrc();
     $("#cdGo").onclick=async()=>{
       if(!rows.length) return toast("مفيش حاجة تتنسخ من اليوم ده");
       const b=$("#cdGo"); b.disabled=true; b.textContent="⏳ بنسخ…";

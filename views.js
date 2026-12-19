@@ -667,9 +667,10 @@ async function renderMeals(el,{mode}){
   let dt = planMode ? (S.planDayType==="rest"?"rest":"train") : (S.clientDayType||planTypeForDate(p,S.date));
   const t=targets(p,dt);
   el.innerHTML=(planMode?"":`<div class="card"><div class="between"><button class="btn sm" id="dPrev">→</button><div style="text-align:center"><b>${niceDate(S.date)}</b><div class="muted num">${S.date}</div></div><button class="btn sm" id="dNext">←</button></div>
-      <label class="datejump"><input type="date" id="fDate" value="${S.date}" aria-label="اختار اليوم"><span class="datejump-txt">📅 ${new Date(S.date+"T00:00:00").toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></label><button class="btn sm navy block" id="cpY" style="margin-top:8px">📋 نسخ أكل إمبارح</button><button class="btn sm block" id="wkV" style="margin-top:8px">📊 ملخص الأسبوع</button></div>`)+`<div id="dtBar"></div><div class="card dark" id="fTot"></div><div id="meals"></div>`;
+      ${typeof mfDateField==="function"?mfDateField("fDate",S.date,"اختار اليوم"):`<label class="datejump"><input type="date" id="fDate" value="${S.date}" aria-label="اختار اليوم"><span class="datejump-txt">📅 ${new Date(S.date+"T00:00:00").toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></label>`}<button class="btn sm navy block" id="cpY" style="margin-top:8px">📋 نسخ أكل إمبارح</button><button class="btn sm block" id="wkV" style="margin-top:8px">📊 ملخص الأسبوع</button></div>`)+`<div id="dtBar"></div><div class="card dark" id="fTot"></div><div id="meals"></div>`;
   if(!planMode){
-    $("#fDate").onchange=e=>{S.date=e.target.value; S.clientDayType=null; renderMeals(el,{mode});};
+    if(typeof mfWireDateField==="function") mfWireDateField(el,"fDate",{title:"يوم الأكل",fallback:()=>S.date,onPick:iso=>{S.date=iso; S.clientDayType=null; renderMeals(el,{mode});}});
+    else $("#fDate").onchange=e=>{S.date=e.target.value; S.clientDayType=null; renderMeals(el,{mode});};
     $("#dPrev").onclick=()=>{S.date=addDays(S.date,-1); S.clientDayType=null; renderMeals(el,{mode});};
     $("#dNext").onclick=()=>{S.date=addDays(S.date,1); S.clientDayType=null; renderMeals(el,{mode});};
     $("#cpY").onclick=async()=>{ const b=$("#cpY"); b.disabled=true; b.textContent="⏳ بنسخ…";
@@ -1066,7 +1067,7 @@ async function viewMeasures(el){
   const F=[["weight","⚖ الوزن","كجم"],["waist","الوسط","سم"],["neck","الرقبة","سم"],["chest","الصدر","سم"],["arm","الذراع","سم"],["thigh","الفخذ","سم"],["hips","الأرداف","سم"],["bodyfat","الدهون","%"]];
   el.innerHTML=`<div class="card"><div class="card-h"><div class="ic dark">📏</div><h2>القياسات الأسبوعية<small>مرة في الأسبوع – نفس اليوم والتوقيت</small></h2></div>
       ${blockNavHTML(sel||1,p)}<div class="scroller">${[0,...planWeekList(p,sel||wk||1)].map(i=>`<button class="chip ${sel===i?"on":""} ${wk===i&&i?"cur":""}" data-w="${i}">${i?"أسبوع "+i:"البداية"}${B.find(b=>b.week===i&&b.weight)?" ✓":""}</button>`).join("")}</div>
-      <div class="grid2" style="margin-top:12px"><label class="f">📅 التاريخ${djField(`<input type="date" data-k="log_date" value="${esc(cur.log_date??today())}">`,cur.log_date??today())}</label>
+      <div class="grid2" style="margin-top:12px"><label class="f">📅 التاريخ${typeof mfDateField==="function"?mfDateField("mDate",cur.log_date??today(),"تاريخ القياس","log_date"):djField(`<input type="date" data-k="log_date" value="${esc(cur.log_date??today())}">`,cur.log_date??today())}</label>
       ${F.map(([k,l,u])=>{ const d=sel&&start[k]&&cur[k]?cur[k]-start[k]:null; return `<label class="f">${l} (${u})<input inputmode="decimal" data-k="${k}" value="${esc(cur[k]??"")}">${d!==null?`<span class="pill ${d<0?"acc-soft":""}" style="margin-top:4px">${d>0?"▲":"▼"} ${fmt(Math.abs(d),1)} منذ البداية</span>`:""}</label>`; }).join("")}</div>
       <label class="f">ملاحظات<textarea rows="2" data-k="notes">${esc(cur.notes??"")}</textarea></label>
       <button class="btn primary block" id="bSave">حفظ ${sel?"الأسبوع "+sel:"قياسات البداية"}</button></div>
@@ -1075,6 +1076,7 @@ async function viewMeasures(el){
     <div class="card"><div class="card-h"><div class="ic acc">⚖</div><h2>منحنى الوزن</h2></div>${lineChart(B.filter(b=>b.weight).map(b=>({x:b.week,y:+b.weight})),"كجم")}</div>
     <div class="card"><div class="card-h"><div class="ic">📐</div><h2>منحنى الوسط</h2></div>${lineChart(B.filter(b=>b.waist).map(b=>({x:b.week,y:+b.waist})),"سم")}</div>`;
   restoreWeekChips(el,window._wsX); window._wsX=null;
+  if(typeof mfWireDateField==="function") mfWireDateField(el,"mDate",{title:"تاريخ القياس"});
   if(window.DigitalTwin) DigitalTwin.hydrate(el,p);
   el.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{ window._wsX=weekChipsX(el); S.bodyWeek=+b.dataset.w; viewMeasures(el);});
   $("#bSave").onclick=async()=>{
