@@ -78,6 +78,7 @@ def clean_brand(b):
     if not b:
         return None
     b = b.replace("←", "").replace("→", "").strip()
+    b = re.sub(r"^(?:xx|en|fr|ar):", "", b, flags=re.I).strip()
     return b or None
 
 
@@ -146,7 +147,8 @@ def cand_from_off(p):
         "panel_source": "Open Food Facts – بيانات مفتوحة (ODbL)",
         "barcode": code if re.fullmatch(r"\d{8,14}", code or "") else None,
         "name": name,
-        "brand": clean_brand((p.get("brands") or "").split(",")[0]),
+        "brand": clean_brand(((p.get("brands") or [""])[0] if isinstance(p.get("brands"), list)
+                              else str(p.get("brands") or "")).split(",")[0]),
         "category": cat,
         "unit": "مل" if any("drink" in t or "water" in t or "beverage" in t
                            for t in (p.get("categories_tags") or [])) else "جم",
@@ -219,6 +221,25 @@ def main():
                     c[f] = v
             if "kcal" in c or "protein" in c:
                 candidates.append(c)
+    # brand/store sites scraped with scrape_multi.py (same candidate shape)
+    for fn in sorted(os.listdir(DATA)):
+        if not fn.startswith("site_") or not fn.endswith(".json"):
+            continue
+        for b in json.load(open(os.path.join(DATA, fn), encoding="utf-8")):
+            c = {
+                "source": b["source"], "source_url": b["source_url"],
+                "panel_source": b["panel_source"], "barcode": b.get("barcode"),
+                "name": b["name"], "brand": b["brand"], "category": b["category"],
+                "unit": b.get("unit") or "جم", "package_g": b.get("package_g"),
+                "additives": b.get("additives") or [],
+            }
+            for f in NUT_FIELDS:
+                v = (b.get("values") or {}).get(f)
+                if v is not None:
+                    c[f] = v
+            if "kcal" in c or "protein" in c:
+                candidates.append(c)
+
     iam = json.load(open(os.path.join(DATA, "iamdieter.json"), encoding="utf-8"))
     for r in iam:
         if "error" in r:
@@ -238,6 +259,39 @@ def main():
         c = cand_from_off(p)
         if c:
             candidates.append(c)
+    p622 = os.path.join(DATA, "off_622.json")
+    if os.path.exists(p622):
+        n622 = 0
+        for p in json.load(open(p622, encoding="utf-8"))["products"]:
+            cats = " ".join(p.get("categories_tags") or []).lower()
+            if any(b in cats for b in ("cosmetic", "personal", "hygiene", "cleaning",
+                                       "pet-", "cat-food", "dog-food", "non-food", "beauty",
+                                       "shampoo", "soap", "detergent", "toothpaste",
+                                       "deodorant", "perfume", "supplement")):
+                continue
+            c = cand_from_off(p)
+            if not c:
+                continue
+            nm = c["name"]
+            if len(nm) < 4 or nm.startswith("xx:") or not c.get("barcode"):
+                continue
+            # a real panel: energy plus at least one macro
+            if not c.get("kcal") or c["kcal"] <= 0:
+                continue
+            if not any(c.get(f) for f in ("protein", "carbs", "fat")):
+                continue
+            if len(nm) > 70 or any(w in nm for w in ("فوائد", "طرق", "وصفات", "مقال")):
+                continue
+            calc = 4 * (c.get("protein") or 0) + 4 * (c.get("carbs") or 0) + 9 * (c.get("fat") or 0)
+            if calc > 20 and abs(c["kcal"] - calc) > max(60, 0.35 * max(c["kcal"], calc)):
+                continue
+            c["match_mode"] = "barcode"   # only an identical GTIN may be filled from this set
+            c["source"] = "Open Food Facts – باركود مصري (622)"
+            c["panel_source"] = "Open Food Facts – بيانات مفتوحة (ODbL)، لكل ١٠٠ جم"
+            candidates.append(c)
+            n622 += 1
+        print("off_622 candidates: %d" % n622)
+
     print("candidates: %d (IamDieter %d, OFF %d)"
           % (len(candidates), sum(1 for c in candidates if c["source"] == "IamDieter"),
              sum(1 for c in candidates if c["source"] != "IamDieter")))
@@ -250,7 +304,7 @@ def main():
         hit = None
         if c["barcode"] and c["barcode"] in by_barcode:
             hit = by_barcode[c["barcode"]]
-        if not hit:
+        if not hit and c.get("match_mode") != "barcode":
             nm = norm(c["name"])
             if len(nm) >= 6 and nm in by_name:
                 hit = by_name[nm]
@@ -282,6 +336,12 @@ def main():
           % (stats["new"], stats["matched"], stats["skipped"], len(fills), len(links)))
 
     if dry:
+        from collections import Counter
+        print("fills by field:", dict(Counter(f for _, f, _, _ in fills).most_common()))
+        print("new by source:", dict(Counter(c["source"] for c in new_rows).most_common()))
+        for c in new_rows[:12]:
+            print("  NEW", c["source"][:28], "|", c["name"][:40], "|", c.get("brand"), "|",
+                  c.get("kcal"), c.get("protein"), c.get("carbs"), c.get("fat"))
         print("dry run - nothing written")
         return
 

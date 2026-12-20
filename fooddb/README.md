@@ -96,3 +96,36 @@ label photos read by eye (accurate but slow) for the brands that no structured s
 | elrashidielmizan.com, vitrac.com | JS-driven with a one-URL sitemap; no server-rendered panel. |
 | juhayna.com | brand pages time out; the export catalogue PDF is image-only (no text layer). |
 | iamdieter category pages | 132 extra URLs, all articles — no more product cards. |
+
+## Third pass (Dec 20, morning): Egyptian barcodes outside the Egypt tag
+
+`fetch_off_622.py` — GS1 Egypt issues every Egyptian retail barcode with the
+**622** prefix, and a GTIN is the same product wherever it is sold. Open Food
+Facts holds **6,386** products with a 622 barcode, of which only ~4,900 carry the
+Egypt country tag; the rest were invisible to the Egypt scrape. Pulled all 6,386
+through `search.openfoodfacts.org` (`q=code:622*`), 3,061 of them with a panel.
+
+`apply.py` now also loads `data/off_622.json` and every `data/site_*.json`:
+
+* the 622 set may only **match by barcode** (never by name), so a fill can never
+  land on a different brand's row;
+* a row is kept only with energy > 0, at least one macro, a name of 4–70 chars,
+  no cosmetics/pet/supplement categories, and an energy figure that agrees with
+  its own macros (4P+4C+9F, ±35% or 60 kcal) — that check is what caught the
+  mis-read "per serving" columns at Jamela;
+* brand prefixes such as `xx:` are stripped before the brand is stored.
+
+Result: **+1,333 new products** (1,304 with a 622 barcode, 28 Wadi El Nile
+frozen vegetables, 1 IamDieter), 4,188 → **5,521 foods**, plus 2,909 empty-field
+fills (634 salt, 62 sugars, 27 saturated fat) all recorded in `food_fill_undo`.
+
+`scrape_multi.py` + `panel_text.py` — generic scraper for brand/store sites: a
+table with a per-100 column, or a text panel ("Nutrition Facts … Serving size
+100 g", "القيم الغذائية لكل 100 جم"), converted only when the serving weight is
+printed. Wadi El Nile is the only Egyptian brand site that publishes a real
+panel today (28 products). Sites checked and empty: Almarai (Angular, no panel in
+HTML), Juhayna, Domty (domty.org), Al Safwah, Ezbetna (panel only on some
+products), Faragalla, Puck Arabia, Vitrac, El Rashidi El Mizan, Bisco Misr,
+Americana, Kellogg's Arabia, Ajwa, Siwar, Eat Good, Snacks Roastery, Abu Auf
+(nutrition only as a label photo), HyperOne (panel block empty in HTML),
+Carrefour Egypt (label photos only).
