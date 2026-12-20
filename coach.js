@@ -297,7 +297,7 @@ function setupProgram(el){
   if(S._bcid!==p.id){ S._bcid=p.id; S.day=days[0]||1; }
   if(!days.includes(S.day)&&days.length) S.day=days[0];
   el.innerHTML=`<div id="brHost"></div><div class="card"><div class="card-h"><div class="ic acc">🧩</div><h2>مساعد بناء البرنامج<small>مسودة تمرين + أكل من إجابات العميل — بتتطبق باعتمادك على نسخته بس</small></h2></div>
-      <button class="btn primary block" id="pbOpen">⚡ افتح المساعد</button></div><div class="card" style="${p.program_pending?"border:1.5px solid var(--acc-line,#FDBA74)":""}"><label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="progPend" ${p.program_pending?"checked":""} style="width:22px;height:22px;min-height:0;margin-top:2px"><span><b>البرنامج لسه متعملش</b><br><small class="muted">لما تفعّلها، العميل بيشوف رسالة متحركة إن الكوتش لسه بيجهّز التمرين، ومبيشوفش أي تمارين. البرنامج بتاعك محفوظ زي ما هو.</small></span></label></div><div class="card"><div class="card-h"><div class="ic acc">🧭</div><h2>نظام التمرين والمستوى<small>الحالي: ${esc(p.split_name||"لم يحدد")}${p.level?" · "+esc(p.level):""}</small></h2></div>
+      <button class="btn primary block" id="pbOpen">⚡ افتح المساعد</button></div><div class="card" style="${p.program_pending?"border:1.5px solid var(--acc-line,#FDBA74)":""}"><label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="progPend" ${p.program_pending?"checked":""} style="width:22px;height:22px;min-height:0;margin-top:2px"><span><b>البرنامج لسه متعملش</b><br><small class="muted">لما تفعّلها، العميل بيشوف رسالة متحركة إن الكوتش لسه بيجهّز التمرين، ومبيشوفش أي تمارين. البرنامج بتاعك محفوظ زي ما هو.</small><br><small class="muted" style="display:block;margin-top:6px;font-weight:700">`+(S.program.length?("العميل شايف البرنامج دلوقتي ("+S.program.length+" تمرين) — الخيار ده مش هيخفيه"):"العميل شايف: «الكوتش لسه بيجهّز التمرين»")+`</small></span></label></div><div class="card"><div class="card-h"><div class="ic acc">🧭</div><h2>نظام التمرين والمستوى<small>الحالي: ${esc(p.split_name||"لم يحدد")}${p.level?" · "+esc(p.level):""}</small></h2></div>
       <div id="sysBox">${systemFields(p.training_days||3, p.level||"متوسط")}</div>
       <button class="btn danger block" id="sysApply" style="margin-top:10px">⚠ استبدال البرنامج بنظام جديد</button>
       <p class="hint">⚠ التطبيق بيستبدل البرنامج الحالي ويمسح المجموعات المسجلة على التمارين القديمة.</p></div>
@@ -468,7 +468,7 @@ function wireMacroCard(p,el){
 async function setupDiet(el){
   const p=S.client, n=Math.max(1,Math.min(+p.meals_per_day||3,8));
   S.macroDraft={}; window.macroCardSync=null;
-  el.innerHTML=`<div class="card" style="${p.diet_pending?"border:1.5px solid var(--acc-line,#FDBA74)":""}"><label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="dietPend" ${p.diet_pending?"checked":""} style="width:22px;height:22px;min-height:0;margin-top:2px"><span><b>النظام الغذائي لسه متعملش</b><br><small class="muted">لما تفعّلها، العميل بيشوف رسالة متحركة إن الكوتش لسه بيجهّز النظام الغذائي بدل الأكل والماكروز. الخطة بتاعتك محفوظة.</small></span></label></div>`+`<div class="card" id="mpCard">${macroCardHTML(p)}</div>`+`<div class="card"><div class="card-h"><div class="ic acc">🍽</div><h2>الوجبات<small>عددها وأسماؤها</small></h2></div>
+  el.innerHTML=`<div class="card" style="${p.diet_pending?"border:1.5px solid var(--acc-line,#FDBA74)":""}"><label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="dietPend" ${p.diet_pending?"checked":""} style="width:22px;height:22px;min-height:0;margin-top:2px"><span><b>النظام الغذائي لسه متعملش</b><br><small class="muted">لما تفعّلها، العميل بيشوف رسالة متحركة إن الكوتش لسه بيجهّز النظام الغذائي بدل الأكل والماكروز. الخطة بتاعتك محفوظة.</small><br><small id="dietSee" class="muted" style="display:block;margin-top:6px;font-weight:700">بيتحقق…</small></span></label></div>`+`<div class="card" id="mpCard">${macroCardHTML(p)}</div>`+`<div class="card"><div class="card-h"><div class="ic acc">🍽</div><h2>الوجبات<small>عددها وأسماؤها</small></h2></div>
       <div class="grid2"><label class="f">عدد الوجبات<select id="mCount">${[2,3,4,5,6].map(x=>`<option ${n===x?"selected":""}>${x}</option>`).join("")}</select></label>
       ${[...Array(n)].map((_,i)=>`<label class="f">${MEAL_ICONS[i]} اسم الوجبة ${i+1}<input data-mn="${i}" value="${esc(mealName(p,i+1))}"></label>`).join("")}</div>
       <button class="btn navy block" id="mSave">حفظ الوجبات</button></div>
@@ -481,6 +481,12 @@ async function setupDiet(el){
     const { error } = await sb.from("profiles").update({meals_per_day:+$("#mCount").value, meal_names:names}).eq("id",p.id); if(error) return toast(error.message);
     await refreshClient(); toast("✓ اتحفظ"); setupDiet(el); };
   wireMacroCard(p,el);
+  /* what the client actually sees right now: the flag only hides a diet that has no items */
+  sb.from("diet_plan_items").select("id").eq("client_id",p.id).limit(1).then(r=>{
+    const host=$("#dietSee"); if(!host) return;
+    if(!r||r.error){ host.textContent=""; return; }
+    host.textContent=(r.data||[]).length?"العميل شايف الخطة الغذائية دلوقتي — الخيار ده مش هيخفيها":"العميل شايف: «الكوتش لسه بيجهّز النظام الغذائي»";
+  },()=>{});
   $("#dietPend").onchange=async e=>{ const v=e.target.checked; const { error } = await sb.from("profiles").update({diet_pending:v}).eq("id",p.id); if(error){ e.target.checked=!v; return toast(error.message); } await refreshClient(); S.tab="setup"; toast(v?"✓ النظام الغذائي مخفي عن العميل لحد ما تلغي الخيار":"✓ النظام الغذائي ظاهر للعميل"); render(); };
   $("#mCount").onchange=async()=>{ await sb.from("profiles").update({meals_per_day:+$("#mCount").value}).eq("id",p.id); await refreshClient(); setupDiet(el); };
   const tk=targets(p,macroDay()).kcal;

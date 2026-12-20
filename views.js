@@ -62,7 +62,14 @@ function waitCard(host,retry,n=0){
 const PW={train:["🏋","خطة التمرين","الكوتش لسه بيجهّز برنامج التمرين بتاعك"],food:["🍽","الخطة الغذائية","الكوتش لسه بيجهّز نظامك الغذائي"]};
 function planningInner(k){ const [ic,t,m]=PW[k]; return `<div class="pw-orb"><span class="pw-ring"></span><span class="pw-ring r2"></span><div class="pw-ic">${ic}</div></div><h2 class="pw-t">${m}</h2><p class="pw-s">${t} هتظهر هنا أول ما تجهز<span class="pw-dots"><i></i><i></i><i></i></span></p><p class="pw-s2">تقدر تبدأ تسجّل نومك ومياهك وخطواتك من تبويب العادات في الأثناء.</p>`; }
 function planningCard(k){ return `<div class="card plan-wait">${planningInner(k)}</div>`; }
-const progWait=()=>S.me?.role!=="coach"&&(S.progPending||!(S.program||[]).length);
+/* Dec 20: "الكوتش لسه بيجهّز" was drawn whenever the list was empty — a query that failed or missed its
+   3s window looked exactly like a plan nobody had built, and the client had no way back but a reload.
+   Now a plan that did not load gets its own card and one quiet retry; the preparing card needs a load
+   that really came back empty, or the coach's own flag. */
+const planUnknown=()=>S.me?.role!=="coach"&&!!S.progErr&&!(S.program||[]).length;
+function planRetryCard(k){ const [ic,t]=PW[k]; return `<div class="card plan-wait"><div class="pw-orb"><span class="pw-ring"></span><span class="pw-ring r2"></span><div class="pw-ic">${ic}</div></div><h2 class="pw-t">بنحمّل ${t}</h2><p class="pw-s">النت قطع في النص. بياناتك زي ما هي — جرّب تاني.<span class="pw-dots"><i></i><i></i><i></i></span></p><button class="btn primary block" id="pwRetry" style="margin-top:10px">جرّب تاني</button></div>`; }
+function wirePlanRetry(host){ const b=(host||document).querySelector("#pwRetry"); if(b&&!b.dataset.w){ b.dataset.w="1"; b.onclick=()=>{ b.disabled=true; b.textContent="بنحاول…"; reloadPlan(); }; } }
+const progWait=()=>S.me?.role!=="coach"&&(S.progPending||(!S.progErr&&!(S.program||[]).length));
 /* A phone with no usable signal leaves a fetch pending instead of failing it, so
    anything the first screen waits on gets a ceiling; past it we use what is stored. */
 const raceMs=(p,ms)=>Promise.race([Promise.resolve(p).then(r=>r,()=>null),new Promise(r=>setTimeout(()=>r(null),ms))]);
@@ -201,13 +208,33 @@ async function openClient(p){
     if(r&&!r.error) data=r.data; else error=(r&&r.error)||new Error("timeout");
   }catch(e){ error=e; }
   S.program=error? (cacheGet("prog_"+p.id)||[]) : (data||[]); if(!error) cacheSet("prog_"+p.id,S.program);
-  S.progPending=!!p.program_pending&&S.me?.role!=="coach"; if(S.progPending) S.program=[]; S.dietPending=!!p.diet_pending&&S.me?.role!=="coach";
+  S.progErr=!!error; S.dietRetry=0;
+  /* the coach's "لسه متعملش" flag only hides a program that isn't there: once exercises exist the client
+     sees them (Dec 20 — a client with a finished plan was reading "الكوتش لسه بيجهّز" because of it). */
+  S.progPending=!!p.program_pending&&S.me?.role!=="coach"&&!(S.program||[]).length;
+  if(S.progPending) S.program=[];
+  S.dietPending=!!p.diet_pending&&S.me?.role!=="coach";
+  /* a program that dropped retries itself once, in the background; the card also has a button */
+  if(error) setTimeout(()=>{ if(S.client&&S.client.id===p.id&&S.progErr) reloadPlan(); },1500);
+  /* the diet flag hides a diet that isn't built yet — one tiny query says whether items exist */
+  sb.from("diet_plan_items").select("id").eq("client_id",p.id).limit(1).then(r=>{
+    if(!r||r.error||!S.client||S.client.id!==p.id) return;
+    if((r.data||[]).length){ S.dietPending=false; if(document.querySelector("#hN.plan-wait")) render(); }
+  },()=>{});
   const days=[...new Set(S.program.map(e=>e.day_no))];
   S.day = todayDayNo() || days[0] || 1;
   /* supplements only decide whether one more tab exists: read them from the phone's cache now and
      let the fetch land in the background instead of holding the first screen for up to 3s */
   S.supps=cacheGet("supps_"+p.id)||[];
   if(S.me?.role!=="coach"){ const t0=Date.now(); loadSupps(p).then(()=>{ if(S.client&&S.client.id===p.id&&S.supps?.length&&S.tab==="home"&&Date.now()-t0<8000) render(); }).catch(()=>{}); }
+}
+/* One shared retry for the program list: the automatic retry and the card's button both land here. */
+async function reloadPlan(){
+  const p=S.client; if(!p) return;
+  let r=null; try{ r=await raceMs(sb.from("program_exercises").select("*").eq("client_id",p.id).order("day_no").order("position"),15000); }catch(e){ r=null; }
+  if(!S.client||S.client.id!==p.id) return;
+  if(r&&!r.error){ S.program=r.data||[]; S.progErr=false; cacheSet("prog_"+p.id,S.program); render(); }
+  else { const b=document.querySelector("#pwRetry"); if(b){ b.disabled=false; b.textContent="جرّب تاني"; } }
 }
 async function refreshClient(){ const { data } = await sb.from("profiles").select("*").eq("id",S.client.id).single(); const tab=S.tab, day=S.day, wk=S.week; await openClient(data); S.tab=tab; S.day=day; S.week=wk; }
 function tabs(){
@@ -267,7 +294,7 @@ function wsRows(id){ const w=window._ws; if(!w||w.id!==id||Date.now()-w.t>2000) 
 async function viewHome(el){ window._ws=null;
   const p=S.client, t=targets(p,shownDayType(p)), wk=currentWeek(p), dn=todayDayNo();
   const todayEx=S.program.filter(e=>e.day_no===dn);
-  el.innerHTML=`${progWait()?planningCard("train"):`<div class="card dark hero"><div class="card-h"><div class="ic">💪</div><h2>تمرين النهارده<small>${dn?"يوم "+dn+(dayLabel(dn)?" · "+esc(dayLabel(dn)):""):"يوم راحة واستشفاء"}</small></h2>${dn?`<span class="pill acc">${todayEx.length} تمارين</span>`:""}</div>
+  el.innerHTML=`${progWait()?planningCard("train"):planUnknown()?planRetryCard("train"):`<div class="card dark hero"><div class="card-h"><div class="ic">💪</div><h2>تمرين النهارده<small>${dn?"يوم "+dn+(dayLabel(dn)?" · "+esc(dayLabel(dn)):""):"يوم راحة واستشفاء"}</small></h2>${dn?`<span class="pill acc">${todayEx.length} تمارين</span>`:""}</div>
       ${dn?`<div class="hero-body">${anatomySVG(muscleVol(todayEx.map(e=>[e.name,e.sets])),{dark:true})}<div>${muscleLegend(muscleVol(todayEx.map(e=>[e.name,e.sets])),{dark:true})}<small class="hero-sub">${todayEx.length} تمارين · ${todayEx.reduce((a,e)=>a+(+e.sets||0),0)} مجموعة</small></div></div><button class="btn primary block" style="margin-top:10px" id="goTrain">ابدأ التمرين ←</button>`
           :`<p class="hint">😴 الراحة جزء من التطور. سجّل نومك ومياهك وخطواتك في العادات.</p>`}</div>`}
     <div id="hToday"></div><div id="hMiss"></div><div id="hFirst"></div>
@@ -283,7 +310,7 @@ async function viewHome(el){ window._ws=null;
     <div id="hCI"></div><div id="ghHome"></div>
     ${tipCardHTML()}
     ${S.me.role==="client"?installCardHTML():""}`;
-  wireInstall();
+  wireInstall(); wirePlanRetry(el);
   if(window.ghRenderHomeCard&&S.me.role==="client") setTimeout(()=>{ if($("#ghHome")) window.ghRenderHomeCard($("#ghHome"),p,()=>viewHome(el)); },1200);
   window.stepsClientCard&&window.stepsClientCard($("#hSteps"),p);
   $("#goTrain")&&($("#goTrain").onclick=()=>{ S.tab="train"; S.day=dn; S.week=wk; render(); });
@@ -386,7 +413,7 @@ function mountCardioCard(list,p,el){
   }catch(e){}
 }
 async function viewTrain(el){
-  if(progWait()){ el.innerHTML=planningCard("train"); const _pw=document.createElement("div"); el.appendChild(_pw); mountCardioCard(_pw,S.client,el); return; }
+  if(progWait()||planUnknown()){ el.innerHTML=progWait()?planningCard("train"):planRetryCard("train"); wirePlanRetry(el); const _pw=document.createElement("div"); el.appendChild(_pw); mountCardioCard(_pw,S.client,el); return; }
   const p=S.client, wkNow=currentWeek(p), tdn=todayDayNo();
   const days=[...new Set(S.program.map(e=>e.day_no))].sort((a,b)=>a-b);
   if(!days.length){ el.innerHTML=`<div class="card">${S.me.role==="coach"?emptyBox("📋","العميل ده لسه مالوش برنامج","حط برنامج التمرين من تبويب التحكم وهيظهرله هنا.",{label:"⚙️ روح للتحكم",go:"setup"}):emptyBox("📋","برنامجك بيتجهّز","الكوتش لسه ما حطش برنامج التمرين – هيظهر هنا أول ما يخلص.")}</div>`; const _cw=document.createElement("div"); el.appendChild(_cw); mountCardioCard(_cw,p,el); return; }
@@ -660,7 +687,16 @@ async function renderFoodWeek(el){
   el.querySelectorAll("[data-day]").forEach(r=>r.onclick=()=>{ S.date=r.dataset.day; renderMeals(el,{mode:"day"}); });
 }
 
-async function viewFood(el){ if(S.dietPending){ el.innerHTML=planningCard("food"); return; } return renderMeals(el,{mode:"day"}); }
+async function viewFood(el){
+  if(S.dietPending){
+    el.innerHTML=planningCard("food");
+    /* the flag only stands while the diet really is empty: one row is enough to know */
+    const r=await sb.from("diet_plan_items").select("id").eq("client_id",S.client.id).limit(1).then(x=>x,()=>null);
+    if(r&&!r.error&&(r.data||[]).length&&el.isConnected){ S.dietPending=false; return renderMeals(el,{mode:"day"}); }
+    return;
+  }
+  return renderMeals(el,{mode:"day"});
+}
 async function renderMeals(el,{mode}){
   const p=S.client, meals=Math.max(1,Math.min(+p.meals_per_day||3,8)), planMode=mode==="plan";
   /* the day on screen decides the target: يوم تمرين and يوم راحة can carry different macros */
@@ -695,7 +731,14 @@ async function renderMeals(el,{mode}){
     planMode?{data:[]}:sb.from("meal_items").select("*").eq("client_id",p.id).eq("log_date",S.date).order("created_at")]);
   if(!el.isConnected) return; /* user switched tab while loading */
   const plan=pl.data||[], items=lg.data||[];
-  if(!planMode&&S.me.role!=="coach"&&!plan.length) el.insertAdjacentHTML("afterbegin",planningCard("food").replace("plan-wait","plan-wait slim"));
+  if(plan.length) S.dietPending=false;
+  if(!planMode&&S.me.role!=="coach"&&!plan.length){
+    /* a diet that dropped is not a diet that isn't written: say so, and offer the way back */
+    el.insertAdjacentHTML("afterbegin",(pl.error?planRetryCard("food"):planningCard("food")).replace("plan-wait","plan-wait slim"));
+    const b=el.querySelector("#pwRetry");
+    if(b) b.onclick=()=>{ b.disabled=true; b.textContent="بنحاول…"; renderMeals(el,{mode}); };
+    if(pl.error&&!S.dietRetry){ S.dietRetry=1; setTimeout(()=>{ if(el.isConnected) renderMeals(el,{mode}); },1500); }
+  } else if(!pl.error){ S.dietRetry=0; }
   /* يوم تمرين / يوم راحة: the coach edits both from here, the client picks the one
      that matches the day he is looking at. */
   const planNow=()=>plan.filter(i=>planType(i)===dt);
