@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
 UA = "MOFIT-food-db/1.0 (https://mofit-coaching.github.io)"
 FIELDS = ",".join([
-    "code", "product_name", "product_name_ar", "brands", "categories_tags",
+    "code", "product_name", "product_name_ar", "brands", "categories", "categories_tags",
     "nutriments", "quantity", "additives_tags", "countries_tags", "states_tags",
 ])
 

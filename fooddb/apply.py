@@ -133,7 +133,7 @@ def cand_from_off(p):
         return None
     n = p.get("nutriments") or {}
     cat = "منتجات سوبر ماركت متنوعة"
-    for tag in (p.get("categories_tags") or []):
+    for tag in (p.get("categories_tags") or p.get("categories") or []):
         t = tag.lower()
         for key, val in OFF_CAT:
             if key in t:
