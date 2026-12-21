@@ -682,5 +682,77 @@
 "sodium_mg": 9.29,
 "potassium_mg": 322.5
 }
+},
+{
+"source": "أبو عوف",
+"source_url": "https://www.abuauf.com/en/products/biscuit-with-cheese-flavor-200-gm",
+"panel_source": "أبو عوف – صورة الملصق على صفحة المنتج (حصة ٢٨ جم → ١٠٠ جم)",
+"barcode": "6223011439117",
+"name": "بسكويت نكهة الجبنة أبو عوف 200 جم",
+"brand": "أبو عوف",
+"category": "سناكس",
+"unit": "جم",
+"package_g": 200,
+"additives": [],
+"values": {
+"kcal": 500.0,
+"protein": 7.5,
+"carbs": 57.86,
+"fat": 25.71,
+"sat_fat_g": 18.93,
+"trans_fat_g": 0.0,
+"cholesterol_mg": 0.0,
+"sugar_g": 4.64,
+"fiber_g": 2.86,
+"sodium_mg": 2142.86
+}
+},
+{
+"source": "أبو عوف",
+"source_url": "https://www.abuauf.com/en/products/biscuit-with-salt-200-gm",
+"panel_source": "أبو عوف – صورة الملصق على صفحة المنتج (حصة ٢٨ جم → ١٠٠ جم)",
+"barcode": "6223011439148",
+"name": "بسكويت مالح أبو عوف 200 جم",
+"brand": "أبو عوف",
+"category": "سناكس",
+"unit": "جم",
+"package_g": 200,
+"additives": [],
+"values": {
+"kcal": 500.0,
+"protein": 7.5,
+"carbs": 57.86,
+"fat": 25.71,
+"sat_fat_g": 18.93,
+"trans_fat_g": 0.0,
+"cholesterol_mg": 0.0,
+"sugar_g": 4.64,
+"fiber_g": 2.86,
+"sodium_mg": 2142.86
+}
+},
+{
+"source": "أبو عوف",
+"source_url": "https://www.abuauf.com/en/products/biscuits-with-pizza-flavor-200-gm",
+"panel_source": "أبو عوف – صورة الملصق على صفحة المنتج (حصة ٢٨ جم → ١٠٠ جم)",
+"barcode": "6223011439124",
+"name": "بسكويت نكهة البيتزا أبو عوف 200 جم",
+"brand": "أبو عوف",
+"category": "سناكس",
+"unit": "جم",
+"package_g": 200,
+"additives": [],
+"values": {
+"kcal": 500.0,
+"protein": 7.5,
+"carbs": 57.86,
+"fat": 25.71,
+"sat_fat_g": 18.93,
+"trans_fat_g": 0.0,
+"cholesterol_mg": 0.0,
+"sugar_g": 4.64,
+"fiber_g": 2.86,
+"sodium_mg": 2142.86
+}
 }
 ]
