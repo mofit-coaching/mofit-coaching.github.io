@@ -382,5 +382,75 @@
 "fiber_g": 3.57,
 "sodium_mg": 639.29
 }
+},
+{
+"source": "أبو عوف",
+"source_url": "https://www.abuauf.com/en/products/bar-caramel-with-nuts-40-gm",
+"panel_source": "أبو عوف – صورة الملصق على صفحة المنتج (حصة ٤٠ جم → ١٠٠ جم)",
+"barcode": "6223006315327",
+"name": "بار كراميل بالمكسرات أبو عوف 40 جم",
+"brand": "أبو عوف",
+"category": "سناكس",
+"unit": "جم",
+"package_g": 40,
+"additives": [],
+"values": {
+"kcal": 475.0,
+"protein": 12.5,
+"carbs": 37.5,
+"fat": 30.0,
+"sat_fat_g": 5.0,
+"sugar_g": 32.5,
+"added_sugar_g": 32.5,
+"fiber_g": 12.5,
+"sodium_mg": 162.5,
+"cholesterol_mg": 12.5
+}
+},
+{
+"source": "أبو عوف",
+"source_url": "https://www.abuauf.com/en/products/barbecue-peanuts-100-gm",
+"panel_source": "أبو عوف – صورة الملصق على صفحة المنتج (حصة ٢٨ جم → ١٠٠ جم)",
+"barcode": null,
+"name": "سوداني بطعم الباربكيو أبو عوف 100 جم",
+"brand": "أبو عوف",
+"category": "مكسرات وبذور",
+"unit": "جم",
+"package_g": 100,
+"additives": [],
+"values": {
+"kcal": 607.14,
+"protein": 28.21,
+"carbs": 15.36,
+"fat": 53.57,
+"sat_fat_g": 8.93,
+"sugar_g": 4.29,
+"fiber_g": 9.64,
+"sodium_mg": 325.0,
+"calcium_mg": 60.71,
+"iron_mg": 1.43
+}
+},
+{
+"source": "أبو عوف",
+"source_url": "https://www.abuauf.com/en/products/cashews-with-cheese-flavor-100-gm",
+"panel_source": "أبو عوف – صورة الملصق على صفحة المنتج (حصة ٢٨ جم → ١٠٠ جم)",
+"barcode": null,
+"name": "كاجو بطعم الجبنة أبو عوف 100 جم",
+"brand": "أبو عوف",
+"category": "مكسرات وبذور",
+"unit": "جم",
+"package_g": 100,
+"additives": [],
+"values": {
+"kcal": 575.0,
+"protein": 14.29,
+"carbs": 32.14,
+"fat": 46.43,
+"sat_fat_g": 10.71,
+"sugar_g": 3.57,
+"fiber_g": 3.57,
+"sodium_mg": 639.29
+}
 }
 ]
