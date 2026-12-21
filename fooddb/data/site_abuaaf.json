@@ -566,5 +566,76 @@
 "fiber_g": 2.5,
 "sodium_mg": 62.5
 }
+},
+{
+"source": "أبو عوف",
+"source_url": "https://www.abuauf.com/en/products/citrus-honey-400gm",
+"panel_source": "أبو عوف – صورة الملصق على صفحة المنتج (حصة ٢٨ جم → ١٠٠ جم)",
+"barcode": "6223006317246",
+"name": "عسل موالح أبو عوف 400 جم",
+"brand": "أبو عوف",
+"category": "صوصات وإضافات",
+"unit": "جم",
+"package_g": 400,
+"additives": [],
+"values": {
+"kcal": 303.57,
+"protein": 0.36,
+"carbs": 81.43,
+"fat": 0.0,
+"sugar_g": 81.43,
+"fiber_g": 0.36,
+"sodium_mg": 3.93,
+"calcium_mg": 6.07,
+"iron_mg": 0.36
+}
+},
+{
+"source": "أبو عوف",
+"source_url": "https://www.abuauf.com/en/products/clover-honey-400gm",
+"panel_source": "أبو عوف – صورة الملصق على صفحة المنتج (حصة ٢٨ جم → ١٠٠ جم)",
+"barcode": "6223006317239",
+"name": "عسل برسيم أبو عوف 400 جم",
+"brand": "أبو عوف",
+"category": "صوصات وإضافات",
+"unit": "جم",
+"package_g": 400,
+"additives": [],
+"values": {
+"kcal": 303.57,
+"protein": 0.36,
+"carbs": 81.43,
+"fat": 0.0,
+"sugar_g": 81.43,
+"fiber_g": 0.36,
+"sodium_mg": 3.93,
+"calcium_mg": 6.07,
+"iron_mg": 0.36
+}
+},
+{
+"source": "أبو عوف",
+"source_url": "https://www.abuauf.com/en/products/chinese-crackers-225-gm",
+"panel_source": "أبو عوف – صورة الملصق على صفحة المنتج (حصة ٢٨ جم → ١٠٠ جم)",
+"barcode": "6223001697220",
+"name": "كراكرز صيني أبو عوف 225 جم",
+"brand": "أبو عوف",
+"category": "سناكس",
+"unit": "جم",
+"package_g": 225,
+"additives": [],
+"values": {
+"kcal": 489.29,
+"protein": 11.07,
+"carbs": 59.64,
+"fat": 22.5,
+"sat_fat_g": 5.36,
+"trans_fat_g": 0.71,
+"cholesterol_mg": 3.21,
+"sugar_g": 4.64,
+"fiber_g": 2.14,
+"sodium_mg": 973.57,
+"potassium_mg": 156.43
+}
 }
 ]
