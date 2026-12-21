@@ -291,5 +291,96 @@
 "sodium_mg": 973.57,
 "potassium_mg": 156.43
 }
+},
+{
+"source": "أبو عوف",
+"source_url": "https://www.abuauf.com/en/products/3-jars-of-plain-peanut-butter",
+"panel_source": "أبو عوف – صورة الملصق على صفحة المنتج (حصة ٢٨ جم → ١٠٠ جم)",
+"barcode": "6223006311749",
+"name": "زبدة فول سوداني سادة أبو عوف (٣ برطمانات)",
+"brand": "أبو عوف",
+"category": "مكسرات وبذور",
+"unit": "جم",
+"package_g": null,
+"additives": [],
+"values": {
+"kcal": 587.5,
+"protein": 21.79,
+"carbs": 23.93,
+"fat": 50.0,
+"sat_fat_g": 9.29,
+"sugar_g": 6.43,
+"fiber_g": 5.71,
+"sodium_mg": 475.0
+}
+},
+{
+"source": "أبو عوف",
+"source_url": "https://www.abuauf.com/en/products/abu-auf-roasted-and-salted-nuts-mix-100-gm",
+"panel_source": "أبو عوف – صورة الملصق على صفحة المنتج (حصة ٢٨ جم → ١٠٠ جم)",
+"barcode": null,
+"name": "مكسرات مشكلة محمصة ومملحة أبو عوف 100 جم",
+"brand": "أبو عوف",
+"category": "مكسرات وبذور",
+"unit": "جم",
+"package_g": 100,
+"additives": [],
+"values": {
+"kcal": 578.57,
+"protein": 17.86,
+"carbs": 25.0,
+"fat": 50.0,
+"sat_fat_g": 7.14,
+"sugar_g": 7.14,
+"fiber_g": 7.14,
+"sodium_mg": 460.71
+}
+},
+{
+"source": "أبو عوف",
+"source_url": "https://www.abuauf.com/en/products/abu-auf-tostino-ketchup-flavor-50-gm",
+"panel_source": "أبو عوف – صورة الملصق على صفحة المنتج (القيم لكل ١٠٠ جم كما هي مطبوعة)",
+"barcode": "6223011433863",
+"name": "توستينو بطعم الكاتشب أبو عوف 50 جم",
+"brand": "أبو عوف",
+"category": "سناكس",
+"unit": "جم",
+"package_g": 50,
+"additives": [],
+"values": {
+"kcal": 350.0,
+"protein": 7.0,
+"carbs": 79.5,
+"fat": 3.4,
+"sat_fat_g": 1.7,
+"sugar_g": 1.5,
+"fiber_g": 3.0,
+"sodium_mg": 475.0,
+"potassium_mg": 286.0,
+"calcium_mg": 16.0,
+"iron_mg": 1.0
+}
+},
+{
+"source": "أبو عوف",
+"source_url": "https://www.abuauf.com/en/products/almonds-with-smoked-flavor-100gm",
+"panel_source": "أبو عوف – صورة الملصق على صفحة المنتج (حصة ٢٨ جم → ١٠٠ جم)",
+"barcode": null,
+"name": "لوز مدخن أبو عوف 100 جم",
+"brand": "أبو عوف",
+"category": "مكسرات وبذور",
+"unit": "جم",
+"package_g": 100,
+"additives": [],
+"values": {
+"kcal": 575.0,
+"protein": 14.29,
+"carbs": 32.14,
+"fat": 46.43,
+"sat_fat_g": 10.71,
+"sugar_g": 3.57,
+"fiber_g": 3.57,
+"sodium_mg": 639.29
+}
 }
 ]
