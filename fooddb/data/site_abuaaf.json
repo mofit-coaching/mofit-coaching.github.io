@@ -637,5 +637,50 @@
 "sodium_mg": 973.57,
 "potassium_mg": 156.43
 }
+},
+{
+"source": "أبو عوف",
+"source_url": "https://www.abuauf.com/en/products/cardamon-50-gm",
+"panel_source": "أبو عوف – صورة الملصق على صفحة المنتج (حصة ٢ جم → ١٠٠ جم)",
+"barcode": "6223006317505",
+"name": "هيل أبو عوف 50 جم",
+"brand": "أبو عوف",
+"category": "صوصات وإضافات",
+"unit": "جم",
+"package_g": 50,
+"additives": [],
+"values": {
+"kcal": 310.0,
+"protein": 10.0,
+"carbs": 70.0,
+"fat": 5.0,
+"sat_fat_g": 0.0,
+"fiber_g": 30.0,
+"sodium_mg": 20.0,
+"potassium_mg": 1100.0
+}
+},
+{
+"source": "أبو عوف",
+"source_url": "https://www.abuauf.com/en/products/chili-powder-35-gram",
+"panel_source": "أبو عوف – صورة الملصق على صفحة المنتج (حصة ٢٨ جم → ١٠٠ جم)",
+"barcode": "6223011431241",
+"name": "شطة مجففة أبو عوف 35 جم",
+"brand": "أبو عوف",
+"category": "صوصات وإضافات",
+"unit": "جم",
+"package_g": 35,
+"additives": [],
+"values": {
+"kcal": 40.0,
+"protein": 1.79,
+"carbs": 8.93,
+"fat": 0.36,
+"sat_fat_g": 0.0,
+"sugar_g": 5.36,
+"fiber_g": 1.43,
+"sodium_mg": 9.29,
+"potassium_mg": 322.5
+}
 }
 ]
