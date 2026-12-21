@@ -209,3 +209,6 @@ All 66 label images harvested from abuauf.com product pages were read by eye (`d
 
 ## Carrefour Egypt (carrefouregypt.com) – verdict: no panels
 Reached through the cloud browser (plain curl gets a 53-byte stub). The product page template carries name, brand, price, pack size, GTIN barcode and ingredients in its server-rendered HTML, and no nutrition data at all: checked for energy/fat/carb/sugar rows in the full 384 KB document, not just the visible page. So Carrefour cannot supply panels. It can supply a barcode -> Arabic name -> pack size catalogue for Egyptian retail items if that is ever wanted.
+
+## Carrefour catalogue fills (in progress)
+`build_carrefour_fills.py` turns Carrefour PDP captures into proposals, `apply_carrefour.py` writes them. Guards: barcode must match, the field must be empty (name only when it has no Arabic letters, package_g only when NULL), the old value is part of the WHERE clause, and every write lands in `food_fill_undo`. Pack size is taken only from a single unambiguous printed weight in the Arabic title; a pack count or a x2/x3 multiplier disqualifies the title, and litres/millilitres are never converted to grams.
