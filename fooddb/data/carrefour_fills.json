@@ -1,0 +1,642 @@
+[
+{
+"food_id": 5132,
+"barcode": "6222014335518",
+"field": "name",
+"old": "Pure orange juice",
+"value": "جهينة بيور عصير برتقال",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/fruit-juice/juhayna-pure-orange-juice-1l/p/3691"
+},
+{
+"food_id": 4940,
+"barcode": "6223000228036",
+"field": "name",
+"old": "Stroop Waffle – Class-A",
+"value": "كلاس ايه وافل بالكراميل",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/crackers/class-a-stroopwafel-caramel-30g/p/455922"
+},
+{
+"food_id": 4940,
+"barcode": "6223000228036",
+"field": "package_g",
+"old": null,
+"value": 30,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/crackers/class-a-stroopwafel-caramel-30g/p/455922"
+},
+{
+"food_id": 5035,
+"barcode": "6223001060574",
+"field": "name",
+"old": "Canned White Beans – Harvest-Foods",
+"value": "فاصوليا بيضاء هارفست",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/other-vegetables/harvest-white-beans400g/p/625789"
+},
+{
+"food_id": 5035,
+"barcode": "6223001060574",
+"field": "package_g",
+"old": null,
+"value": 400,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/other-vegetables/harvest-white-beans400g/p/625789"
+},
+{
+"food_id": 5032,
+"barcode": "6223001331803",
+"field": "name",
+"old": "Cut Green Beans Forzen – Givrex",
+"value": "جيفركس فاصوليا خضراء مجمدة",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/beans/givrex-green-beans400g/p/12161"
+},
+{
+"food_id": 5032,
+"barcode": "6223001331803",
+"field": "package_g",
+"old": null,
+"value": 400,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/beans/givrex-green-beans400g/p/12161"
+},
+{
+"food_id": 5025,
+"barcode": "6223001513919",
+"field": "name",
+"old": "Pasta Small Rings – Italiano",
+"value": "ايطاليانو مكرونة مرمرية - 1 كيلو",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/short-cut-pasta/italiano-pasta-small-rings-1k/p/544720"
+},
+{
+"food_id": 6881,
+"barcode": "6223000370087",
+"field": "package_g",
+"old": null,
+"value": 400,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/okra/basma-okra-zero400g/p/11655"
+},
+{
+"food_id": 5046,
+"barcode": "6223000356326",
+"field": "name",
+"old": "Cooking Cream – Juhayna",
+"value": "جهينه كريمة طبخ",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/cooking-cream/juhayna-cooking-cream-200m/p/181148"
+},
+{
+"food_id": 5033,
+"barcode": "6223001510109",
+"field": "name",
+"old": "Small Rings – Italiano",
+"value": "مكرونة مرمرية إيطاليانو",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/short-cut-pasta/italiano-pasta-small-rings-400g/p/16901"
+},
+{
+"food_id": 5033,
+"barcode": "6223001510109",
+"field": "package_g",
+"old": null,
+"value": 400,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/short-cut-pasta/italiano-pasta-small-rings-400g/p/16901"
+},
+{
+"food_id": 6239,
+"barcode": "6221024997297",
+"field": "name",
+"old": "Goodies sweet corn Puffs",
+"value": "هيرو جوديز بافس الذرة الحلوة",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/kids-biscuit/hero-goodies-puffs-sweet-c25-30g/p/661265"
+},
+{
+"food_id": 6239,
+"barcode": "6221024997297",
+"field": "package_g",
+"old": null,
+"value": 30,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/kids-biscuit/hero-goodies-puffs-sweet-c25-30g/p/661265"
+},
+{
+"food_id": 2927,
+"barcode": "6221073011760",
+"field": "name",
+"old": "Dark chocolate – Corona",
+"value": "شوكولاتة كورونا داكنة",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/chocolates/corona-dark-chocolate-60gm-1p/p/560852"
+},
+{
+"food_id": 2927,
+"barcode": "6221073011760",
+"field": "package_g",
+"old": null,
+"value": 60,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/chocolates/corona-dark-chocolate-60gm-1p/p/560852"
+},
+{
+"food_id": 2502,
+"barcode": "6223000350065",
+"field": "name",
+"old": "Juhayna full cream milk",
+"value": "لبن جهينة كامل الدسم",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/full-cream-milk/juhayna-full-cream-milk-1l/p/12721"
+},
+{
+"food_id": 2482,
+"barcode": "6222014353116",
+"field": "name",
+"old": "Greek Mixed Berries Yoghurt – Juhayna",
+"value": "جهينه زبادي يوناني بالتوت",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/flavored-greek-yogurt/juhayna-greek-yogurt-berries-180g/p/551159"
+},
+{
+"food_id": 2482,
+"barcode": "6222014353116",
+"field": "package_g",
+"old": null,
+"value": 180,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/flavored-greek-yogurt/juhayna-greek-yogurt-berries-180g/p/551159"
+},
+{
+"food_id": 2550,
+"barcode": "6224008245261",
+"field": "name",
+"old": "peanut butter creamy – Lino",
+"value": "زبدة فول سوداني كريمي لينو",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/peanut-butter/lino-peanut-butter-creamy340-/p/667375"
+},
+{
+"food_id": 2550,
+"barcode": "6224008245261",
+"field": "package_g",
+"old": null,
+"value": 340,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/peanut-butter/lino-peanut-butter-creamy340-/p/667375"
+},
+{
+"food_id": 2556,
+"barcode": "6222014352201",
+"field": "package_g",
+"old": null,
+"value": 180,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/greek-yogurt/juhayna-greek-yogurt-5-fat-180g/p/526238"
+},
+{
+"food_id": 5176,
+"barcode": "6223000350072",
+"field": "name",
+"old": "Half Cream Milk – Juhayna",
+"value": "لبن جهينة نصف دسم",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/uht-milk-low-fat/juhayna-half-cream-milk-1l/p/12722"
+},
+{
+"food_id": 6991,
+"barcode": "6223000760147",
+"field": "package_g",
+"old": null,
+"value": 305,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/halawa/el-bawadi-halawa-hazelnut250g/p/161317"
+},
+{
+"food_id": 7250,
+"barcode": "6223011810688",
+"field": "package_g",
+"old": null,
+"value": 350,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/healthy-cereals/lino-granola-chocolate-cereal/p/667379"
+},
+{
+"food_id": 2971,
+"barcode": "6221073011180",
+"field": "name",
+"old": "Milk chocolate stevia no sugar added – Corona",
+"value": "كورونا شوكولاتة الحليب بالستيفيا",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/light-chocolate/corona-milk-stevia-1p/p/628210"
+},
+{
+"food_id": 2796,
+"barcode": "6223000762042",
+"field": "name",
+"old": "El Bawadi MOLASSES",
+"value": "عسل أسود البوادي",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/loose-honey/el-bawadi-molasses-680g/p/107939"
+},
+{
+"food_id": 2796,
+"barcode": "6223000762042",
+"field": "package_g",
+"old": null,
+"value": 680,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/loose-honey/el-bawadi-molasses-680g/p/107939"
+},
+{
+"food_id": 2479,
+"barcode": "6223001874294",
+"field": "name",
+"old": "Full Cream Milk – Almarai",
+"value": "لبن المراعي كامل الدسم",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/full-cream-milk/almarai-full-cream-milk-1l/p/310889"
+},
+{
+"food_id": 2528,
+"barcode": "6221024992513",
+"field": "name",
+"old": "Peanut Butter – Hero",
+"value": "هيرو ديليسيا زبدة الفول السوداني",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/peanut-butter/hero-peanut-butter-creamy-300g/p/505823"
+},
+{
+"food_id": 2528,
+"barcode": "6221024992513",
+"field": "package_g",
+"old": null,
+"value": 300,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/peanut-butter/hero-peanut-butter-creamy-300g/p/505823"
+},
+{
+"food_id": 4529,
+"barcode": "6223000350010",
+"field": "name",
+"old": "Full Fat Milk – Juhayna",
+"value": "جهينه حليب كامل الدسم",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/full-cream-milk/juhayna-full-cream-milk-200m/p/71390"
+},
+{
+"food_id": 4571,
+"barcode": "6223000228012",
+"field": "name",
+"old": "stroop wafel – Class-A",
+"value": "كلاس ايه وافل بالحليب والعسل",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/crackers/class-a-stroop-wafel-milk-honey-30g/p/471711"
+},
+{
+"food_id": 4571,
+"barcode": "6223000228012",
+"field": "package_g",
+"old": null,
+"value": 30,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/crackers/class-a-stroop-wafel-milk-honey-30g/p/471711"
+},
+{
+"food_id": 3300,
+"barcode": "6222014332760",
+"field": "name",
+"old": "Pure Orange Carrot Juice",
+"value": "جهينة بيور عصير برتقال بالجزر",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/fruit-juice/juhayna-pure-orange-carrotjuice235m/p/445694"
+},
+{
+"food_id": 4504,
+"barcode": "6222014312519",
+"field": "name",
+"old": "Oat Milk – Juhayna",
+"value": "جهينه حليب شوفان نباتي",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/organic-milk/juhayna-n-g-milk-oat-barista1l/p/544427"
+},
+{
+"food_id": 2429,
+"barcode": "6224000529024",
+"field": "name",
+"old": "Dolphin Tuna Solid",
+"value": "علبة تونة قطعة واحدة سهلة الفتح دولفين",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/tuna/dolphin-tuna-solid-easy-open-200g/p/206198"
+},
+{
+"food_id": 2429,
+"barcode": "6224000529024",
+"field": "package_g",
+"old": null,
+"value": 200,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/tuna/dolphin-tuna-solid-easy-open-200g/p/206198"
+},
+{
+"food_id": 4517,
+"barcode": "6224002146632",
+"field": "name",
+"old": "Green Pea Chips – Halo",
+"value": "رقائق الشمندر هالو بالملح",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/organic-chips-puffs/halo-green-pea-chips-salt-50g/p/680873"
+},
+{
+"food_id": 4517,
+"barcode": "6224002146632",
+"field": "package_g",
+"old": null,
+"value": 50,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/organic-chips-puffs/halo-green-pea-chips-salt-50g/p/680873"
+},
+{
+"food_id": 4575,
+"barcode": "6221022110452",
+"field": "name",
+"old": "Penne Pasta – Regina",
+"value": "ريجينا مكرونة فرن",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/short-cut-pasta/regina-pasta-penne-400g/p/17608"
+},
+{
+"food_id": 4575,
+"barcode": "6221022110452",
+"field": "package_g",
+"old": null,
+"value": 400,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/short-cut-pasta/regina-pasta-penne-400g/p/17608"
+},
+{
+"food_id": 5736,
+"barcode": "6223003942915",
+"field": "name",
+"old": "Jelly Cherry And Cola",
+"value": "جيلي بالكريز و الكولا من دريم",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/jelly-powder/dreem-jelly-cherry-cola-flavor-85g/p/469983"
+},
+{
+"food_id": 5736,
+"barcode": "6223003942915",
+"field": "package_g",
+"old": null,
+"value": 85,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/jelly-powder/dreem-jelly-cherry-cola-flavor-85g/p/469983"
+},
+{
+"food_id": 2511,
+"barcode": "6222014310805",
+"field": "name",
+"old": "Milk 0 percent fat – Juhayna",
+"value": "حليب جهينة 0% دسم",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/uht-milk-skimmed/juhayna-milk-0-fat-1l/p/390280"
+},
+{
+"food_id": 4490,
+"barcode": "6223000350454",
+"field": "name",
+"old": "juhayna Mix caramel milk",
+"value": "لبن جهينة ميكس بالكراميل",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/uht-flavored-milk/juhayna-mix-caramel-milk-200m/p/12731"
+},
+{
+"food_id": 4596,
+"barcode": "6223001874317",
+"field": "name",
+"old": "Milk Almarai",
+"value": "لبن نصف دسم المراعي",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/uht-milk-low-fat/almarai-half-cream-milk-1l/p/392554"
+},
+{
+"food_id": 6554,
+"barcode": "6221024994371",
+"field": "package_g",
+"old": null,
+"value": 300,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/peanut-butter/hero-peanut-butter-light-300g/p/594089"
+},
+{
+"food_id": 3253,
+"barcode": "6221007034933",
+"field": "name",
+"old": "Coffee Mix – Bonjorno",
+"value": "بونجورنو كوفي ميكس ميجا",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/mixes-sachets/bonjorno-coffee-mix-mega-12g/p/565447"
+},
+{
+"food_id": 3253,
+"barcode": "6221007034933",
+"field": "package_g",
+"old": null,
+"value": 12,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/mixes-sachets/bonjorno-coffee-mix-mega-12g/p/565447"
+},
+{
+"food_id": 4807,
+"barcode": "6221022150533",
+"field": "name",
+"old": "Pasta – Regina",
+"value": "ريجينا مكرونة قواقع",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/special-shape-pasta/regina-pasta-snails-1kg/p/395193"
+},
+{
+"food_id": 4807,
+"barcode": "6221022150533",
+"field": "package_g",
+"old": null,
+"value": 1000,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/special-shape-pasta/regina-pasta-snails-1kg/p/395193"
+},
+{
+"food_id": 2560,
+"barcode": "6222014300424",
+"field": "package_g",
+"old": null,
+"value": 105,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/flavoured-yoghurt/juhayna-mixed-berries-yogurt-105-g/p/616308"
+},
+{
+"food_id": 2604,
+"barcode": "6222014302565",
+"field": "name",
+"old": "Turkish labneh Sundried tomatoes – juhayna",
+"value": "لبنة جهينة التركية بالطماطم المجففة والريحان",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/labneh/juhayna-labneh-sun-tomat-basil-250g/p/675912"
+},
+{
+"food_id": 2604,
+"barcode": "6222014302565",
+"field": "package_g",
+"old": null,
+"value": 250,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/labneh/juhayna-labneh-sun-tomat-basil-250g/p/675912"
+},
+{
+"food_id": 3299,
+"barcode": "6222014335563",
+"field": "name",
+"old": "Pure Mango Peach juice",
+"value": "جهينة بيور عصير مانجو و خوخ",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/fruit-juice/juhayna-pure-mango-peach-juice-1l/p/310918"
+},
+{
+"food_id": 5008,
+"barcode": "6223000228029",
+"field": "name",
+"old": "Stroop wafel chocolate – Class-A",
+"value": "ستروب وافل بالشوكولاتة من كلاس ايه",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/crackers/class-a-stroop-waffle-chocolate-30g/p/467694"
+},
+{
+"food_id": 5008,
+"barcode": "6223000228029",
+"field": "package_g",
+"old": null,
+"value": 30,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/crackers/class-a-stroop-waffle-chocolate-30g/p/467694"
+},
+{
+"food_id": 2546,
+"barcode": "6223000350386",
+"field": "name",
+"old": "Whipping Cream – Juhayna",
+"value": "جهينه كريمة خفق",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/whipping-cream/juhayna-whipping-cream-200m/p/12727"
+},
+{
+"food_id": 2438,
+"barcode": "6223000710074",
+"field": "name",
+"old": "Tuna Slices – sunshine",
+"value": "صن شاين شرائح تونة",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/tuna/sunshine-tuna-slices-120g/p/308693"
+},
+{
+"food_id": 2438,
+"barcode": "6223000710074",
+"field": "package_g",
+"old": null,
+"value": 120,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/tuna/sunshine-tuna-slices-120g/p/308693"
+},
+{
+"food_id": 4906,
+"barcode": "6223001062448",
+"field": "name",
+"old": "Harvest Fava Beans Plain",
+"value": "هارفست فول مدمس مصفى",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/foul-medamas-broad-beans/harvest-strained-beans-400g/p/622477"
+},
+{
+"food_id": 4906,
+"barcode": "6223001062448",
+"field": "package_g",
+"old": null,
+"value": 400,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/foul-medamas-broad-beans/harvest-strained-beans-400g/p/622477"
+},
+{
+"food_id": 2464,
+"barcode": "6223001876366",
+"field": "name",
+"old": "Beyti Marai – almarai",
+"value": "المراعي حليب كامل الدسم",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/full-cream-milk/almarai-full-cream-milk-200m/p/350771"
+},
+{
+"food_id": 3314,
+"barcode": "6223002383375",
+"field": "name",
+"old": "Strawberry Concentrated Yogurt Drink low fat – Danone",
+"value": "مشروب دانون هاي برو بالفراولة",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/yogurt-drink/danone-hipro-strawberry-260g/p/521982"
+},
+{
+"food_id": 3314,
+"barcode": "6223002383375",
+"field": "package_g",
+"old": null,
+"value": 260,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/yogurt-drink/danone-hipro-strawberry-260g/p/521982"
+},
+{
+"food_id": 2493,
+"barcode": "6223007522243",
+"field": "name",
+"old": "Greek Yogurt – almarai",
+"value": "المراعي زبادي يوناني سادة",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/greek-yogurt/almarai-greek-yogurt-0-170gm/p/622116"
+},
+{
+"food_id": 2493,
+"barcode": "6223007522243",
+"field": "package_g",
+"old": null,
+"value": 170,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/greek-yogurt/almarai-greek-yogurt-0-170gm/p/622116"
+},
+{
+"food_id": 3170,
+"barcode": "6223011811210",
+"field": "name",
+"old": "Protein Bar Oats And Peanut Butter – Lino",
+"value": "بار بروتين لينو بالشوفان والفول السوداني",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/protein-bar-more/lino-bar-protein-peanut-butter70g/p/671605"
+},
+{
+"food_id": 3170,
+"barcode": "6223011811210",
+"field": "package_g",
+"old": null,
+"value": 70,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/protein-bar-more/lino-bar-protein-peanut-butter70g/p/671605"
+},
+{
+"food_id": 3192,
+"barcode": "6224002146625",
+"field": "name",
+"old": "Sweet Chili Crackers chips rich in Pea powder – Halo",
+"value": "رقائق الشمندر هالو بالفلفل الحلو الحار",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/organic-chips-puffs/halogreenpeachips-sweetchili-50g/p/680872"
+},
+{
+"food_id": 3192,
+"barcode": "6224002146625",
+"field": "package_g",
+"old": null,
+"value": 50,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/organic-chips-puffs/halogreenpeachips-sweetchili-50g/p/680872"
+},
+{
+"food_id": 4897,
+"barcode": "6224002148056",
+"field": "name",
+"old": "Crunchy Peanut Butter – Refuel",
+"value": "بار بروتين ريفيول بزبدة الفول السوداني المقرمشة",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/protein-bar-more/refuel-crunchy-pea-butter-pro-60-gm/p/666300"
+},
+{
+"food_id": 4897,
+"barcode": "6224002148056",
+"field": "package_g",
+"old": null,
+"value": 60,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/protein-bar-more/refuel-crunchy-pea-butter-pro-60-gm/p/666300"
+},
+{
+"food_id": 4814,
+"barcode": "6224007892503",
+"field": "name",
+"old": "Grilled chicken fillet – Atyab",
+"value": "فيليه دجاج مشوي اطياب",
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/chicken-fillet/atyab-grilled-chicken-fillet-500g/p/477919"
+},
+{
+"food_id": 4814,
+"barcode": "6224007892503",
+"field": "package_g",
+"old": null,
+"value": 500,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/chicken-fillet/atyab-grilled-chicken-fillet-500g/p/477919"
+},
+{
+"food_id": 6772,
+"barcode": "6222035224976",
+"field": "package_g",
+"old": null,
+"value": 35,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/chocolate-cream-biscuits/novy-blazo-gold-1p/p/627114"
+},
+{
+"food_id": 7052,
+"barcode": "6223001874980",
+"field": "package_g",
+"old": null,
+"value": 105,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/flavoured-yoghurt/almarai-yoghurt-strawberry-tart105g/p/468518"
+},
+{
+"food_id": 7255,
+"barcode": "6223011813436",
+"field": "package_g",
+"old": null,
+"value": 30,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/chips/lino-sweet-pepper-snacks30g/p/671615"
+},
+{
+"food_id": 7519,
+"barcode": "6224008467373",
+"field": "package_g",
+"old": null,
+"value": 1000,
+"source_url": "https://www.carrefouregypt.com/mafegy/ar/indian-basmati-rice/donlopez-basmati-golden-rice-jar1k/p/604835"
+}
+]
