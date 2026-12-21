@@ -206,3 +206,6 @@ All 66 label images harvested from abuauf.com product pages were read by eye (`d
   - 2 anise SKUs: serving = 1 pod = 0.2 g (0.7 Cal). Scaling ×500 off a one-decimal reading is noise, not data.
   - 2 peanut-butter 3-jar bundles: the image is the plain peanut-butter panel already stored for the single jar.
 - Curry powder: the panel prints dietary fiber 15.4 g equal to total carbohydrate 15.4 g per 28 g. Energy still closes within 35%, so the row was stored without the fiber field.
+
+## Carrefour Egypt (carrefouregypt.com) – verdict: no panels
+Reached through the cloud browser (plain curl gets a 53-byte stub). The product page template carries name, brand, price, pack size, GTIN barcode and ingredients in its server-rendered HTML, and no nutrition data at all: checked for energy/fat/carb/sugar rows in the full 384 KB document, not just the visible page. So Carrefour cannot supply panels. It can supply a barcode -> Arabic name -> pack size catalogue for Egyptian retail items if that is ever wanted.
