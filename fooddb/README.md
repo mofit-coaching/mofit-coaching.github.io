@@ -197,3 +197,12 @@ cannot be right for coffee beans, so it is not a number worth storing.
 
 Barcodes: real GS1 codes (622…) where the product has one; Abu Auf's own internal
 codes (2000…) are not barcodes, so those rows carry none.
+
+## Abu Auf label pass (Dec 21) – final accounting
+All 66 label images harvested from abuauf.com product pages were read by eye (`data/abuaaf_img/`); the last 44 were read in passes of 3-5, each committed.
+- 39 Abu Auf rows in `data/site_abuaaf.json` (26 of them from the final 44 images).
+- 18 of the 44 skipped, logged in `data/abuaaf_skipped.json`:
+  - 14 coffee SKUs (10 dark-roasted, 2 Colombian espresso, 1 Arabic coffee, 1 Fiore espresso): the label prints 0.3 Cal per 28 g with 0 g fat/carbs/protein. Impossible for roasted coffee, so nothing stored.
+  - 2 anise SKUs: serving = 1 pod = 0.2 g (0.7 Cal). Scaling ×500 off a one-decimal reading is noise, not data.
+  - 2 peanut-butter 3-jar bundles: the image is the plain peanut-butter panel already stored for the single jar.
+- Curry powder: the panel prints dietary fiber 15.4 g equal to total carbohydrate 15.4 g per 28 g. Energy still closes within 35%, so the row was stored without the fiber field.
