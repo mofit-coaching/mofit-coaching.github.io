@@ -154,3 +154,17 @@ Carrefour Egypt (label photos only).
   «البصل» were slipping past the name match and re-inserting on every run. Six
   such duplicate rows already exist in the table from earlier runs (ids 5851,
   6224, 6241, 6407, 6412, 6441) — left in place, flagged to Mohammed.
+
+## Label-image route (Dec 21, started)
+
+`scrape_abuaaf.py` — for every Abu Auf product page it pulls the product name,
+the SKU (= barcode) and the URL of the printed "Nutrition Facts" image, then
+OCRs the image with tesseract. That part works (14 pages → 14 names, SKUs and
+images). The weak link is OCR: clean studio renders (webp) read well, label
+*photos* (jpg) lose most rows, and rows whose value sits on a different line from
+the label break the parse. Until that is fixed, the reliable path is reading the
+image itself (vision) — verified by hand on `6223006319424`: serving size 28 g
+printed, full panel legible.
+
+Carrefour Egypt: every page returns a 53-byte stub to curl (bot wall), so the
+only route there is the cloud browser + screenshot.
