@@ -452,5 +452,119 @@
 "fiber_g": 3.57,
 "sodium_mg": 639.29
 }
+},
+{
+"source": "أبو عوف",
+"source_url": "https://www.abuauf.com/en/products/cashews-with-smoked-flavor-100-gm",
+"panel_source": "أبو عوف – صورة الملصق على صفحة المنتج (حصة ٢٨ جم → ١٠٠ جم)",
+"barcode": null,
+"name": "كاجو مدخن أبو عوف 100 جم",
+"brand": "أبو عوف",
+"category": "مكسرات وبذور",
+"unit": "جم",
+"package_g": 100,
+"additives": [],
+"values": {
+"kcal": 575.0,
+"protein": 14.29,
+"carbs": 32.14,
+"fat": 46.43,
+"sat_fat_g": 10.71,
+"sugar_g": 3.57,
+"fiber_g": 3.57,
+"sodium_mg": 639.29
+}
+},
+{
+"source": "أبو عوف",
+"source_url": "https://www.abuauf.com/en/products/chilli-peanuts-100-gm",
+"panel_source": "أبو عوف – صورة الملصق على صفحة المنتج (حصة ٢٨ جم → ١٠٠ جم)",
+"barcode": null,
+"name": "سوداني بالشطة أبو عوف 100 جم",
+"brand": "أبو عوف",
+"category": "مكسرات وبذور",
+"unit": "جم",
+"package_g": 100,
+"additives": [],
+"values": {
+"kcal": 607.14,
+"protein": 28.21,
+"carbs": 15.36,
+"fat": 53.57,
+"sat_fat_g": 8.93,
+"sugar_g": 4.29,
+"fiber_g": 9.64,
+"sodium_mg": 325.0,
+"calcium_mg": 60.71,
+"iron_mg": 1.43
+}
+},
+{
+"source": "أبو عوف",
+"source_url": "https://www.abuauf.com/en/products/chocolate-peanut-butter-330-gm",
+"panel_source": "أبو عوف – صورة الملصق على صفحة المنتج (حصة ٢٨ جم → ١٠٠ جم)",
+"barcode": "6223004766794",
+"name": "زبدة فول سوداني بالشوكولاتة أبو عوف 330 جم",
+"brand": "أبو عوف",
+"category": "مكسرات وبذور",
+"unit": "جم",
+"package_g": 330,
+"additives": [],
+"values": {
+"kcal": 578.57,
+"protein": 21.43,
+"carbs": 32.14,
+"fat": 46.43,
+"sat_fat_g": 10.71,
+"sugar_g": 17.86,
+"fiber_g": 7.14,
+"sodium_mg": 17.86,
+"cholesterol_mg": 3.57
+}
+},
+{
+"source": "أبو عوف",
+"source_url": "https://www.abuauf.com/en/products/chocolate-peanuts-100-gm",
+"panel_source": "أبو عوف – صورة الملصق على صفحة المنتج (حصة ٢٨ جم → ١٠٠ جم)",
+"barcode": null,
+"name": "سوداني بالشوكولاتة أبو عوف 100 جم",
+"brand": "أبو عوف",
+"category": "حلويات",
+"unit": "جم",
+"package_g": 100,
+"additives": [],
+"values": {
+"kcal": 578.57,
+"protein": 21.43,
+"carbs": 32.14,
+"fat": 46.43,
+"sat_fat_g": 10.71,
+"sugar_g": 17.86,
+"fiber_g": 7.14,
+"sodium_mg": 17.86,
+"cholesterol_mg": 3.57
+}
+},
+{
+"source": "أبو عوف",
+"source_url": "https://www.abuauf.com/en/products/chocolate-stones-100-gm",
+"panel_source": "أبو عوف – صورة الملصق على صفحة المنتج (حصة ٢٨ جم → ١٠٠ جم)",
+"barcode": null,
+"name": "شوكولاتة ستونز أبو عوف 100 جم",
+"brand": "أبو عوف",
+"category": "حلويات",
+"unit": "جم",
+"package_g": 100,
+"additives": [],
+"values": {
+"kcal": 550.0,
+"protein": 5.0,
+"carbs": 70.0,
+"fat": 30.0,
+"sat_fat_g": 27.5,
+"sugar_g": 65.0,
+"fiber_g": 2.5,
+"sodium_mg": 62.5
+}
 }
 ]
