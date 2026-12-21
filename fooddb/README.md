@@ -168,3 +168,32 @@ printed, full panel legible.
 
 Carrefour Egypt: every page returns a 53-byte stub to curl (bot wall), so the
 only route there is the cloud browser + screenshot.
+
+## Hidden rows (Dec 21)
+
+`foods_hidden` holds rows that must not appear in a catalogue a client browses but
+that must not be lost. Nine rows are there: three whose name is only a barcode, two
+"Unknown", and four junk strings from Open Food Facts. `apply.py` now skips any
+candidate whose barcode or name matches a hidden row, so a later run cannot bring
+them back. Restore one with:
+
+```sql
+insert into foods select id,name,unit,kcal,protein,carbs,fat,source,category,brand,notes,
+  fiber_g,sodium_mg,potassium_mg,magnesium_mg,iron_mg,calcium_mg,zinc_mg,mineral_source,
+  servings,barcode,sat_fat_g,sugar_g,salt_g,added_sugar_g,trans_fat_g,cholesterol_mg,
+  source_url,panel_source,product_key,package_g
+from foods_hidden where id = <id>;
+delete from foods_hidden where id = <id>;
+```
+
+## Abu Auf, read by eye (Dec 21)
+
+13 products added from the printed label images, each read directly and converted
+from the printed serving size (28 g on all of them) to 100 g: 7-spices, cocoa
+powder, medina dates, sekki dates, mixed nuts, BBQ pretzels, cheese pretzels,
+almonds halves, salted almonds, pistachios, cashews BBQ, cheese peanuts, Chinese
+crackers. The Fiore espresso label was skipped: it prints 0.3 kcal per 28 g, which
+cannot be right for coffee beans, so it is not a number worth storing.
+
+Barcodes: real GS1 codes (622…) where the product has one; Abu Auf's own internal
+codes (2000…) are not barcodes, so those rows carry none.

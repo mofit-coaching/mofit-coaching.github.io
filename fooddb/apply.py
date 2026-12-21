@@ -190,6 +190,14 @@ def main():
                    category,notes,package_g from foods""")
     cols = [d[0] for d in cur.description]
     existing = [dict(zip(cols, r)) for r in cur.fetchall()]
+    # rows hidden on purpose must never be re-created by a later run
+    try:
+        cur.execute("select coalesce(barcode,''), name from foods_hidden")
+        hidden_bc = {r[0] for r in cur.fetchall() if r[0]}
+        cur.execute("select name from foods_hidden")
+        hidden_nm = {norm(r[0]) for r in cur.fetchall() if r[0]}
+    except Exception:
+        hidden_bc, hidden_nm = set(), set()
     by_barcode, by_name, by_bn = {}, {}, {}
     for r in existing:
         if r["barcode"]:
@@ -301,6 +309,9 @@ def main():
     seen_new_keys = set()
 
     for c in candidates:
+        if (c.get("barcode") and c["barcode"] in hidden_bc) or norm(c["name"]) in hidden_nm:
+            stats["skipped"] += 1
+            continue
         hit = None
         if c["barcode"] and c["barcode"] in by_barcode:
             hit = by_barcode[c["barcode"]]
