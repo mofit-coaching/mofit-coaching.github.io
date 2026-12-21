@@ -866,5 +866,28 @@
 "iron_mg": 3.16,
 "potassium_mg": 420.35
 }
+},
+{
+"source": "أبو عوف",
+"source_url": "https://www.abuauf.com/en/products/bundle-wafer-rolls2-chocolate-1-hazelnuts-1-coconuts",
+"panel_source": "أبو عوف – صورة الملصق على صفحة المنتج (لكل ١٠٠ جم)",
+"barcode": null,
+"name": "ويفر رولز أبو عوف – باقة (شوكولاتة ×٢ + بندق + جوز هند)",
+"brand": "أبو عوف",
+"category": "حلويات",
+"unit": "جم",
+"package_g": null,
+"additives": [],
+"values": {
+"kcal": 382.0,
+"protein": 8.0,
+"carbs": 54.9,
+"fat": 26.3,
+"trans_fat_g": 0.0,
+"cholesterol_mg": 16.2,
+"sodium_mg": 63.5,
+"iron_mg": 2.0,
+"vitamin_c_mg": 2.0
+}
 }
 ]
