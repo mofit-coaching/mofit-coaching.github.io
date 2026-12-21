@@ -50,7 +50,7 @@ def main():
     conn = psycopg2.connect(DSN)
     cur = conn.cursor()
     cur.execute("""select id, name, brand from foods
-                   where category = %s and (source like 'Open Food Facts – باركود مصري%%'
+                   where category = %s and (source like 'Open Food Facts – باركود 622%%'
                      or (id >= 6442 and source in ('Wadi El Nile','IamDieter')))""", (GEN,))
     rows = cur.fetchall()
     from collections import Counter, defaultdict

@@ -35,13 +35,13 @@ def main():
             continue
         cur.execute("""update foods set category=%s
                        where barcode = any(%s) and category=%s
-                         and source like 'Open Food Facts – باركود مصري%%'""",
+                         and source like 'Open Food Facts – باركود 622%%'""",
                     (cat, codes, GEN))
         total += cur.rowcount
         print("%-32s %d rows" % (cat, cur.rowcount))
     conn.commit()
     print("recategorised %d rows" % total)
-    cur.execute("select category, count(*) from foods where source like 'Open Food Facts – باركود مصري%%' group by 1 order by 2 desc")
+    cur.execute("select category, count(*) from foods where source like 'Open Food Facts – باركود 622%%' group by 1 order by 2 desc")
     for r in cur.fetchall():
         print("  %-34s %d" % r)
 

@@ -129,3 +129,28 @@ products), Faragalla, Puck Arabia, Vitrac, El Rashidi El Mizan, Bisco Misr,
 Americana, Kellogg's Arabia, Ajwa, Siwar, Eat Good, Snacks Roastery, Abu Auf
 (nutrition only as a label photo), HyperOne (panel block empty in HTML),
 Carrefour Egypt (label photos only).
+
+## Fourth pass (Dec 21): names, categories, provenance
+
+* **Arabic names.** `apply_names.py` + `data/name_ar_batch*.json` renamed 1,220 of
+  the 1,304 packaged rows added on Dec 20 (English/French/Italian/Spanish source
+  names → Arabic, brands in their Egyptian Arabic form: نستله، ماجي، شيبسي،
+  كادبوري، لايز، جهينة …). Every rename is logged in `food_fill_undo`
+  (field = `name`). Nine rows are still unreadable on purpose: three carry only a
+  barcode as the name, two say "Unknown", and four are junk from OFF
+  (`alignden@gmail.com`, `Egypt`, `Ggui`, `Fave lesse`) — nothing to translate.
+* **Categories.** `classify.py` moved 710 rows out of the generic bucket using a
+  word-boundary match on the product's own name (Arabic first, brand as a weak
+  hint). 298 stay generic because the name does not say what the product is.
+* **Provenance.** The 622 rows are now labelled
+  «Open Food Facts – باركود 622 (بيانات مجتمعية غير مُتحقَّقة من الملصق)».
+  A 622 barcode means an Egyptian company registered the barcode, not that the
+  product is made or sold here, and no row has been checked against a real label.
+* **Nestlé MENA** (`scrape_nestle_mena.py`, nestlegoodnest.com/mena): 102 product
+  pages, but only 6 publish a "Per 100 g" block; the rest give per-serving numbers
+  with no serving weight, so they are skipped. 6 products added (condensed milk ×4,
+  cream, Solis tomato sauce).
+* **Dedupe floor** in `apply.py` lowered from 6 to 3 characters: short names like
+  «البصل» were slipping past the name match and re-inserting on every run. Six
+  such duplicate rows already exist in the table from earlier runs (ids 5851,
+  6224, 6241, 6407, 6412, 6441) — left in place, flagged to Mohammed.

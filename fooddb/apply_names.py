@@ -9,7 +9,7 @@ import glob, json, os, re
 import psycopg2, psycopg2.extras
 from apply import DSN, DATA
 
-MINE = """(source like 'Open Food Facts – باركود مصري%' or (id >= 6442 and source in ('Wadi El Nile','IamDieter')))"""
+MINE = """(source like 'Open Food Facts – باركود 622%' or (id >= 6442 and source in ('Wadi El Nile','IamDieter')))"""
 
 
 def main():

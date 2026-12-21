@@ -286,7 +286,7 @@ def main():
             if calc > 20 and abs(c["kcal"] - calc) > max(60, 0.35 * max(c["kcal"], calc)):
                 continue
             c["match_mode"] = "barcode"   # only an identical GTIN may be filled from this set
-            c["source"] = "Open Food Facts – باركود مصري (622)"
+            c["source"] = "Open Food Facts – باركود 622 (بيانات مجتمعية غير مُتحقَّقة من الملصق)"
             c["panel_source"] = "Open Food Facts – بيانات مفتوحة (ODbL)، لكل ١٠٠ جم"
             candidates.append(c)
             n622 += 1
@@ -306,7 +306,7 @@ def main():
             hit = by_barcode[c["barcode"]]
         if not hit and c.get("match_mode") != "barcode":
             nm = norm(c["name"])
-            if len(nm) >= 6 and nm in by_name:
+            if len(nm) >= 3 and nm in by_name:
                 hit = by_name[nm]
             elif c["brand"] and (norm(c["brand"]), nm) in by_bn:
                 hit = by_bn[(norm(c["brand"]), nm)]
