@@ -14,17 +14,21 @@
      - only what is on screen is animated, capped at MAX layers, so a long
        list does not turn into forty moving surfaces on a mid-range phone;
      - it stops for prefers-reduced-motion, for html.ii-lite (the theme's
-       own low-power switch) and when the theme is not Iron & Ink.
+       own low-power switch) and when the page is neither Iron & Ink nor
+       one of the standalone pages marked html.mf-glass.
    Remove the <script> to revert; nothing else depends on it.
    ===================================================================== */
 (function(){
   var d=document.documentElement;
-  if(!d.classList.contains('ii')) return;
-  if(d.classList.contains('ii-lite')) return;
+  var standalone=d.classList.contains('mf-glass');
+  if(!d.classList.contains('ii')&&!standalone) return;
+  if(d.classList.contains('ii-lite')||d.classList.contains('mf-glass-lite')) return;
   try{ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return; }catch(e){}
   if(!window.IntersectionObserver||!Element.prototype.animate) return;
 
-  var SEL='.card,.stat,.sheet-card,.dsk-card,.np-card,.mpr-card,.pq-card,.rd-card,.bb-card,.ask-card,.mmap2-card';
+  var SEL=standalone
+    ? '.pq,.pq-card,.whycard,.faq,.lnk'
+    : '.card,.stat,.sheet-card,.dsk-card,.np-card,.mpr-card,.pq-card,.rd-card,.bb-card,.ask-card,.mmap2-card,.lg-card,.rfx-hero,.wu-hero,.unitbox,.ex-h';
   var MAX=14;
   var live=new Map(), seen=new WeakSet(), idx=0;
 
