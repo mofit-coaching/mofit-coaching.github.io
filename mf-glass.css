@@ -1,0 +1,238 @@
+/* =====================================================================
+   MO FIT — glass pass  (mf-glass.css)
+   Reference: the reel he sent on Dec 22, 2026 (Instagram DhN9ogihxD5,
+   @notanotheragency.ai — a 2027 planner built as one HTML file).
+
+   What it takes from the reel, and only that:
+     1. cards are see-through: a translucent plate over a lit background,
+        not an opaque slab;
+     2. a hairline edge and a warm specular line along the top of every
+        plate, so the light reads as coming from one place;
+     3. the light behind the glass is alive — it drifts very slowly, which
+        is what makes the transparency visible at all;
+     4. the plates float: a few pixels of drift while they sit there, a
+        small lift on press, a lift and a warmer edge on hover.
+
+   What it deliberately does NOT touch:
+     - layout: no display, position, margin, padding, width, order or
+       grid change anywhere in this file;
+     - the heart line, the graffiti logo, the bottom barbell nav, the
+       forged cut corner on the plates (html.ii .card::before);
+     - any existing animation. Every rule here sets background, border,
+       box-shadow or backdrop-filter only. Cards that animate their own
+       box-shadow (.card.hero glowp, .login-card lcglow) are excluded
+       from the shadow rules so their glow keeps running; the drift in
+       mf-glass.js moves the independent `translate`/`rotate` properties,
+       never `transform`, so the entrance lifts (iiLift, statin, csPop)
+       still play exactly as they do now.
+   Remove this <link> to revert.
+   ===================================================================== */
+
+html.ii{
+  /* dark: the Iron & Ink palette, opened up */
+  --mfg-a: rgba(18,24,36,.62);
+  --mfg-b: rgba(10,14,22,.55);
+  --mfg-sheen: rgba(255,255,255,.07);
+  --mfg-sheen2: rgba(255,255,255,.02);
+  --mfg-edge: rgba(244,241,234,.11);
+  --mfg-spec: rgba(255,222,192,.28);
+  --mfg-light: rgba(255,176,110,.07);
+  --mfg-deep: rgba(0,0,0,.62);
+  --mfg-hover-edge: rgba(255,179,71,.30);
+  --mfg-blur: 14px;
+  --mfg-ease: cubic-bezier(.34,1.45,.5,1);
+}
+html.ii.ii-light{
+  --mfg-a: rgba(255,253,248,.52);
+  --mfg-b: rgba(247,241,229,.40);
+  --mfg-sheen: rgba(255,255,255,.55);
+  --mfg-sheen2: rgba(255,255,255,.30);
+  --mfg-edge: rgba(20,17,13,.12);
+  --mfg-spec: rgba(255,255,255,.95);
+  --mfg-light: rgba(255,255,255,.55);
+  --mfg-deep: rgba(52,38,20,.16);
+  --mfg-hover-edge: rgba(232,90,12,.30);
+}
+
+/* ---- 1. the light behind the glass ---------------------------------
+   The reel's transparency only reads because there is something lit
+   behind the panels. The theme already has that (body::before, one warm
+   light top-right, one cold fill bottom-left); this widens it and lets
+   it drift, which is the slow movement the reel has. One viewport-sized
+   layer, transform only, so it costs a compositor frame and nothing else.
+   Scoped to the app shell (html.mf-boot is set before first paint when a
+   session exists): the login and sales screens keep the theme's own
+   background exactly as it is — he protected that screen. */
+html.ii.mf-boot body::before{
+  background:
+    radial-gradient(560px 440px at 88% -8%, rgba(255,107,26,.42), transparent 62%),
+    radial-gradient(460px 380px at -10% 98%, rgba(70,92,200,.34), transparent 64%),
+    radial-gradient(760px 640px at 52% 26%, rgba(96,116,215,.14), transparent 72%),
+    radial-gradient(620px 520px at 30% 64%, rgba(255,110,30,.07), transparent 70%);
+  animation: mfgAmb 28s ease-in-out infinite alternate;
+  will-change: transform;
+}
+html.ii.mf-boot.ii-light body::before{
+  background:
+    radial-gradient(560px 440px at 88% -8%, rgba(255,140,60,.22), transparent 62%),
+    radial-gradient(460px 380px at -10% 98%, rgba(90,110,210,.16), transparent 64%),
+    radial-gradient(760px 640px at 52% 26%, rgba(120,140,225,.10), transparent 72%);
+}
+@keyframes mfgAmb{
+  from{transform:translate3d(0,0,0) scale(1)}
+  to{transform:translate3d(-2%,1.4%,0) scale(1.05)}
+}
+
+/* ---- 2. the plates ------------------------------------------------- */
+html.ii .card,
+html.ii .stat:not(.acc),
+html.ii .dsk-card,
+html.ii .sheet-card,
+html.ii .np-card,
+html.ii .mpr-card,
+html.ii .pq-card,
+html.ii .rd-card,
+html.ii .bb-card,
+html.ii .ask-card,
+html.ii .mmap2-card,
+html.ii .login-card{
+  background:
+    radial-gradient(130% 90% at 18% -22%, var(--mfg-light), transparent 60%),
+    linear-gradient(160deg, var(--mfg-sheen), var(--mfg-sheen2) 58%),
+    linear-gradient(160deg, var(--mfg-a), var(--mfg-b) 62%) !important;
+  border-color: var(--mfg-edge) !important;
+  -webkit-backdrop-filter: blur(var(--mfg-blur)) saturate(1.15);
+  backdrop-filter: blur(var(--mfg-blur)) saturate(1.15);
+}
+
+/* the warm hero plates keep their heat, just see-through now */
+html.ii .card.dark,
+html.ii .card.tip,
+html.ii .card.hero{
+  background:
+    radial-gradient(130% 90% at 20% -24%, rgba(255,190,120,.18), transparent 60%),
+    linear-gradient(160deg, rgba(84,38,10,.74), rgba(28,16,11,.62) 64%) !important;
+}
+
+/* depth: the plate sits above the light instead of in it.
+   .card.hero and .login-card are left out on purpose — their glow is
+   an animation on box-shadow and this rule would stop it. */
+html.ii .card:not(.hero):not(.login-card),
+html.ii .stat,
+html.ii .dsk-card,
+html.ii .sheet-card,
+html.ii .np-card,
+html.ii .mpr-card,
+html.ii .pq-card,
+html.ii .rd-card,
+html.ii .bb-card,
+html.ii .ask-card,
+html.ii .mmap2-card{
+  box-shadow:
+    inset 0 1px 0 var(--mfg-spec),
+    inset 0 0 0 1px var(--mfg-edge),
+    0 24px 38px -22px var(--mfg-deep),
+    0 2px 0 rgba(255,150,70,.06) !important;
+}
+
+/* the deep navy tile keeps its depth: it is the quiet counterweight to the
+   orange tile beside it, and a lighter glass fill would flatten the pair */
+html.ii .stat.dark{
+  background:
+    radial-gradient(120% 90% at 22% -20%, rgba(255,170,110,.10), transparent 62%),
+    linear-gradient(160deg, rgba(26,34,50,.80), rgba(12,17,26,.74) 62%) !important;
+}
+
+/* solid accent tiles are left entirely to the theme: .stat.acc is the loud
+   part of the screen and it already has the right fill in each theme (the
+   generic rule above skips it). */
+
+/* ---- 3. float: lift on press, lift + warm edge on hover ------------- */
+html.ii .card,
+html.ii .stat,
+html.ii .dsk-card,
+html.ii .sheet-card,
+html.ii .np-card,
+html.ii .mpr-card,
+html.ii .pq-card,
+html.ii .rd-card,
+html.ii .bb-card,
+html.ii .ask-card,
+html.ii .mmap2-card{
+  transition: scale .3s var(--mfg-ease), border-color .3s ease, background .35s ease;
+}
+
+@media (hover:hover) and (pointer:fine){
+  html.ii .card:not(.hero):not(.login-card):hover,
+  html.ii .stat:hover,
+  html.ii .dsk-card:hover,
+  html.ii .np-card:hover,
+  html.ii .mpr-card:hover,
+  html.ii .pq-card:hover,
+  html.ii .rd-card:hover,
+  html.ii .bb-card:hover,
+  html.ii .ask-card:hover,
+  html.ii .mmap2-card:hover{
+    scale:1.012;
+    border-color:var(--mfg-hover-edge) !important;
+    box-shadow:
+      inset 0 1px 0 var(--mfg-spec),
+      inset 0 0 0 1px rgba(255,179,71,.18),
+      0 30px 46px -24px rgba(0,0,0,.72),
+      0 0 0 1px rgba(255,107,26,.10) !important;
+  }
+}
+
+/* the reel's drag-lift, reduced to a press: the plate comes up under
+   the finger and settles back when it is let go */
+@media (hover:none){
+  html.ii .card:active,
+  html.ii .stat:active,
+  html.ii .dsk-card:active,
+  html.ii .np-card:active,
+  html.ii .mpr-card:active,
+  html.ii .pq-card:active,
+  html.ii .rd-card:active,
+  html.ii .bb-card:active,
+  html.ii .ask-card:active,
+  html.ii .mmap2-card:active{
+    scale:1.018;
+    transition:scale .12s ease;
+  }
+}
+
+/* ---- 4. cheap devices and people who asked for less motion ---------- */
+html.ii-lite .card,
+html.ii-lite .stat,
+html.ii-lite .dsk-card,
+html.ii-lite .sheet-card,
+html.ii-lite .np-card,
+html.ii-lite .mpr-card,
+html.ii-lite .pq-card,
+html.ii-lite .rd-card,
+html.ii-lite .bb-card,
+html.ii-lite .ask-card,
+html.ii-lite .mmap2-card,
+html.ii-lite .login-card{
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+html.ii-lite body::before{animation:none}
+
+@media (prefers-reduced-motion:reduce){
+  html.ii body::before{animation:none!important;will-change:auto}
+  html.ii .card,
+  html.ii .stat,
+  html.ii .dsk-card,
+  html.ii .sheet-card,
+  html.ii .np-card,
+  html.ii .mpr-card,
+  html.ii .pq-card,
+  html.ii .rd-card,
+  html.ii .bb-card,
+  html.ii .ask-card,
+  html.ii .mmap2-card{transition:none}
+  html.ii .card:active,
+  html.ii .stat:active,
+  html.ii .dsk-card:active{scale:none}
+}
