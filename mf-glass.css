@@ -94,8 +94,7 @@ html.ii .pq-card,
 html.ii .rd-card,
 html.ii .bb-card,
 html.ii .ask-card,
-html.ii .mmap2-card,
-html.ii .login-card{
+html.ii .mmap2-card{
   background:
     radial-gradient(130% 90% at 18% -22%, var(--mfg-light), transparent 60%),
     linear-gradient(160deg, var(--mfg-sheen), var(--mfg-sheen2) 58%),
@@ -212,15 +211,12 @@ html.ii-lite .pq-card,
 html.ii-lite .rd-card,
 html.ii-lite .bb-card,
 html.ii-lite .ask-card,
-html.ii-lite .mmap2-card,
-html.ii-lite .login-card{
+html.ii-lite .mmap2-card{
   -webkit-backdrop-filter:none;
   backdrop-filter:none;
 }
-html.ii-lite body::before{animation:none}
 
 @media (prefers-reduced-motion:reduce){
-  html.ii body::before{animation:none!important;will-change:auto}
   html.ii .card,
   html.ii .stat,
   html.ii .dsk-card,
