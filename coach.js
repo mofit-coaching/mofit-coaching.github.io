@@ -565,6 +565,11 @@ async function coachPhotoCard(host){
    ====================================================================== */
 async function viewVideos(el){
   const [{ data:lib }, { data:ex }] = await Promise.all([ sb.from("exercise_videos").select("*"), sb.from("program_exercises").select("name,client_id") ]);
+  /* Dec 22: a tab switch can re-render while these queries are in flight. The host we were
+     handed is then detached, and the document-wide $() below found nothing (or another tab's
+     node) and threw on .oninput — the tab stayed empty. Stay inside our own host. */
+  if(!el.isConnected) return;
+  const $v=s=>el.querySelector(s);
   const usedBy={}; (ex||[]).forEach(e=>{ const n=e.name.toUpperCase(); (usedBy[n]=usedBy[n]||new Set()).add(e.client_id); });
   const altMap=Object.fromEntries((lib||[]).map(v=>[v.name,v.alternatives||[]]));
   const names=new Set([...(ex||[]).map(e=>e.name.toUpperCase()), ...Object.values(B).flat().map(e=>e[0]), ...MOFIT_TEMPLATE.map(e=>e.name), ...(lib||[]).map(v=>v.name)]);
@@ -578,19 +583,19 @@ async function viewVideos(el){
       <p class="hint" style="margin:8px 0 0">ابدأ بالناقص – مرتبين حسب عدد العملاء اللي عندهم التمرين. زرار 🔎 بيفتح بحث يوتيوب، اختار الفيديو وانسخ لينكه هنا.</p></div>
     <div class="card"><div class="row vq-row" style="margin-bottom:10px"><input id="vq" class="grow" placeholder="🔍 ابحث عن تمرين"><select id="vf" style="width:auto"><option value="usedno">عملائي – بدون فيديو</option><option value="used">عملائي – الكل</option><option value="">المكتبة كلها</option><option value="no">بدون فيديو</option><option value="yes">بفيديو</option></select></div>
       <div class="row" style="margin-bottom:12px"><input id="vNew" class="grow" placeholder="+ تمرين جديد للمكتبة"><button class="btn sm navy" id="vAdd">إضافة</button></div><div id="vl"></div></div>`;
-  const draw=()=>{ const q=$("#vq").value.trim().toUpperCase(), f=$("#vf").value;
+  const draw=()=>{ const q=$v("#vq").value.trim().toUpperCase(), f=$v("#vf").value;
     const ok=n=> f==="usedno"? usedBy[n]&&!map[n] : f==="used"? !!usedBy[n] : (!f||(f==="yes")===!!map[n]);
     const list=all.filter(n=>(!q||n.includes(q))&&ok(n)).slice(0,80);
-    $("#vl").innerHTML=list.map(n=>`<div class="edit-ex" data-n="${esc(n)}"><div class="between"><b>${map[n]?"🎬":"⚪"} ${esc(n)}${usedBy[n]?` <span class="pill acc-soft">👥 ${usedBy[n].size}</span>`:""}</b><span class="row" style="gap:6px"><a class="btn sm" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(n.toLowerCase()+" exercise proper form")}" title="بحث يوتيوب">🔎</a>${map[n]?`<button class="btn sm" data-play>▶</button>`:""}</span></div>
+    $v("#vl").innerHTML=list.map(n=>`<div class="edit-ex" data-n="${esc(n)}"><div class="between"><b>${map[n]?"🎬":"⚪"} ${esc(n)}${usedBy[n]?` <span class="pill acc-soft">👥 ${usedBy[n].size}</span>`:""}</b><span class="row" style="gap:6px"><a class="btn sm" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(n.toLowerCase()+" exercise proper form")}" title="بحث يوتيوب">🔎</a>${map[n]?`<button class="btn sm" data-play>▶</button>`:""}</span></div>
       <div class="row" style="margin-top:6px"><input class="grow" data-url placeholder="🎬 https://youtu.be/…" value="${esc(map[n]||"")}"></div>
       <div class="row" style="margin-top:6px"><input class="grow" data-alts placeholder="⇄ بدائل (بفاصلة)" title="الافتراضي: ${esc((DEFAULT_ALTS[n]||[]).join("، ")||"لا يوجد")}" value="${esc((altMap[n]||[]).join(", "))}"><button class="btn sm primary" data-save>حفظ</button></div></div>`).join("")||emptyBox(f==="usedno"&&!q?"👌":"🔎",f==="usedno"&&!q?"كل تمارين عملائك ليها فيديو":"مفيش نتائج",f==="usedno"&&!q?"":"جرّب اسم تمرين تاني أو غيّر الفلتر.","","es-sm");
-    $("#vl").querySelectorAll("[data-n]").forEach(r=>{ const n=r.dataset.n;
+    $v("#vl").querySelectorAll("[data-n]").forEach(r=>{ const n=r.dataset.n;
       r.querySelector("[data-save]").onclick=async()=>{ const url=r.querySelector("[data-url]").value.trim(), alts=r.querySelector("[data-alts]").value.split(/[,،]/).map(x=>x.trim().toUpperCase()).filter(Boolean);
         const { error } = (url||alts.length)? await sb.from("exercise_videos").upsert({name:n,video_url:url||null,alternatives:alts.length?alts:null,updated_at:new Date().toISOString()}) : await sb.from("exercise_videos").delete().eq("name",n);
         if(error) return toast(error.message); if(url) map[n]=url; else delete map[n]; altMap[n]=alts; await loadVideos(); toast("✓ اتحفظ"); draw(); };
       r.querySelector("[data-play]")&&(r.querySelector("[data-play]").onclick=()=>openVideo({name:n})); }); };
-  $("#vq").oninput=draw; $("#vf").onchange=draw;
-  $("#vAdd").onclick=()=>{ const n=$("#vNew").value.trim().toUpperCase(); if(!n) return; if(!all.includes(n)) all.unshift(n); $("#vq").value=n; $("#vNew").value=""; draw(); };
+  $v("#vq").oninput=draw; $v("#vf").onchange=draw;
+  $v("#vAdd").onclick=()=>{ const n=$v("#vNew").value.trim().toUpperCase(); if(!n) return; if(!all.includes(n)) all.unshift(n); $v("#vq").value=n; $v("#vNew").value=""; draw(); };
   draw();
 }
 
