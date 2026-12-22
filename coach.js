@@ -567,7 +567,9 @@ async function viewVideos(el){
   /* Dec 22: the two queries below take about a second, and the tab used to sit empty while
      they ran. Draw the app's own loading plates straight away; they are replaced by the real
      cards when the data lands, and they leave with the host if a re-render detaches it. */
-  el.innerHTML=(typeof skelCards==="function"?skelCards():"")+`<p class="muted" style="text-align:center;font-weight:700">بنحمّل مكتبة التمارين... لحظة</p>`;
+  /* the line goes first: on a phone the three plates fill the screen, so a caption under them
+     would sit behind the tab bar. */
+  el.innerHTML=`<p class="muted" style="text-align:center;font-weight:700;margin:2px 0 10px">بنحمّل مكتبة التمارين... لحظة</p>`+(typeof skelCards==="function"?skelCards():"");
   const [{ data:lib }, { data:ex }] = await Promise.all([ sb.from("exercise_videos").select("*"), sb.from("program_exercises").select("name,client_id") ]);
   /* Dec 22: a tab switch can re-render while these queries are in flight. The host we were
      handed is then detached, and the document-wide $() below found nothing (or another tab's

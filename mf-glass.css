@@ -350,3 +350,13 @@ html.mf-glass.mf-glass-lite .lnk:not(.hero),
 html.mf-glass.mf-glass-lite .pq-card{
   -webkit-backdrop-filter:none;backdrop-filter:none;
 }
+
+/* ---- 6. loading plates ---------------------------------------------
+   The app's skeleton bars (.sk, from bundle.css) were drawn to sit on a
+   solid card fill. The plates are see-through now, so on the navy page the
+   bars sat at about 1.3:1 and a loading tab read as an empty screen. Give
+   them a little light of their own; still quiet, but readable. */
+html.ii-dark .card .sk,
+html.ii-dark .card .skel{
+  background-image:linear-gradient(90deg, rgba(255,255,255,.07) 25%, rgba(255,255,255,.16) 50%, rgba(255,255,255,.07) 75%) !important;
+}
