@@ -1,0 +1,17 @@
+/* mf-b2-phone.css — phone-only fixes on top of the LATTICE build (mf-b2-forge.css).
+   Nothing here moves, resizes or recolours anything that is already on screen.
+   Item 1: the two header controls get real 44px touch areas; the painted pixels stay identical.
+   Loaded after mf-b2-forge.css so it wins on equal specificity. */
+
+/* ---- 1. header controls: 44px touch areas, same pixels on screen ---------- */
+html.ii.mf-boot .top-row .ibtn,
+html.ii.mf-boot .top-row .ii-theme-btn{position:relative}
+html.ii.mf-boot .top-row .ibtn::after,
+html.ii.mf-boot .top-row .ii-theme-btn::after{
+  content:"";position:absolute;z-index:1;border-radius:14px;
+}
+/* theme toggle sits at the left edge: grow left and up/down, stop 2px before the
+   neighbouring button so the two touch areas never overlap */
+html.ii.mf-boot .top-row .ii-theme-btn::after{inset:-7px -2px -7px -8px}
+/* the small pill grows right into the flex spacer and left up to that same edge */
+html.ii.mf-boot .top-row .ibtn::after{inset:-7px -8px -7px -4px}
