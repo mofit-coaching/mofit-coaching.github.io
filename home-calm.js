@@ -11,7 +11,7 @@
 
   var GROUPS=[
     {key:"progress", icon:"📈", title:"تقدّمك",           sub:"ملخص الأسبوع · الالتزام · الفشل العضلي", ids:["hRecap","hFlame","hStreak","hH","hF"]},
-    {key:"body",     icon:"🧬", title:"جسمك وصحتك",       sub:"الوزن · القياسات · القوة · النبض",       ids:["hB","hGoal","hComp","hStr","hLoad","hHr","hHealth","hCardio"]},
+    {key:"body",     icon:"🧬", title:"جسمك وصحتك",       sub:"الوزن · القياسات · القوة · النبض",       ids:["hB","hGoal","hComp","hStr","hLoad","hHr","hHealth","hSources","hCardio"]},
     {key:"coach",    icon:"🎧", title:"الكوتش والاشتراك", sub:"اشتراكك ومميزاتك مع الكوتش",             ids:["ghHome"]}
   ];
   var store={
