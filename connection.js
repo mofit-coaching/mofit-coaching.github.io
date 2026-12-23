@@ -100,6 +100,9 @@ function closeConnection(){
   document.body.style.overflow="";
 }
 
+/* the entry row on the Home needs the styles too, not only the page */
+style();
+
 window.openConnection=openConnection;
 window.closeConnection=closeConnection;
 window.mfConnectionStyle=style;
