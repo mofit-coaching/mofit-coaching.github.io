@@ -15,3 +15,8 @@ html.ii.mf-boot .top-row .ii-theme-btn::after{
 html.ii.mf-boot .top-row .ii-theme-btn::after{inset:-7px -2px -7px -8px}
 /* the small pill grows right into the flex spacer and left up to that same edge */
 html.ii.mf-boot .top-row .ibtn::after{inset:-7px -8px -7px -4px}
+
+/* ---- 2. tab bar: readable labels, the orange tile untouched --------------- */
+/* was #8D98AE on the near-black console plate; lifted so the five labels are the
+   same weight as the rest of the interface. The active tile keeps its own colour. */
+html.ii.mf-boot .nav button:not(.on){color:#C6D0E0;font-weight:700}
