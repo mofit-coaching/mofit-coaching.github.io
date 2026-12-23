@@ -6,10 +6,14 @@
   var FX=['assemble','wire','sweep','depth','draw','shatter','orbit'];
   var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 
+  function booted(){
+    var c=document.documentElement.classList;
+    return c.contains('mf-boot')||c.contains('mf-ready');
+  }
   function ready(){
     var root=document.documentElement;
-    if(!(root.classList.contains('ii')&&root.classList.contains('mf-boot'))&&!document.querySelector('.wrap')) return false;
-    if(document.querySelector('.login-card')&&!root.classList.contains('mf-boot')) return false;
+    if(!(root.classList.contains('ii')&&booted())&&!document.querySelector('.wrap')) return false;
+    if(document.querySelector('.login-card')&&!booted()) return false;
     return true;
   }
 
@@ -70,18 +74,22 @@
       }
     });
 
-    /* the heart line between sections */
+    /* one heart line only, at the top of the page; no stacked dividers */
     if(!reduce){
-      var marks=[1,Math.min(4,secs.length-1)];
-      for(var mi=0;mi<marks.length;mi++){var i=marks[mi];if(i<1||i>=secs.length)continue;if(secs[i].getAttribute&&secs[i].getAttribute('data-mf80')==='pulse')continue;
-        var d=el('div','mf80-pulse');
-        d.innerHTML='<svg viewBox="0 0 320 44" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="mf80p" x1="0" x2="1"><stop offset="0" stop-color="#FF6B1A"/><stop offset=".5" stop-color="#FFD9B0"/><stop offset="1" stop-color="#FF6B1A"/></linearGradient></defs><path d="M0 30 H60 L74 10 L92 40 L108 16 L120 30 H320"/></svg>';
-        secs[i].parentNode.insertBefore(d,secs[i]);
-        var p=d.querySelector('path');
-        try{p.style.setProperty('--len',Math.round(p.getTotalLength()));}catch(e){}
-        secs.splice(i,0,d);
-      }
+      var d=el('div','mf80-pulse');
+      d.innerHTML='<svg viewBox="0 0 320 44" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="mf80p" x1="0" x2="1"><stop offset="0" stop-color="#FF6B1A"/><stop offset=".5" stop-color="#FFD9B0"/><stop offset="1" stop-color="#FF6B1A"/></linearGradient></defs><path d="M0 30 H60 L74 10 L92 40 L108 16 L120 30 H320"/></svg>';
+      var first=secs[0];
+      first.parentNode.insertBefore(d,first.nextSibling);
+      var p2=d.querySelector('path');
+      try{p2.style.setProperty('--len',Math.round(p2.getTotalLength()));}catch(e){}
+      secs.splice(1,0,d);
     }
+
+    /* a specular on the slabs, capped: every layer costs a phone frames */
+    var slabs=[].slice.call(document.querySelectorAll('.pq-card,.card,.stat,.step,.pq,.whycard,.lnk'));
+    slabs.slice(0,6).forEach(function(c){
+      if(!c.querySelector(':scope > .mf80-spec'))c.appendChild(el('span','mf80-spec'));
+    });
 
     /* entrances: only hide what JS has promised to reveal */
     root.classList.add('mf80-js');

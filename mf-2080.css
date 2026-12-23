@@ -67,17 +67,20 @@ html.mf80 .mf80-plate{
   overflow:hidden;
 }
 /* the specular that travels across the material as the section lands */
+/* the travelling specular. It moves its background, not a transform: an
+   oversized transformed layer over a tall card is what broke compositing
+   (blank frames on a software renderer), and it costs a phone real memory. */
 html.mf80 .mf80-spec{
-  content:"";position:absolute;inset:-40% -60%;pointer-events:none;
-  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.22) 48%,rgba(255,190,140,.30) 52%,transparent 62%);
-  transform:translate3d(-120%,0,0);
+  position:absolute;inset:0;pointer-events:none;z-index:2;border-radius:inherit;
+  background-image:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.22) 48%,rgba(255,190,140,.32) 52%,transparent 62%);
+  background-repeat:no-repeat;background-size:260% 100%;background-position:-170% 0;
   opacity:0;
 }
-html.mf80 .mf80-spec.mf80-go{animation:mf80-spec 1.5s cubic-bezier(.22,.7,.2,1) .12s 1 both}
+html.mf80 .mf80-spec.mf80-go{animation:mf80-spec 1.4s cubic-bezier(.22,.7,.2,1) .1s 1 both}
 @keyframes mf80-spec{
-  0%{transform:translate3d(-120%,0,0);opacity:0}
-  18%{opacity:1}
-  100%{transform:translate3d(120%,0,0);opacity:0}
+  0%{background-position:-170% 0;opacity:0}
+  16%{opacity:1}
+  100%{background-position:270% 0;opacity:0}
 }
 
 /* ---------- 3. five entrances, one per section, never shared ---------------- */
@@ -193,3 +196,102 @@ html.mf80 .mf80-pulse.mf80-in path{animation:mf80-draw 1.9s cubic-bezier(.3,.6,.
   html.mf80 [data-mf80] > *,html.mf80 [data-mf80] .mf80-band,html.mf80 .mf80-parts i{animation:none!important;opacity:1!important;transform:none!important}
   html.mf80 .mf80-ink path,html.mf80 .mf80-pulse path{stroke-dashoffset:0!important}
 }
+
+/* ---------- 6. SHAPE LANGUAGE: chrome-edged HUD slabs, not extruded plates --- */
+html.mf80 .pq-card,
+html.mf80 .pq,
+html.mf80 .card,
+html.mf80 .stat,
+html.mf80 .step,
+html.mf80 .whycard,
+html.mf80 .lnk,
+html.mf80 .plan,
+html.mf80 .alert-row,
+html.mf80 .daycard{
+  position:relative !important;
+  border:1.5px solid transparent !important;
+  border-radius:4px !important;
+  background:
+    radial-gradient(120% 90% at 6% -12%,rgba(255,138,70,.22),transparent 58%) padding-box,
+    linear-gradient(168deg,rgba(24,37,62,.96) 0%,rgba(11,18,32,.97) 56%,rgba(6,10,18,.99) 100%) padding-box,
+    linear-gradient(150deg,#ffffff 0%,#93a8c8 16%,#39465e 34%,#e9f2ff 50%,#5f7089 66%,#ffffff 84%,#7b8da8 100%) border-box !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.20),
+    inset 0 -14px 26px -22px rgba(255,120,50,.75),
+    0 20px 40px -30px rgba(0,0,0,.95) !important;
+}
+html.mf80 .pq-card::before,
+html.mf80 .card::before,
+html.mf80 .stat::before,
+html.mf80 .step::before,
+html.mf80 .pq::before{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:4px;
+  background:
+    linear-gradient(90deg,rgba(255,255,255,.75) 0 12px,transparent 12px) 0 0/100% 1px no-repeat,
+    linear-gradient(180deg,rgba(255,255,255,.75) 0 12px,transparent 12px) 0 0/1px 100% no-repeat,
+    linear-gradient(270deg,rgba(255,160,90,.75) 0 12px,transparent 12px) 100% 100%/100% 1px no-repeat,
+    linear-gradient(0deg,rgba(255,160,90,.75) 0 12px,transparent 12px) 100% 100%/1px 100% no-repeat;
+  opacity:.9;
+}
+html.mf80 .mf80-spec{border-radius:4px;
+  background-image:linear-gradient(104deg,transparent 40%,rgba(255,255,255,.16) 47%,rgba(255,200,160,.36) 51%,rgba(255,255,255,.14) 55%,transparent 64%);
+  background-size:240% 100%;background-position:-160% 0}
+html.mf80 .mf80-spec.mf80-go{animation:mf80-spec2 1.3s cubic-bezier(.22,.7,.2,1) .1s 1 both}
+@keyframes mf80-spec2{
+  0%{background-position:-160% 0;opacity:0}
+  16%{opacity:1}
+  100%{background-position:250% 0;opacity:0}
+}
+html.mf80 h1,html.mf80 h2.sec,html.mf80 .pq-h b{
+  background:linear-gradient(178deg,#ffffff 0%,#dbe7f8 32%,#8ea2c0 48%,#ffffff 62%,#b9c8de 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+}
+
+/* ---------- 7. APP: the environment reads on the dashboard too -------------- */
+/* The app painted its own panels in flat opaque iron, so every depth plane died
+   the moment you signed in. The panels now carry the environment themselves: a
+   faint etched grid in the face, a chrome rim that catches the orange, and a
+   spill of warm light under the edge. The face stays dark enough to read on a
+   phone in daylight; the depth comes from the metal, not from fog. */
+html.mf80 #main .card{
+  background:
+    radial-gradient(120% 88% at 4% -18%,rgba(255,138,70,.24),transparent 60%) padding-box,
+    linear-gradient(168deg,rgba(26,40,66,.93) 0%,rgba(13,21,37,.95) 56%,rgba(7,12,22,.97) 100%) padding-box,
+    linear-gradient(150deg,#ffffff 0%,#93a8c8 15%,#39465e 33%,#e9f2ff 50%,#5f7089 66%,#ffffff 84%,#7b8da8 100%) border-box !important;
+  border:1.5px solid transparent !important;
+  border-radius:4px !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.20),
+    inset 0 -20px 34px -28px rgba(255,120,50,.80),
+    0 22px 40px -32px rgba(255,107,26,.45),
+    0 28px 54px -36px rgba(0,0,0,.95) !important;
+}
+/* the HUD surface: an etched grid and the chrome catching the orange at the top */
+html.mf80 #main .card::after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:3px;z-index:1;
+  background:
+    repeating-linear-gradient(90deg,rgba(150,180,220,.07) 0 1px,transparent 1px 22px),
+    repeating-linear-gradient(0deg,rgba(150,180,220,.055) 0 1px,transparent 1px 22px),
+    linear-gradient(270deg,rgba(255,170,100,.45) 0 16px,transparent 16px) 100% 0/100% 1px no-repeat,
+    linear-gradient(90deg,rgba(255,255,255,.55) 0 16px,transparent 16px) 0 0/100% 1px no-repeat;
+  -webkit-mask-image:radial-gradient(140% 120% at 0% 0%,#000 0%,rgba(0,0,0,.85) 55%,rgba(0,0,0,.45) 100%);
+  mask-image:radial-gradient(140% 120% at 0% 0%,#000 0%,rgba(0,0,0,.85) 55%,rgba(0,0,0,.45) 100%);
+}
+/* every inner iron surface the app painted over the depth */
+html.mf80 #main .fl-hero,
+html.mf80 #main .fw-card,
+html.mf80 #main .hc-drawer,
+html.mf80 #main .hc-ic,
+html.mf80 #main .stat,
+html.mf80 #main .step{
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.045),transparent 42%),
+    linear-gradient(168deg,rgba(24,38,64,.92),rgba(11,18,32,.95)) !important;
+  background-color:transparent !important;
+}
+html.mf80 #main .card .card,
+html.mf80 #main .card .hc-drawer{
+  background-image:linear-gradient(168deg,rgba(28,43,70,.80),rgba(12,20,34,.88)) !important;
+}
+/* the dashboard keeps its own scroll: the environment moves slower than it */
+html.mf80.mf-ready .mf80-grid{height:84%;bottom:-12%}
