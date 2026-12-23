@@ -4,11 +4,14 @@
 
 /* ---- 1. header controls: 44px touch areas, same pixels on screen ---------- */
 html.ii.mf-boot .top-row .ibtn,
-html.ii.mf-boot .top-row .ii-theme-btn{position:relative}
+html.ii.mf-boot .top-row .ii-theme-btn{position:relative;inset:auto}
 html.ii.mf-boot .top-row .ibtn::after,
 html.ii.mf-boot .top-row .ii-theme-btn::after{
   content:"";position:absolute;z-index:1;border-radius:14px;
 }
+/* inset:auto keeps the theme button where the flex row put it: bundle.css carries
+   left:96px/top:8px for its absolute placement, and those would become relative
+   offsets the moment position:relative lands on it. */
 /* the round theme toggle is 34x34: 5px on every side makes it 44x44 and still
    clears the gap it shares with the neighbouring pill */
 html.ii.mf-boot .top-row .ii-theme-btn::after{inset:-5px}
