@@ -45,7 +45,7 @@ html.ii.mf-boot body::after,
 html.mf-glass body::after{
   content:"";position:fixed;left:0;right:0;bottom:32%;height:2px;z-index:0;pointer-events:none;
   background:linear-gradient(90deg, transparent, rgba(255,107,26,.85) 30%, rgba(255,180,110,.95) 50%, rgba(255,107,26,.85) 70%, transparent);
-  box-shadow:0 0 40px 6px rgba(255,107,26,.35);
+  box-shadow:0 0 16px 0 rgba(255,107,26,.20);
 }
 
 /* ---- 3. header: an instrument bar ---------------------------------- */
