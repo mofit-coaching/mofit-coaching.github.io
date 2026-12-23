@@ -132,40 +132,18 @@ html.mf80 .pq-card:not(.t-s):not(.t-v){
    the CTA, the device frame, the coach's identity card, the chips and the
    inputs (things you press or fill).
    ====================================================================== */
-.w,.g,.sc-step,.sc-rstep,.sc-ccert,.c,.sc-empty{
+#showcase .w,#showcase .g,#showcase .sc-step,#showcase .sc-rstep,#showcase .sc-ccert,#showcase .c,#showcase .sc-empty{
   background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
-html.ii .w,html.ii .g,html.ii .sc-step,html.ii .sc-rstep,html.ii .sc-ccert,html.ii .c,html.ii .sc-empty,
-html.mf-glass .w,html.mf-glass .g,html.mf-glass .sc-step,html.mf-glass .sc-rstep,
-html.mf-glass .sc-ccert,html.mf-glass .c,html.mf-glass .sc-empty{
+html.ii #showcase .w,html.ii #showcase .g,html.ii #showcase .sc-step,html.ii #showcase .sc-rstep,html.ii #showcase .sc-ccert,html.ii #showcase .c,html.ii #showcase .sc-empty,
+html.mf-glass #showcase .w,html.mf-glass #showcase .g,html.mf-glass #showcase .sc-step,html.mf-glass #showcase .sc-rstep,
+html.mf-glass #showcase .sc-ccert,html.mf-glass #showcase .c,html.mf-glass #showcase .sc-empty{
   background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
 
-.w,.g{padding:14px 0!important}
-.w{border-bottom:1px solid rgba(255,255,255,.08)!important}
-.sc-step,.sc-rstep{padding:16px 0!important;border-top:1px solid rgba(255,255,255,.08)!important}
-.sc-ccert{padding:12px 0!important;border-top:1px solid rgba(255,255,255,.08)!important}
-.c{padding:0 0 14px!important}
-.sc-empty{padding:26px 0!important;border-top:1px solid rgba(255,138,61,.35)!important;
+#showcase .g{padding:14px 0!important}
+/* .w is a highlighted word inside a line of type, not a block: it only loses its box */
+#showcase .sc-step,#showcase .sc-rstep{padding:16px 0!important;border-top:1px solid rgba(255,255,255,.08)!important}
+#showcase .sc-ccert{padding:12px 0!important;border-top:1px solid rgba(255,255,255,.08)!important}
+#showcase .c{padding:0 0 14px!important}
+#showcase .sc-empty{padding:26px 0!important;border-top:1px solid rgba(255,138,61,.35)!important;
   border-bottom:1px solid rgba(255,138,61,.35)!important}
 
-/* ======================================================================
-   The connection page: the same rule inside the app.
-   Scoped to #connPage so nothing else in the app moves. Information loses
-   its box: the readiness card, the sources panel, the manual-entry and
-   sharing cards, and the source rows inside them, which become rows on the
-   sheet with a hairline between. What stays an object: the ring, the answer
-   chips, the buttons, the inputs, the toggles and the source pills.
-   ====================================================================== */
-#connPage .card,#connPage .rd-card,#connPage .src-list{
-  background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;
-  padding:14px 0!important}
-#connPage .rd-card::before{content:none!important;background:none!important}
-#connPage .rd-card{margin-bottom:6px!important}
-#connPage .src-list{margin:0!important}
-#connPage .src-row{
-  background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;
-  padding:13px 0!important;border-top:1px solid rgba(255,255,255,.07)!important}
-#connPage .src-row:first-child{border-top:0!important}
-#connPage .src-f{
-  background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;
-  padding:10px 0!important}
-#connPage .card-h{padding:0 0 6px!important}
