@@ -15,6 +15,10 @@ var RM   = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)'
 var CONN = navigator.connection || navigator.mozConnection || {};
 var SLOW = CONN.saveData===true || /(^|-)2g$/.test(String(CONN.effectiveType||""));
 var CAMKEY = "mf82cam";
+/* The plate is held back while it is rebuilt: the entrance and the numbers on the
+   client's own pages stay, the disc does not go in front of a paying client until
+   he has seen the new one. Flip this to true to bring it back. */
+var DISC = false;
 var root = document.documentElement;
 
 function ST(){ try{ return (typeof S!=="undefined"&&S)||null; }catch(e){ return null; } }
@@ -218,6 +222,7 @@ function observe(el){
 
 var mountTries=0;
 function mount(){
+  if(!DISC) return;
   if(role()!=="client") return;
   var main=document.getElementById("main"); if(!main) return;
   if(main.querySelector(".mf82-world")) return;
