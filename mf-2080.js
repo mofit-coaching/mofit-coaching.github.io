@@ -3,7 +3,7 @@
    the login screen: it only runs once the app has booted (html.ii.mf-boot) or on
    a standalone page (.wrap). */
 (function(){
-  var FX=['assemble','wire','sweep','depth','draw'];
+  var FX=['assemble','wire','sweep','depth','draw','shatter','orbit'];
   var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   function ready(){
@@ -34,6 +34,7 @@
     secs.forEach(function(sec,i){
       var fx=FX[i%FX.length];
       sec.setAttribute('data-mf80',fx);
+      sec.style.setProperty('--dir',(i%2?-1:1));
       var kids=[].filter.call(sec.children,function(c){return !/^(SCRIPT|STYLE)$/.test(c.tagName);});
 
       if(fx==='assemble'&&!reduce){
@@ -71,7 +72,8 @@
 
     /* the heart line between sections */
     if(!reduce){
-      for(var i=1;i<Math.min(secs.length,6);i++){
+      var marks=[1,Math.min(4,secs.length-1)];
+      for(var mi=0;mi<marks.length;mi++){var i=marks[mi];if(i<1||i>=secs.length)continue;if(secs[i].getAttribute&&secs[i].getAttribute('data-mf80')==='pulse')continue;
         var d=el('div','mf80-pulse');
         d.innerHTML='<svg viewBox="0 0 320 44" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="mf80p" x1="0" x2="1"><stop offset="0" stop-color="#FF6B1A"/><stop offset=".5" stop-color="#FFD9B0"/><stop offset="1" stop-color="#FF6B1A"/></linearGradient></defs><path d="M0 30 H60 L74 10 L92 40 L108 16 L120 30 H320"/></svg>';
         secs[i].parentNode.insertBefore(d,secs[i]);
