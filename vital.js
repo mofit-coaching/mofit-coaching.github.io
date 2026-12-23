@@ -72,6 +72,9 @@
     var card=$('.rd-card',main),c=(typeof S!=='undefined'&&S.client); if(!card||!c) return;
     var days=lastDays(7),vals=[],any=0;
     days.forEach(function(d){var v=0;try{var q=rd(JSON.parse(localStorage.getItem('mofit_ready_'+c.id+'_'+d)||'null'));if(q){v=Math.max(.2,q.v);any++}}catch(e){}vals.push(v)});
+    /* no answered days: the readiness card now draws its own 7-day line (measured + answered),
+       so an empty flat trace here would only look like a broken chart. Draw nothing. */
+    if(!any){var stale=$('[data-vt-r7]',card);if(stale)stale.remove();return}
     var sig=vals.join(),cur=$('[data-vt-r7]',card);if(cur&&cur.getAttribute('data-sig')===sig)return;if(cur)cur.remove();
     var box=document.createElement('div');box.className='vt-r7';box.setAttribute('data-vt-r7','1');box.setAttribute('data-sig',sig);
     box.innerHTML='<div class="vt-h"><b>جاهزيتك ٧ أيام</b><small>من إجاباتك أنت على الموبايل ده. مش قياس جهاز.</small></div><div class="vt-scr">'+svg(vals,336,56,'vt-sm')+'</div>';
