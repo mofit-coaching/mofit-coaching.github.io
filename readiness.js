@@ -98,6 +98,14 @@ const st=document.createElement("style"); st.textContent=`
 .rd-td.auto{border-style:solid;border-color:rgba(148,163,196,.4);color:#C3CEE4}
 .rd-td.now{box-shadow:0 0 0 2px rgba(255,140,40,.35),0 0 12px -2px rgba(255,140,40,.5)}
 .rd-note{margin:11px 0 0;font-size:10.5px;line-height:1.75;color:#66738F;position:relative}
+/* this card is a dark plate by design (Neon Night). The glass pass paints
+   every plate from theme tokens, and in the light theme those tokens are
+   near-white, which left this card white-on-white. Keep the card's own dark
+   surface in the light theme only; the dark theme keeps the glass. */
+html.ii-light .rd-card,html.mf-glass-light .rd-card{
+  background:radial-gradient(120% 60% at 50% 0,#1b1308 0,#0a0e18 55%,#05070d 100%) !important;
+  border-color:rgba(255,160,80,.28) !important;
+  box-shadow:0 18px 44px -22px rgba(40,30,20,.35),inset 0 0 0 1px rgba(255,140,40,.05) !important}
 @media(prefers-reduced-motion:reduce){.rd-o,.rd-toggle{transition:none}.rd-ring svg *{transition:none}}
 `;
 
