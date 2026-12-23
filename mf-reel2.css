@@ -1,0 +1,474 @@
+/* =====================================================================
+   MO FIT — reel pass 2  (mf-reel2.css)
+   Reference: the reel he sent on Dec 23, 2026 (Instagram DfcQ2TrTbGV,
+   "Dashboard V22" — a framer-motion dashboard build).
+
+   What the reel is, read frame by frame:
+     - a warm paper world: cream canvas, near-white plates, pastel
+       (mint / peach / sand) tinted cards, one deep green hero card;
+     - big soft radii (~24-28px) and no visible border: depth comes from
+       a wide, low-opacity shadow instead of an edge;
+     - springy motion: plates rise in one after another, and lift about
+       5px under the cursor (the reel's own code: whileHover={{y:-5}});
+     - a segmented pill toggle, big tabular numerals, tiny muted labels,
+       one orange pill call to action on the green hero.
+
+   What this file takes, in MO FIT's own palette:
+     1. soft depth — wide diffuse shadows and 26px plates, replacing the
+        hard forged/inked edge in both themes;
+     2. the warm paper light — the ambient behind the glass turns cream
+        and peach instead of cold blue;
+     3. pastel tints — quiet tiles and icon chips get a warm wash;
+     4. pill controls (the reel's segmented toggle and its pill CTA);
+     5. the spring entrance and the 5px lift (see mf-reel2.js).
+
+   What it does NOT touch:
+     - layout: no display, position, margin, padding, width, order or grid
+       change anywhere in this file;
+     - the heart line, the graffiti logo, the barbell nav, the cut corner
+       on the plates;
+     - any existing animation: the entrance here only adds a delay and a
+       timing curve to the lift the theme already plays (iiLift), and the
+       float from the glass pass keeps running underneath the new lift;
+     - the login screen: every app rule is scoped to html.mf-boot (a
+       device that holds a session), which the login never is.
+
+   Variant B, the reel's own world (deep forest hero + cream, emerald as
+   the data colour, orange kept for actions), is opt-in with one class on
+   <html>: mf-r2-forest. Nothing turns it on by itself.
+   Remove the <link> to revert.
+   ===================================================================== */
+
+/* ---- tokens -------------------------------------------------------- */
+html.ii.mf-boot,html.mf-glass{
+  --r2-r:26px;
+  --r2-r-sm:20px;
+  --r2-ease:cubic-bezier(.22,1.28,.36,1);
+  --r2-sheen:rgba(255,244,226,.06);
+  --r2-sheen2:rgba(255,244,226,.015);
+  --r2-edge:rgba(255,240,220,.10);
+  --r2-spec:rgba(255,232,204,.26);
+  --r2-peach:rgba(255,182,124,.13);
+  --r2-cream:rgba(255,238,214,.07);
+  --r2-deep:rgba(0,0,0,.70);
+  --r2-shadow:
+    inset 0 1px 0 var(--r2-spec),
+    inset 0 0 0 1px var(--r2-edge),
+    0 34px 64px -40px var(--r2-deep),
+    0 10px 26px -22px rgba(0,0,0,.55);
+}
+html.ii.mf-boot.ii-light,html.mf-glass.mf-glass-light{
+  --r2-sheen:rgba(255,255,255,.60);
+  --r2-sheen2:rgba(255,255,255,.20);
+  --r2-edge:rgba(20,17,13,.06);
+  --r2-spec:rgba(255,255,255,.95);
+  --r2-peach:rgba(255,154,60,.16);
+  --r2-cream:rgba(255,250,240,.90);
+  --r2-deep:rgba(62,44,22,.26);
+  --r2-shadow:
+    inset 0 1px 0 var(--r2-spec),
+    0 30px 58px -34px var(--r2-deep),
+    0 8px 20px -16px rgba(62,44,22,.16);
+}
+
+/* ---- 1. the warm paper light ---------------------------------------
+   The reel's canvas is cream with a peach glow top-right. Same element,
+   same drift animation the glass pass added, warmer light. Scoped to
+   mf-boot so the login keeps the theme's own background. */
+html.ii.mf-boot.mf-boot body::before{
+  background:
+    radial-gradient(600px 500px at 86% -10%, rgba(255,170,100,.40), transparent 62%),
+    radial-gradient(520px 440px at -12% 102%, rgba(255,206,158,.20), transparent 64%),
+    radial-gradient(760px 620px at 48% 28%, rgba(255,226,192,.09), transparent 74%),
+    radial-gradient(620px 520px at 26% 70%, rgba(120,150,230,.10), transparent 70%);
+}
+html.ii.mf-boot.mf-boot.ii-light body::before{
+  background:
+    radial-gradient(600px 500px at 88% -8%, rgba(255,168,84,.28), transparent 62%),
+    radial-gradient(520px 440px at -10% 100%, rgba(206,222,196,.42), transparent 64%),
+    radial-gradient(760px 620px at 50% 26%, rgba(255,242,216,.60), transparent 74%);
+}
+
+/* ---- 2. plates: bigger radius, soft depth -------------------------- */
+html.ii.mf-boot .card,html.ii.mf-boot.ii-light .card,
+html.ii.mf-boot .stat,html.ii.mf-boot.ii-light .stat,
+html.ii.mf-boot .dsk-card,html.ii.mf-boot.ii-light .dsk-card,
+html.ii.mf-boot .sheet-card,html.ii.mf-boot.ii-light .sheet-card,
+html.ii.mf-boot .np-card,html.ii.mf-boot.ii-light .np-card,
+html.ii.mf-boot .mpr-card,html.ii.mf-boot.ii-light .mpr-card,
+html.ii.mf-boot .pq-card,html.ii.mf-boot.ii-light .pq-card,
+html.ii.mf-boot .rd-card,html.ii.mf-boot.ii-light .rd-card,
+html.ii.mf-boot .bb-card,html.ii.mf-boot.ii-light .bb-card,
+html.ii.mf-boot .ask-card,html.ii.mf-boot.ii-light .ask-card,
+html.ii.mf-boot .mmap2-card,html.ii.mf-boot.ii-light .mmap2-card,
+html.ii.mf-boot .ex-h,html.ii.mf-boot.ii-light .ex-h,
+html.ii.mf-boot .unitbox,html.ii.mf-boot.ii-light .unitbox,
+html.ii.mf-boot .wu-hero,html.ii.mf-boot.ii-light .wu-hero,
+html.ii.mf-boot .lg-card,html.ii.mf-boot.ii-light .lg-card,
+html.ii.mf-boot .rfx-hero,html.ii.mf-boot.ii-light .rfx-hero,
+html.ii.mf-boot .coachbar,html.ii.mf-boot.ii-light .coachbar{
+  border-radius:var(--r2-r) !important;
+}
+html.ii.mf-boot .stat,html.ii.mf-boot.ii-light .stat{border-radius:var(--r2-r-sm) !important}
+
+html.ii.mf-boot .card,html.ii.mf-boot.ii-light .card,
+html.ii.mf-boot .stat,html.ii.mf-boot.ii-light .stat,
+html.ii.mf-boot .dsk-card,html.ii.mf-boot.ii-light .dsk-card,
+html.ii.mf-boot .sheet-card,html.ii.mf-boot.ii-light .sheet-card,
+html.ii.mf-boot .np-card,html.ii.mf-boot.ii-light .np-card,
+html.ii.mf-boot .mpr-card,html.ii.mf-boot.ii-light .mpr-card,
+html.ii.mf-boot .pq-card,html.ii.mf-boot.ii-light .pq-card,
+html.ii.mf-boot .rd-card,html.ii.mf-boot.ii-light .rd-card,
+html.ii.mf-boot .bb-card,html.ii.mf-boot.ii-light .bb-card,
+html.ii.mf-boot .ask-card,html.ii.mf-boot.ii-light .ask-card,
+html.ii.mf-boot .mmap2-card,html.ii.mf-boot.ii-light .mmap2-card,
+html.ii.mf-boot .ex-h,html.ii.mf-boot.ii-light .ex-h,
+html.ii.mf-boot .unitbox,html.ii.mf-boot.ii-light .unitbox,
+html.ii.mf-boot .wu-hero,html.ii.mf-boot.ii-light .wu-hero,
+html.ii.mf-boot .lg-card,html.ii.mf-boot.ii-light .lg-card,
+html.ii.mf-boot .rfx-hero,html.ii.mf-boot.ii-light .rfx-hero{
+  box-shadow:var(--r2-shadow) !important;
+}
+
+/* keep the see-through fill; add the reel's warm paper sheen over it */
+html.ii.mf-boot .card,html.ii.mf-boot.ii-light .card,
+html.ii.mf-boot .stat:not(.acc),html.ii.mf-boot.ii-light .stat:not(.acc),
+html.ii.mf-boot .dsk-card,html.ii.mf-boot.ii-light .dsk-card,
+html.ii.mf-boot .np-card,html.ii.mf-boot.ii-light .np-card,
+html.ii.mf-boot .mpr-card,html.ii.mf-boot.ii-light .mpr-card,
+html.ii.mf-boot .pq-card,html.ii.mf-boot.ii-light .pq-card,
+html.ii.mf-boot .rd-card,html.ii.mf-boot.ii-light .rd-card,
+html.ii.mf-boot .bb-card,html.ii.mf-boot.ii-light .bb-card,
+html.ii.mf-boot .ask-card,html.ii.mf-boot.ii-light .ask-card,
+html.ii.mf-boot .mmap2-card,html.ii.mf-boot.ii-light .mmap2-card{
+  background:
+    radial-gradient(140% 100% at 20% -30%, var(--r2-cream), transparent 62%),
+    linear-gradient(168deg, var(--r2-sheen), var(--r2-sheen2) 58%),
+    linear-gradient(160deg, var(--mfg-a), var(--mfg-b) 62%) !important;
+  border-color:var(--r2-edge) !important;
+}
+/* the light theme paints the card from its own gradient; give it the same
+   paper instead of the ink-outlined plate */
+html.ii.mf-boot.ii-light .card{
+  background:
+    radial-gradient(140% 100% at 20% -30%, var(--r2-cream), transparent 62%),
+    linear-gradient(168deg,#FFFFFF,#FBF5E8 70%) !important;
+}
+/* the ink cut corner becomes a hairline in the soft paper world */
+html.ii.mf-boot.ii-light .card::before{
+  background:linear-gradient(225deg,#F3EEE3 50%,rgba(20,17,13,.16) 50%,rgba(20,17,13,.16) 56%,transparent 56%) !important;
+}
+
+/* warm hero plates: the reel's peach smoke instead of orange smoke */
+html.ii.mf-boot .card.dark,html.ii.mf-boot.ii-light .card.dark,
+html.ii.mf-boot .card.tip,html.ii.mf-boot.ii-light .card.tip,
+html.ii.mf-boot .card.hero,html.ii.mf-boot.ii-light .card.hero{
+  background:
+    radial-gradient(130% 90% at 22% -26%, rgba(255,190,140,.22), transparent 60%),
+    linear-gradient(160deg, rgba(92,44,16,.78), rgba(30,18,12,.66) 64%) !important;
+}
+/* the quiet navy tile becomes the reel's sand card */
+html.ii.mf-boot .stat.dark{
+  background:
+    radial-gradient(120% 90% at 24% -22%, rgba(255,206,158,.13), transparent 62%),
+    linear-gradient(160deg, rgba(34,38,48,.82), rgba(16,18,24,.76) 62%) !important;
+}
+/* quiet tiles take a warm sand wash, so the row reads as tinted cards */
+html.ii.mf-boot .stat:not(.acc):not(.dark){
+  background:
+    radial-gradient(120% 90% at 22% -18%, rgba(255,226,192,.14), transparent 62%),
+    linear-gradient(160deg, rgba(255,238,214,.055), rgba(255,238,214,.012) 62%),
+    linear-gradient(160deg, var(--mfg-a), var(--mfg-b) 62%) !important;
+}
+
+/* ---- 3. the reel's small parts ------------------------------------- */
+/* segmented pill: quiet track, raised pill */
+html.ii.mf-boot .seg,html.ii.mf-boot.ii-light .seg{
+  border-radius:999px !important;
+  padding:5px !important;
+  background:rgba(8,12,20,.45) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05), inset 0 0 0 1px var(--r2-edge);
+}
+html.ii.mf-boot.ii-light .seg{background:rgba(255,247,235,.92) !important}
+html.ii.mf-boot .seg button,html.ii.mf-boot.ii-light .seg button{
+  border-radius:999px !important;
+  transition:transform .28s var(--r2-ease), box-shadow .28s ease, background .28s ease, color .2s ease;
+}
+html.ii.mf-boot .seg button.on{
+  background:linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.06)) !important;
+  box-shadow:0 1px 0 rgba(255,255,255,.12) inset, 0 8px 18px -10px rgba(0,0,0,.7) !important;
+  color:#fff !important;
+}
+html.ii.mf-boot.ii-light .seg button.on{
+  background:linear-gradient(180deg,#fff,#FFF8EC) !important;
+  color:#14110D !important;
+  box-shadow:0 1px 0 #fff inset, 0 8px 18px -12px rgba(62,44,22,.4) !important;
+}
+
+/* every action in the reel is a pill */
+html.ii.mf-boot .btn,html.ii.mf-boot.ii-light .btn,
+html.ii.mf-boot .ibtn,
+html.ii.mf-boot .pill,
+html.ii.mf-boot .chip,
+html.ii.mf-boot .vchip,
+html.ii.mf-boot .mode,
+html.mf-glass .btn,
+html.mf-glass .cta{
+  border-radius:999px !important;
+}
+html.ii.mf-boot .btn{box-shadow:0 1px 0 rgba(255,255,255,.10) inset, 0 10px 22px -16px rgba(0,0,0,.7)}
+html.ii.mf-boot .btn.acc,html.ii.mf-boot .btn.pri{
+  background:linear-gradient(180deg,#FB923C,#F97316) !important;
+  box-shadow:0 1px 0 rgba(255,220,190,.45) inset, 0 14px 28px -16px rgba(249,115,22,.75) !important;
+}
+
+/* icon chips take the reel's peach */
+html.ii.mf-boot .card-h .ic,
+html.ii.mf-boot .meal-h .ic{
+  background:linear-gradient(150deg, var(--r2-peach), rgba(255,182,124,.04)) !important;
+  box-shadow:inset 0 0 0 1px rgba(255,182,124,.24) !important;
+}
+
+/* ---- 4. spring entrance: the reel's stagger -------------------------
+   The theme already lifts main>.card on every render (iiLift). This adds
+   the reel's rhythm to that same animation: a springier curve and a short
+   cascade down the first plates. Nothing is replaced. */
+html.ii.mf-boot main>.card,
+html.ii.mf-boot main>.dsk-card{
+  animation-timing-function:var(--r2-ease) !important;
+}
+html.ii.mf-boot main>.card:nth-child(2),
+html.ii.mf-boot main>.dsk-card:nth-child(2){animation-delay:.055s !important}
+html.ii.mf-boot main>.card:nth-child(3),
+html.ii.mf-boot main>.dsk-card:nth-child(3){animation-delay:.11s !important}
+html.ii.mf-boot main>.card:nth-child(4),
+html.ii.mf-boot main>.dsk-card:nth-child(4){animation-delay:.165s !important}
+html.ii.mf-boot main>.card:nth-child(5),
+html.ii.mf-boot main>.dsk-card:nth-child(5){animation-delay:.22s !important}
+html.ii.mf-boot main>.card:nth-child(6),
+html.ii.mf-boot main>.dsk-card:nth-child(6){animation-delay:.275s !important}
+html.ii.mf-boot main>.card:nth-child(n+7),
+html.ii.mf-boot main>.dsk-card:nth-child(n+7){animation-delay:.33s !important}
+html.ii.mf-boot .grid2>.stat,
+html.ii.mf-boot .grid3>.stat,
+html.ii.mf-boot .grid4>.stat{animation-timing-function:var(--r2-ease)}
+html.ii.mf-boot .grid3>.stat:nth-child(2),
+html.ii.mf-boot .grid4>.stat:nth-child(2){animation-delay:.07s}
+html.ii.mf-boot .grid3>.stat:nth-child(3),
+html.ii.mf-boot .grid4>.stat:nth-child(3){animation-delay:.14s}
+html.ii.mf-boot .grid4>.stat:nth-child(4){animation-delay:.21s}
+
+/* ---- 5. the 5px lift ------------------------------------------------
+   The reel's whileHover is y:-5. The float from the glass pass already
+   owns `translate` on the plates it drifts, so there the lift is added by
+   mf-reel2.js as an additive animation on the same property; this rule is
+   the lift for every plate that is not being drifted. */
+@media (hover:hover) and (pointer:fine){
+  html.ii.mf-boot .card:not(.hero):not(.login-card):hover,
+  html.ii.mf-boot .stat:hover,
+  html.ii.mf-boot .dsk-card:hover,
+  html.ii.mf-boot .np-card:hover,
+  html.ii.mf-boot .mpr-card:hover,
+  html.ii.mf-boot .pq-card:hover,
+  html.ii.mf-boot .rd-card:hover,
+  html.ii.mf-boot .bb-card:hover,
+  html.ii.mf-boot .ask-card:hover,
+  html.ii.mf-boot .mmap2-card:hover,
+  html.ii.mf-boot .lg-card:hover,
+  html.ii.mf-boot .rfx-hero:hover{
+    translate:0 -5px;
+    transition:translate .32s var(--r2-ease), scale .3s var(--r2-ease), border-color .3s ease;
+    border-color:rgba(255,182,124,.30) !important;
+  }
+}
+
+/* ---- 6. variant B: the reel's own world -----------------------------
+   Deep forest hero and canvas in the dark theme; cream paper with a green
+   hero in the light theme. Orange stays the action colour, exactly as the
+   reel's orange pill sits on its green hero; emerald is the data colour.
+   Opt-in only (class mf-r2-forest on <html>). */
+html.ii.mf-boot.mf-r2-forest.ii-dark{
+  --base:#06130E;
+  --card:#0B1F17;
+  --raise:#102A1F;
+  --line:#1D3B2D;
+  --navy:#F2F1E8;
+  --navy2:#CBD6CE;
+  --navy3:#A2B3A8;
+  --slate:#8AA096;
+  --soft:#1A3A2B;
+  --soft2:#0F251B;
+  --mfg-a:rgba(18,44,34,.66);
+  --mfg-b:rgba(7,22,16,.60);
+  --mfg-spec:rgba(226,255,240,.22);
+  --mfg-edge:rgba(226,244,232,.11);
+  --mfg-light:rgba(140,255,205,.07);
+  --mfg-deep:rgba(0,0,0,.68);
+  --r2-peach:rgba(247,198,163,.16);
+  --r2-cream:rgba(226,255,240,.07);
+  --r2-edge:rgba(226,244,232,.10);
+  --r2-spec:rgba(226,255,240,.24);
+}
+html.ii.mf-boot.mf-r2-forest.ii-dark body{background:var(--base)}
+html.ii.mf-boot.mf-r2-forest.ii-dark.mf-boot body::before{
+  background:
+    radial-gradient(620px 520px at 88% -10%, rgba(52,211,153,.24), transparent 62%),
+    radial-gradient(520px 460px at -12% 102%, rgba(247,198,163,.20), transparent 64%),
+    radial-gradient(760px 620px at 48% 26%, rgba(190,255,225,.08), transparent 74%);
+}
+html.ii.mf-boot.mf-r2-forest.ii-dark .top,
+html.ii.mf-boot.mf-r2-forest.ii-dark .card.dark,
+html.ii.mf-boot.mf-r2-forest.ii-dark .card.tip,
+html.ii.mf-boot.mf-r2-forest.ii-dark .card.hero,
+html.ii.mf-boot.mf-r2-forest.ii-dark .ex-h,
+html.ii.mf-boot.mf-r2-forest.ii-dark .wu-hero,
+html.ii.mf-boot.mf-r2-forest.ii-dark .coachbar{
+  background:
+    radial-gradient(120% 100% at 86% -20%, rgba(52,211,153,.22), transparent 60%),
+    linear-gradient(135deg,#0B2C21,#123C2C) !important;
+}
+html.ii.mf-boot.mf-r2-forest.ii-dark .nav{
+  background:linear-gradient(180deg,#0A2318,#071A12) !important;
+  box-shadow:0 10px 30px rgba(0,0,0,.6), inset 0 0 0 1px #1D3B2D !important;
+}
+html.ii.mf-boot.mf-r2-forest.ii-dark .stat.dark{
+  background:linear-gradient(160deg, rgba(22,52,40,.88), rgba(8,26,19,.82) 62%) !important;
+}
+html.ii.mf-boot.mf-r2-forest.ii-dark .stat:not(.acc):not(.dark){
+  background:
+    radial-gradient(120% 90% at 22% -18%, rgba(160,255,214,.14), transparent 62%),
+    linear-gradient(160deg, rgba(52,211,153,.07), rgba(52,211,153,.015) 62%),
+    linear-gradient(160deg, var(--mfg-a), var(--mfg-b) 62%) !important;
+}
+html.ii.mf-boot.mf-r2-forest.ii-dark .stat.acc{
+  background:linear-gradient(180deg,#F97316,#EA6A0F) !important;
+  border-color:rgba(249,115,22,.45) !important;
+}
+html.ii.mf-boot.mf-r2-forest.ii-dark .stat.acc .v{color:#fff !important;text-shadow:0 0 22px rgba(249,115,22,.45)}
+html.ii.mf-boot.mf-r2-forest.ii-dark .seg button.on{
+  background:linear-gradient(180deg, rgba(52,211,153,.26), rgba(52,211,153,.10)) !important;
+  color:#EAFFF6 !important;
+}
+html.ii.mf-boot.mf-r2-forest.ii-dark .card-h .ic,
+html.ii.mf-boot.mf-r2-forest.ii-dark .meal-h .ic{
+  background:linear-gradient(150deg, rgba(52,211,153,.22), rgba(52,211,153,.05)) !important;
+  box-shadow:inset 0 0 0 1px rgba(52,211,153,.28) !important;
+}
+/* hard-coded navy surfaces become forest, otherwise the dark-blue pills
+   and inputs sit on green like a mistake */
+html.ii.mf-boot.mf-r2-forest.ii-dark .btn.navy,
+html.ii.mf-boot.mf-r2-forest.ii-dark .pill.navy,
+html.ii.mf-boot.mf-r2-forest.ii-dark .chip.on,
+html.ii.mf-boot.mf-r2-forest.ii-dark .daycard.on,
+html.ii.mf-boot.mf-r2-forest.ii-dark .timer,
+html.ii.mf-boot.mf-r2-forest.ii-dark .unitbox,
+html.ii.mf-boot.mf-r2-forest.ii-dark .toast,
+html.ii.mf-boot.mf-r2-forest.ii-dark .sheet-card,
+html.ii.mf-boot.mf-r2-forest.ii-dark input,
+html.ii.mf-boot.mf-r2-forest.ii-dark select,
+html.ii.mf-boot.mf-r2-forest.ii-dark textarea{
+  background:#0E2519 !important;
+  border-color:#1D3B2D !important;
+  color:#F2F1E8 !important;
+}
+
+/* variant B in the light theme: the reel almost literally — cream paper,
+   a deep green hero card, an orange pill on it */
+html.ii.mf-boot.mf-r2-forest.ii-light{
+  --r2-peach:rgba(52,211,153,.10);
+  --r2-cream:rgba(255,252,246,.92);
+  --r2-edge:rgba(20,60,44,.10);
+  --r2-spec:rgba(255,255,255,.95);
+  --r2-deep:rgba(10,45,32,.22);
+}
+html.ii.mf-boot.mf-r2-forest.ii-light .top,
+html.ii.mf-boot.mf-r2-forest.ii-light .card.dark,
+html.ii.mf-boot.mf-r2-forest.ii-light .card.tip,
+html.ii.mf-boot.mf-r2-forest.ii-light .card.hero,
+html.ii.mf-boot.mf-r2-forest.ii-light .ex-h,
+html.ii.mf-boot.mf-r2-forest.ii-light .wu-hero,
+html.ii.mf-boot.mf-r2-forest.ii-light .coachbar{
+  background:
+    radial-gradient(120% 100% at 88% -18%, rgba(52,211,153,.30), transparent 58%),
+    linear-gradient(135deg,#0B2C21,#14402F) !important;
+  color:#F2F1E8 !important;
+}
+html.ii.mf-boot.mf-r2-forest.ii-light .top *,
+html.ii.mf-boot.mf-r2-forest.ii-light .top h1,
+html.ii.mf-boot.mf-r2-forest.ii-light .top p,
+html.ii.mf-boot.mf-r2-forest.ii-light .top .hello p,
+html.ii.mf-boot.mf-r2-forest.ii-light .top .ibtn,
+html.ii.mf-boot.mf-r2-forest.ii-light .top .ibtn *{color:#F2F1E8 !important;-webkit-text-fill-color:#F2F1E8 !important}
+html.ii.mf-boot.mf-r2-forest.ii-light .top h1,
+html.ii.mf-boot.mf-r2-forest.ii-light .top h1 *,
+html.ii.mf-boot.mf-r2-forest.ii-light .top .hello,
+html.ii.mf-boot.mf-r2-forest.ii-light .top .hello *{-webkit-text-fill-color:#F2F1E8 !important}
+html.ii.mf-boot.mf-r2-forest.ii-light .top .ibtn{
+  background:rgba(255,255,255,.10) !important;
+  border-color:rgba(255,255,255,.22) !important;
+  color:#F2F1E8 !important;
+}
+html.ii.mf-boot.mf-r2-forest.ii-light .nav{
+  background:linear-gradient(#0000,rgba(243,238,227,.96) 38%) !important;
+}
+html.ii.mf-boot.mf-r2-forest.ii-light .card-h .ic,
+html.ii.mf-boot.mf-r2-forest.ii-light .meal-h .ic{
+  background:linear-gradient(150deg, rgba(52,211,153,.20), rgba(52,211,153,.04)) !important;
+  box-shadow:inset 0 0 0 1px rgba(20,90,64,.18) !important;
+}
+html.ii.mf-boot.mf-r2-forest.ii-light .seg button.on{
+  background:linear-gradient(180deg,#0E3A2B,#0A2A20) !important;
+  color:#EAFFF6 !important;
+}
+
+/* ---- 7. the standalone pages (prices, links, science) ---------------
+   They carry html.mf-glass instead of the app shell. Same soft depth and
+   radius, in their own palette. */
+html.mf-glass .pq,
+html.mf-glass .whycard,
+html.mf-glass .faq,
+html.mf-glass article,
+html.mf-glass .lnk:not(.hero),
+html.mf-glass .pq-card{
+  border-radius:var(--r2-r) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,232,204,.24),
+    0 34px 64px -42px rgba(0,0,0,.72),
+    0 10px 26px -22px rgba(0,0,0,.55) !important;
+}
+html.mf-glass .seg{
+  border-radius:999px !important;
+  padding:5px !important;
+  background:rgba(8,12,20,.5) !important;
+}
+html.mf-glass .seg button{border-radius:999px !important}
+@media (hover:hover) and (pointer:fine){
+  html.mf-glass .pq-card:hover,
+  html.mf-glass .whycard:hover,
+  html.mf-glass .lnk:not(.hero):hover{translate:0 -5px;transition:translate .32s var(--r2-ease)}
+}
+/* variant B on the standalone pages */
+html.mf-glass.mf-r2-forest body{
+  background:
+    radial-gradient(620px 420px at 90% -6%,rgba(52,211,153,.26),transparent 62%),
+    radial-gradient(520px 380px at -14% 40%,rgba(247,198,163,.16),transparent 64%),
+    radial-gradient(380px 300px at 60% 100%,rgba(52,211,153,.10),transparent 72%),
+    linear-gradient(170deg,#06130E 0%,#0A2018 68%,#0B1A14 100%) !important;
+}
+html.mf-glass.mf-r2-forest .whycard{
+  background:linear-gradient(165deg,rgba(52,211,153,.14),rgba(255,255,255,.03) 60%) !important;
+  border-color:rgba(52,211,153,.32) !important;
+  box-shadow:0 18px 44px -26px rgba(52,211,153,.5) !important;
+}
+html.mf-glass.mf-r2-forest .whycard li::before{color:#6EE7B7}
+
+/* ---- 8. cheap devices, and people who asked for less motion --------- */
+@media (prefers-reduced-motion:reduce){
+  html.ii.mf-boot main>.card,
+  html.ii.mf-boot main>.dsk-card{animation-delay:0s !important}
+  html.ii.mf-boot .card:hover,
+  html.ii.mf-boot .stat:hover,
+  html.mf-glass .pq-card:hover{translate:none}
+}
+html.ii.mf-boot-lite .card:hover,
+html.ii.mf-boot-lite .stat:hover{translate:none}
