@@ -299,20 +299,19 @@ async function viewHome(el){ window._ws=null;
           :`<p class="hint">😴 الراحة جزء من التطور. سجّل نومك ومياهك وخطواتك في العادات.</p>`}</div>`}
     <div id="hToday"></div><div id="hMiss"></div><div id="hFirst"></div>
     <div class="card" id="hN"><div class="card-h"><div class="ic acc">🍽</div><h2>تغذية النهارده<small>${niceDate(today())}</small></h2></div><p class="muted">جارٍ التحميل…</p></div>
-    <div id="hSteps"></div><div id="hCardio"></div>
+    <button class="conn-entry" id="connEntry" type="button"><span class="ce-ic">🔗</span><span class="ce-t"><b>كونيكشن</b><small>مصادرك · جاهزيتك · الإدخال اليدوي</small></span><span class="ce-chev">‹</span></button>
+    <div id="hCardio"></div>
     <div class="hsec"><span>تقدمك</span></div>
     <div id="hRecap"></div><div id="hFlame"></div><div id="hReady"></div><div id="hStreak"></div>
     <div class="card" id="hH"></div>
     <div class="card" id="hF"></div>
     <div class="hsec"><span>جسمك</span></div>
-    <div class="card" id="hB"></div><div id="hGoal"></div><div id="hComp"></div><div id="hStr"></div><div id="hLoad"></div><div id="hHr"></div><div id="hHealth"></div><div id="hSources"></div>
+    <div class="card" id="hB"></div><div id="hGoal"></div><div id="hComp"></div><div id="hStr"></div><div id="hLoad"></div><div id="hHr"></div>
     <div class="hsec"><span>الكوتش والاشتراك</span></div>
-    <div id="hCI"></div><div id="ghHome"></div>
+    <div id="hCI"></div>
     ${tipCardHTML()}
     ${S.me.role==="client"?installCardHTML():""}`;
   wireInstall(); wirePlanRetry(el);
-  if(window.ghRenderHomeCard&&S.me.role==="client") setTimeout(()=>{ if($("#ghHome")) window.ghRenderHomeCard($("#ghHome"),p,()=>viewHome(el)); },1200);
-  window.stepsClientCard&&window.stepsClientCard($("#hSteps"),p);
   $("#goTrain")&&($("#goTrain").onclick=()=>{ S.tab="train"; S.day=dn; S.week=wk; render(); });
   homeCheckinCard(p,wk);
   const id=p.id;
@@ -369,8 +368,7 @@ async function viewHome(el){ window._ws=null;
   $("#hComp").innerHTML=cur?bodyCompCard(p,mW):"";
   $("#hStr").innerHTML=strengthCardHTML(p,sets.data||[],cur||p.start_weight);
   const drawHr=()=>{ $("#hHr").innerHTML=hrCardHTML(p); wireHr(p,drawHr); }; drawHr();
-  drawHealth(p);
-  if(window.drawSources&&S.me.role==="client") window.drawSources(p);
+  const ce=$("#connEntry"); if(ce&&S.me.role==="client") ce.onclick=()=>window.openConnection&&window.openConnection();
 }
 function heatmap(p,H){
   const by=Object.fromEntries(H.map(h=>[h.log_date,dayScore(h)]));
