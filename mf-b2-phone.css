@@ -1,7 +1,6 @@
-/* mf-b2-phone.css — phone-only fixes on top of the LATTICE build (mf-b2-forge.css).
-   Nothing here moves, resizes or recolours anything that is already on screen.
-   Item 1: the two header controls get real 44px touch areas; the painted pixels stay identical.
-   Loaded after mf-b2-forge.css so it wins on equal specificity. */
+/* mf-b2-phone.css — phone fixes on top of the LATTICE build (mf-b2-forge.css).
+   Nothing here moves, resizes or recolours a painted pixel; it only widens two
+   touch areas and lifts the tab-bar label colour. Loaded after mf-b2-forge.css. */
 
 /* ---- 1. header controls: 44px touch areas, same pixels on screen ---------- */
 html.ii.mf-boot .top-row .ibtn,
@@ -10,14 +9,13 @@ html.ii.mf-boot .top-row .ibtn::after,
 html.ii.mf-boot .top-row .ii-theme-btn::after{
   content:"";position:absolute;z-index:1;border-radius:14px;
 }
-/* theme toggle sits at the left edge: grow left and up/down, stop 2px before the
-   neighbouring button so the two touch areas never overlap */
-html.ii.mf-boot .top-row .ii-theme-btn::after{inset:-7px -2px -7px -8px}
-/* the small pill grows right into the flex spacer and left up to that same edge */
-html.ii.mf-boot .top-row .ibtn::after{inset:-7px -8px -7px -4px}
+/* the round theme toggle is 34x34: 5px on every side makes it 44x44 and still
+   clears the gap it shares with the neighbouring pill */
+html.ii.mf-boot .top-row .ii-theme-btn::after{inset:-5px}
+/* the small pill is already 46 wide; it only needs the height */
+html.ii.mf-boot .top-row .ibtn::after{inset:-7px 0}
 
 /* ---- 2. tab bar: readable labels, the orange tile untouched --------------- */
-/* was #8D98AE on the near-black console plate; lifted so the five labels are the
-   same weight as the rest of the interface. The active tile keeps its own colour. */
-html.ii.mf-boot .nav button:not(.on),
-html.ii.mf-boot body.coach-shell #nav button:not(.on){color:#C6D0E0;font-weight:700}
+/* bundle.css pins the label colour with !important (#8C97A8); this is the same
+   declaration at a higher specificity, not a new colour scheme. */
+html.ii.mf-boot .nav button:not(.on){color:#C6D0E0!important;font-weight:700}
