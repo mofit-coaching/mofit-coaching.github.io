@@ -1,0 +1,146 @@
+/* =====================================================================
+   MO FIT — direction 2: LATTICE
+   The app stands on a floor that never stops moving. A perspective grid
+   recedes to a horizon at the bottom of the screen and scrolls toward the
+   viewer; every plate is an extruded block with a visible side wall, so the
+   interface reads as physical objects standing in a space rather than
+   rectangles painted on a page.
+
+   Future read: depth you can see, a room instead of a canvas.
+   Cost: one fixed gradient layer with a background-position loop, plus
+   layered shadows. Nothing is filtered, nothing is blurred.
+
+   Keeps: login untouched (gated on html.ii.mf-boot), .login-card and
+   .card.hero keep their box-shadow animations, .stat.acc stays the theme's.
+   ===================================================================== */
+
+html.ii.mf-boot body,
+html.mf-glass body{
+  background:
+    repeating-linear-gradient(90deg, rgba(255,140,60,.13) 0 1px, transparent 1px 56px),
+    repeating-linear-gradient(0deg, rgba(255,140,60,.11) 0 1px, transparent 1px 56px),
+    #03060B !important;
+}
+
+/* ---- 1. the floor --------------------------------------------------- */
+html.ii.mf-boot body::before,
+html.mf-glass body::before{
+  content:"";position:fixed;left:-60%;right:-60%;bottom:-6%;height:72%;z-index:0;pointer-events:none;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,130,50,.62) 0 1px, transparent 1px 56px),
+    repeating-linear-gradient(0deg, rgba(255,130,50,.50) 0 1px, transparent 1px 56px);
+  transform:perspective(460px) rotateX(74deg);
+  transform-origin:50% 100%;
+  -webkit-mask-image:linear-gradient(180deg, transparent 0%, #000 46%, #000 100%);
+  mask-image:linear-gradient(180deg, transparent 0%, #000 46%, #000 100%);
+  animation:latScroll 7s linear infinite;
+}
+@keyframes latScroll{
+  from{background-position:0 0,0 0}
+  to{background-position:0 0,0 56px}
+}
+
+/* ---- 2. the horizon ------------------------------------------------ */
+html.ii.mf-boot body::after,
+html.mf-glass body::after{
+  content:"";position:fixed;left:0;right:0;bottom:32%;height:2px;z-index:0;pointer-events:none;
+  background:linear-gradient(90deg, transparent, rgba(255,107,26,.85) 30%, rgba(255,180,110,.95) 50%, rgba(255,107,26,.85) 70%, transparent);
+  box-shadow:0 0 40px 6px rgba(255,107,26,.35);
+}
+
+/* ---- 3. header: an instrument bar ---------------------------------- */
+html.ii.mf-boot .top{
+  background:
+    repeating-linear-gradient(90deg, rgba(255,150,80,.45) 0 2px, transparent 2px 14px) left bottom/100% 5px no-repeat,
+    linear-gradient(180deg, rgba(8,13,24,.98), rgba(3,6,11,.99)) !important;
+  border-bottom:1px solid rgba(255,140,60,.35);
+}
+
+/* ---- 4. extruded blocks -------------------------------------------- */
+html.ii.mf-boot .card:not(.hero):not(.login-card){
+  background:linear-gradient(180deg, #16233C 0%, #0E1830 58%, #0A1224 100%) !important;
+  border:1px solid rgba(255,150,80,.42) !important;
+  border-radius:14px !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,214,170,.35),
+    0 12px 0 -1px #060C18,
+    0 15px 0 -1px rgba(255,107,26,.75),
+    0 34px 48px -26px rgba(0,0,0,.95) !important;
+}
+html.ii.mf-boot .card.hero{
+  border-radius:14px !important;
+  border:1px solid rgba(255,150,80,.5) !important;
+  box-shadow:0 11px 0 -1px rgba(255,107,26,.55), 0 34px 48px -26px rgba(0,0,0,.95) !important;
+}
+
+/* ---- 5. stats: standing blocks -------------------------------------- */
+html.ii.mf-boot .stat:not(.acc){
+  background:linear-gradient(180deg, #16233C 0%, #0C1526 100%) !important;
+  border:1px solid rgba(255,150,80,.42) !important;
+  border-radius:12px !important;
+  box-shadow:inset 0 1px 0 rgba(255,214,170,.32), 0 7px 0 -1px #060C18, 0 9px 0 -1px rgba(255,107,26,.55) !important;
+}
+html.ii.mf-boot .stat b,
+html.ii.mf-boot .stat .n,
+html.ii.mf-boot .stat .big{
+  color:#FFB347 !important;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.03em;
+  text-shadow:0 0 18px rgba(255,120,40,.6);
+}
+
+/* ---- 6. section heads: a ticked rule -------------------------------- */
+html.ii.mf-boot .card-h h2{color:#fff !important;font-weight:800}
+html.ii.mf-boot .card-h{
+  border-bottom:1px solid rgba(255,150,80,.35);
+  padding-bottom:9px;
+  margin-bottom:11px;
+  background:repeating-linear-gradient(90deg, rgba(255,150,80,.5) 0 1px, transparent 1px 9px) left bottom/100% 4px no-repeat;
+}
+
+/* ---- 7. controls ---------------------------------------------------- */
+html.ii.mf-boot .btn.primary,
+html.ii.mf-boot .btn.acc{
+  background:linear-gradient(180deg,#FF8A3D,#FF5A0A) !important;
+  border-radius:10px !important;
+  box-shadow:0 6px 0 -1px rgba(255,107,26,.45), 0 14px 26px -12px rgba(255,110,30,.9) !important;
+}
+html.ii.mf-boot .bar{background:rgba(255,190,140,.14) !important;border-radius:3px !important}
+html.ii.mf-boot .bar>i{background:linear-gradient(90deg,#FF5A0A,#FFC078) !important;box-shadow:0 0 14px rgba(255,130,40,.9);border-radius:3px !important}
+
+/* ---- 8. tab bar: a console ------------------------------------------ */
+html.ii.mf-boot .nav{
+  background:linear-gradient(180deg, rgba(12,20,36,.98), rgba(4,8,15,.99)) !important;
+  border:1px solid rgba(255,150,80,.35) !important;
+  border-radius:14px !important;
+  box-shadow:0 8px 0 -1px rgba(255,107,26,.35), 0 24px 50px -28px rgba(0,0,0,.95) !important;
+}
+html.ii.mf-boot .nav button.on{
+  background:linear-gradient(180deg,#FF8A3D,#FF5A0A) !important;
+  border-radius:10px !important;
+  box-shadow:0 4px 0 -1px rgba(120,45,5,.9) !important;
+  color:#12060A !important;
+}
+html.ii.mf-boot .nav button.on svg{color:#12060A !important}
+
+/* ---- 9. the sales pages ---------------------------------------------- */
+html.mf-glass .pq-card,
+html.mf-glass .lnk,
+html.mf-glass .whycard,
+html.mf-glass .rfx-hero{
+  background:linear-gradient(180deg, #16233C 0%, #0E1830 58%, #0A1224 100%) !important;
+  border:1px solid rgba(255,150,80,.42) !important;
+  border-radius:14px !important;
+  box-shadow:inset 0 1px 0 rgba(255,214,170,.35), 0 9px 0 -1px #060C18, 0 11px 0 -1px rgba(255,107,26,.55), 0 34px 48px -26px rgba(0,0,0,.95) !important;
+}
+html.mf-glass .btn.primary{
+  background:linear-gradient(180deg,#FF8A3D,#FF5A0A) !important;
+  border-radius:10px !important;
+  box-shadow:0 6px 0 -1px rgba(255,107,26,.45), 0 14px 26px -12px rgba(255,110,30,.9) !important;
+}
+
+/* ---- 10. quiet where it must be -------------------------------------- */
+@media (prefers-reduced-motion:reduce){
+  html.ii.mf-boot body::before,
+  html.mf-glass body::before{animation:none !important}
+}
