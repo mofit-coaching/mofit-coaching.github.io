@@ -87,14 +87,30 @@ html.ii.mf-boot.ii-light body::before{
 html.ii .card,
 html.ii .stat:not(.acc),
 html.ii .dsk-card,
-html.ii .sheet-card,
-html.ii .np-card,
-html.ii .mpr-card,
-html.ii .pq-card,
-html.ii .rd-card,
-html.ii .bb-card,
-html.ii .ask-card,
-html.ii .mmap2-card{
+html.ii .sheet-card{
+  background:
+    radial-gradient(130% 90% at 18% -22%, var(--mfg-light), transparent 60%),
+    linear-gradient(160deg, var(--mfg-sheen), var(--mfg-sheen2) 58%),
+    linear-gradient(160deg, var(--mfg-a), var(--mfg-b) 62%) !important;
+  border-color: var(--mfg-edge) !important;
+  -webkit-backdrop-filter: blur(var(--mfg-blur)) saturate(1.15);
+  backdrop-filter: blur(var(--mfg-blur)) saturate(1.15);
+}
+
+/* The Neon cards (readiness, muscle map, Ask the Study, Body Blueprint, the
+   nutrition pack, the pose report, the price cards) are dark plates by
+   design: their own stylesheets give them a dark surface and light text in
+   every theme. In the LIGHT theme the tokens above are near-white, so this
+   rule painted them white-on-white and their content disappeared. They keep
+   the glass in the dark theme, and in the light theme they keep the surface
+   their own file gives them. */
+html.ii:not(.ii-light) .np-card,
+html.ii:not(.ii-light) .mpr-card,
+html.ii:not(.ii-light) .pq-card,
+html.ii:not(.ii-light) .rd-card,
+html.ii:not(.ii-light) .bb-card,
+html.ii:not(.ii-light) .ask-card,
+html.ii:not(.ii-light) .mmap2-card{
   background:
     radial-gradient(130% 90% at 18% -22%, var(--mfg-light), transparent 60%),
     linear-gradient(160deg, var(--mfg-sheen), var(--mfg-sheen2) 58%),
