@@ -1,0 +1,165 @@
+/* =====================================================================
+   MO FIT — direction 3: PULSE
+   The site has a heartbeat. Every few seconds a band of light travels down
+   the screen, the plates take one small beat in sequence, the tab bar's
+   active pill sends out a ring, and a pulse runs along the line under the
+   header. It is the brand's own subject (a heart under load) turned into
+   the motion of the interface.
+
+   Future read: the interface is alive and rhythmic, not static chrome.
+   Cost: one background-position loop, one translate sweep, scale beats on
+   a handful of plates. Transform and opacity only.
+
+   Keeps: login untouched (gated on html.ii.mf-boot), .login-card and
+   .card.hero keep their box-shadow animations, .stat.acc stays the
+   theme's tile.
+   ===================================================================== */
+
+html.ii.mf-boot body,
+html.mf-glass body{
+  background:radial-gradient(90% 55% at 50% -6%, #0F1930 0%, #070C17 46%, #04060C 100%) !important;
+}
+
+/* ---- 1. the beat that travels down the page ------------------------- */
+html.ii.mf-boot body::after,
+html.mf-glass body::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(90deg,
+    transparent 0%,
+    rgba(255,150,70,.55) 18%,
+    rgba(255,225,190,1) 50%,
+    rgba(255,150,70,.55) 82%,
+    transparent 100%);
+  background-size:100% 2px;background-repeat:no-repeat;
+  animation:pulseSweep 5.4s cubic-bezier(.45,0,.25,1) infinite;
+}
+@keyframes pulseSweep{
+  0%{background-position:0 -4vh}
+  80%,100%{background-position:0 104vh}
+}
+
+/* ---- 2. header: the trace ------------------------------------------- */
+html.ii.mf-boot .top{
+  background:
+    radial-gradient(28% 120% at 50% 130%, rgba(255,120,40,.55), transparent 62%) center bottom/100% 14px no-repeat,
+    linear-gradient(180deg, rgba(11,18,34,.97), rgba(4,7,13,.99)) !important;
+  border-bottom:1px solid rgba(255,150,80,.28);
+}
+
+/* ---- 3. plates that beat -------------------------------------------- */
+html.ii.mf-boot .card:not(.hero):not(.login-card){
+  background:
+    radial-gradient(120% 90% at 50% -30%, rgba(255,150,70,.28), transparent 66%),
+    linear-gradient(150deg, rgba(64,32,14,.85) 0%, rgba(14,22,40,.97) 52%, rgba(7,12,22,.98) 100%) !important;
+  border:1px solid rgba(255,150,80,.20) !important;
+  border-inline-start:2px solid rgba(255,140,60,.85) !important;
+  border-radius:8px 22px 22px 8px !important;
+  box-shadow:
+    inset 14px 0 34px -22px rgba(255,140,60,.85),
+    inset 0 1px 0 rgba(255,214,170,.20),
+    0 30px 56px -34px rgba(0,0,0,.95),
+    0 0 46px -22px rgba(255,110,30,.65) !important;
+  animation:pulseBeat 5.4s ease-in-out infinite;
+}
+html.ii.mf-boot .card:nth-child(2n):not(.hero):not(.login-card){animation-delay:.22s}
+html.ii.mf-boot .card:nth-child(3n):not(.hero):not(.login-card){animation-delay:.44s}
+@keyframes pulseBeat{
+  0%,100%{scale:1}
+  4%{scale:1.014}
+  9%{scale:1}
+  14%{scale:1.007}
+  20%{scale:1}
+}
+html.ii.mf-boot .card.hero{
+  border-radius:22px !important;
+  box-shadow:0 0 60px -24px rgba(255,110,30,.9) !important;
+}
+
+/* ---- 4. stats -------------------------------------------------------- */
+html.ii.mf-boot .stat:not(.acc){
+  background:
+    radial-gradient(120% 90% at 50% -24%, rgba(255,150,70,.30), transparent 66%),
+    linear-gradient(150deg, rgba(70,34,14,.88) 0%, rgba(13,21,38,.97) 54%, rgba(7,12,22,.98) 100%) !important;
+  border:1px solid rgba(255,150,80,.24) !important;
+  border-inline-start:3px solid rgba(255,140,60,.9) !important;
+  border-radius:6px 20px 20px 6px !important;
+  box-shadow:inset 0 1px 0 rgba(255,214,170,.20), 0 0 40px -20px rgba(255,110,30,.7) !important;
+}
+html.ii.mf-boot .stat b,
+html.ii.mf-boot .stat .n,
+html.ii.mf-boot .stat .big{
+  color:#FFC078 !important;
+  text-shadow:0 0 22px rgba(255,120,40,.7);
+}
+
+/* ---- 5. section heads ------------------------------------------------ */
+html.ii.mf-boot .card-h h2{position:relative;color:#fff !important}
+html.ii.mf-boot .card-h h2::after{
+  content:"";position:absolute;inset-inline-start:0;bottom:-8px;height:2px;width:46px;border-radius:2px;
+  background:linear-gradient(90deg,#FFC078,rgba(255,90,10,0));
+  box-shadow:0 0 18px rgba(255,110,30,1);
+}
+
+/* ---- 6. controls ------------------------------------------------------ */
+html.ii.mf-boot .btn.primary,
+html.ii.mf-boot .btn.acc{
+  background:linear-gradient(160deg,#FFA24D,#FF5A0A) !important;
+  border-radius:999px !important;
+  box-shadow:0 18px 36px -14px rgba(255,110,30,1), inset 0 1px 0 rgba(255,230,200,.5) !important;
+}
+html.ii.mf-boot .bar{background:rgba(255,190,140,.14) !important}
+html.ii.mf-boot .bar>i{background:linear-gradient(90deg,#FF5A0A,#FFC078) !important;box-shadow:0 0 18px rgba(255,130,40,1)}
+
+/* ---- 7. tab bar: the ring -------------------------------------------- */
+html.ii.mf-boot .nav{
+  background:linear-gradient(180deg, rgba(14,22,40,.96), rgba(5,9,16,.99)) !important;
+  border:1px solid rgba(255,150,80,.26) !important;
+  border-radius:30px !important;
+  box-shadow:0 26px 60px -26px rgba(0,0,0,.95) !important;
+}
+html.ii.mf-boot .nav button.on{
+  background:linear-gradient(160deg,#FFA24D,#FF5A0A) !important;
+  border-radius:999px !important;
+  box-shadow:0 16px 34px -10px rgba(255,110,30,1) !important;
+  position:relative;
+}
+html.ii.mf-boot .nav button.on::after{
+  content:"";position:absolute;inset:-2px;border-radius:999px;
+  border:1px solid rgba(255,170,110,.85);
+  animation:pulseRing 2.7s ease-out infinite;
+  pointer-events:none;
+}
+@keyframes pulseRing{
+  0%{scale:1;opacity:.85}
+  70%{scale:1.42;opacity:0}
+  100%{scale:1.42;opacity:0}
+}
+
+/* ---- 8. the sales pages ----------------------------------------------- */
+html.mf-glass .pq-card,
+html.mf-glass .lnk,
+html.mf-glass .whycard,
+html.mf-glass .rfx-hero{
+  background:
+    radial-gradient(120% 90% at 50% -30%, rgba(255,150,70,.28), transparent 66%),
+    linear-gradient(150deg, rgba(64,32,14,.85) 0%, rgba(14,22,40,.97) 52%, rgba(7,12,22,.98) 100%) !important;
+  border:1px solid rgba(255,150,80,.22) !important;
+  border-radius:22px !important;
+  box-shadow:inset 0 1px 0 rgba(255,214,170,.20), 0 30px 56px -34px rgba(0,0,0,.95), 0 0 46px -22px rgba(255,110,30,.65) !important;
+  animation:pulseBeat 5.4s ease-in-out infinite;
+}
+html.mf-glass .btn.primary{
+  background:linear-gradient(160deg,#FFA24D,#FF5A0A) !important;
+  border-radius:999px !important;
+  box-shadow:0 18px 36px -14px rgba(255,110,30,1) !important;
+}
+
+/* ---- 9. quiet where it must be ----------------------------------------- */
+@media (prefers-reduced-motion:reduce){
+  html.ii.mf-boot body::after,
+  html.mf-glass body::after,
+  html.ii.mf-boot .card,
+  html.mf-glass .pq-card,
+  html.mf-glass .lnk,
+  html.ii.mf-boot .nav button.on::after{animation:none !important}
+}
