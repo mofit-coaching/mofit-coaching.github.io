@@ -125,6 +125,9 @@ function score(ans){
   return n? Math.round(s/n*100) : null;
 }
 function answered(ans){ return ans && (ans.e!=null||ans.s!=null||ans.z!=null); }
+/* the client's own answers replace the measured score only when all three are
+   answered - one tap alone would otherwise read as a perfect 100 */
+function complete(ans){ return !!ans && Q.every(q=>ans[q.k]!=null); }
 function band(v){ return v==null? null : v<50?"low" : v<75?"mid":"high"; }
 
 /* ---------- the measured inputs ---------- */
@@ -264,7 +267,7 @@ function chips(auto,manual){
 function trend(p){
   const cells=[];
   for(let i=6;i>=0;i--){
-    const ymd=ymdBack(i), ans=loadOn(p,ymd), man=score(ans), au=autoOn(p,ymd);
+    const ymd=ymdBack(i), ans=loadOn(p,ymd), man=complete(ans)?score(ans):null, au=autoOn(p,ymd);
     const v=man!=null?man:au, kind=man!=null?"full":(au!=null?"auto":"");
     const now=i===0;
     cells.push(`<span class="rd-td ${kind} ${now?"now":""}" title="${ymd}${v!=null?": "+v+(man!=null?" (إجاباتك)":" (تلقائي)"):""}">${v!=null?v:""}</span>`);
@@ -277,7 +280,8 @@ function rowsHTML(ans){
 }
 
 function body(p){
-  const ans=load(p), man=answered(ans)?score(ans):null, auto=cacheGet(p);
+  const ans=load(p), man=complete(ans)?score(ans):null, auto=cacheGet(p);
+  const partial=answered(ans)&&!complete(ans);
   const autoV=auto?auto.v:null;
   const useManual=man!=null;
   const v=useManual?man:autoV;
@@ -304,7 +308,7 @@ function body(p){
     <div class="rd-hero">${ring(v)}<div class="rd-txt"><b>${line}</b><small>${sub}</small></div></div>
     ${chips(auto,useManual)}
     ${toggle}
-    <div class="rd-q ${noData?"open":""}">${rowsHTML(ans)}</div>
+    <div class="rd-q ${noData||partial?"open":""}">${rowsHTML(ans)}${partial?'<p class="rd-note" style="margin:2px 0 0">كمّل التلاتة عشان إجابتك تحل محل الرقم المحسوب.</p>':""}</div>
     ${trend(p)}
     <p class="rd-note">الدرجة بتتحسب من اللي وصلك فعلاً: ساعات نومك، نبض راحتك مقابل معدلك، وحمل تمرينك آخر ٧ أيام مقابل آخر ٤ أسابيع. أي رقم مش موجود بيتشال من الحسبة بدل ما نخترعه. ده رأي استرشادي مش تشخيص طبي، وبرنامجك نفسه مش بيتغير منه. HRV لسه مش بيوصل للتطبيق، فمش داخل في الحسبة.</p>
   </div>`;
