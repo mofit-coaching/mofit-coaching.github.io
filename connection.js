@@ -52,7 +52,7 @@ function host(id){ return document.getElementById(id); }
 
 function pageHTML(){
   return `<div class="cp-top">
-      <button class="cp-back" id="cpBack" aria-label="رجوع">‹</button>
+      <button class="cp-back" id="cpBack" aria-label="إغلاق">×</button>
       <div class="cp-t"><b>كونيكشن</b><small>مصادرك · جاهزيتك · اللي بيوصلك من ساعتك</small></div>
     </div>
     <div class="cp-body">

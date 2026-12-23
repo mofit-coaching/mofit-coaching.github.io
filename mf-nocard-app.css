@@ -1,0 +1,249 @@
+/* ======================================================================
+   THE APP: information sits on the sheet, a thing you press stays an object.
+   Scope: html.ii #main - the signed-in app only. The login screen lives in
+   #loginView, his training program lives in the workout sheet, and the 2083
+   plane is mf-2080.css: none of those are touched here.
+   What loses its box: the panels, the stat tiles, the client rows, the
+   alerts, the supplement and lift blocks, and the section titles - they are
+   things you read. What keeps its shape: buttons, inputs, chips, toggles,
+   tabs, the nav plate, the back control - things you press or pick between.
+   ====================================================================== */
+
+/* ---- 1. the coach dashboard: the screen he is looking at ---------------- */
+html.ii #main .card,
+html.ii #main .stat,
+html.ii #main .alert-row,
+html.ii #main .supp,
+html.ii #main .lift,
+html.ii #main .kpi{
+  background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+html.ii #main .card{padding:14px 16px!important}
+html.ii #main .card::before,
+html.ii #main .card::after{content:none!important;background:none!important}
+html.ii #main .stat{padding:10px 2px 12px!important}
+html.ii #main .stat .v{font-variant-numeric:tabular-nums}
+
+/* the HUD corner brackets belong to the box; with the box gone they are
+   four stray marks floating in the sheet (mf-2080.css puts them on
+   .stat::before, and a divider on the tile edge) */
+html.ii #main .stat::before,
+html.ii #main .stat::after{content:none!important;background:none!important;border:0!important}
+html.ii #main .stat{border-left:0!important;border-right:0!important}
+
+/* rows on the sheet: a hairline is the only line */
+html.ii #main .client,
+html.ii #main .alert-row{
+  padding:13px 0!important;border-top:1px solid rgba(255,255,255,.07)!important;border-radius:0!important}
+html.ii #main .client:first-of-type,
+html.ii #main .alert-row:first-of-type{border-top:0!important}
+
+/* the section titles are type, not plates */
+html.ii #main .hsec{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding-left:0!important}
+
+/* the card header: a heading on the sheet, with air under it */
+html.ii #main .card-h{padding:0 0 6px!important;margin-bottom:12px!important;align-items:flex-start!important}
+
+/* not linked anywhere yet - the connection page pass, held until approved */
+/* ======================================================================
+   The connection page: the same rule inside the app.
+   Scoped to #connPage so nothing else in the app moves. Information loses
+   its box: the readiness card, the sources panel, the manual-entry and
+   sharing cards, and the source rows inside them, which become rows on the
+   sheet with a hairline between. What stays an object: the ring, the answer
+   chips, the buttons, the inputs, the toggles and the source pills.
+   ====================================================================== */
+#connPage .card,#connPage .rd-card,#connPage .src-list{
+  background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+  padding:14px 16px!important}
+#connPage .rd-card::before{content:none!important;background:none!important}
+#connPage .rd-card{margin-bottom:6px!important}
+#connPage .src-list{margin:0!important}
+#connPage .src-row{
+  background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+  padding:13px 0!important;border-top:1px solid rgba(255,255,255,.07)!important}
+#connPage .src-row:first-child{border-top:0!important}
+#connPage .src-f{
+  background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+  padding:10px 0!important}
+#connPage .card-h{padding:0 0 6px!important}
+
+/* the source pill is a status label, not a control: type on the sheet */
+#connPage .src-pill{
+  background:none!important;border:0!important;border-radius:0!important;padding:0!important;
+  font:800 10px/1.4 Outfit,system-ui,sans-serif!important;letter-spacing:.06em;
+  color:#8A97B0!important;align-self:center}
+#connPage .src-pill.on{color:#8FE8BC!important}
+#connPage .src-pill.na{color:#FFB98C!important}
+
+/* what stays an object on this page: the back control, the buttons, the
+   inputs, the answer chips, the toggles, the readiness ring and its dots. */
+#connPage .cp-back{background:rgba(148,163,196,.08)!important;border:1px solid rgba(148,163,196,.25)!important;
+  border-radius:12px!important}
+
+/* the advice block inside the readiness card is information too */
+#connPage .rd-hero{
+  background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+  padding:12px 0!important}
+#connPage .rd-card{overflow:visible!important}
+#connPage .rd-card,#connPage .card{margin-bottom:8px!important}
+
+/* the card header is a heading, not a bar: with the box gone it needs air
+   under it so the first row's hairline cannot cross the subtitle */
+#connPage .card-h{align-items:flex-start!important;margin-bottom:14px!important;padding:0!important}
+#connPage .card-h h2{line-height:1.5!important}
+#connPage .src-list{margin-top:2px!important;gap:0!important}
+/* the 2080 layer decorates every .card with corner brackets through its
+   ::before/::after; that is card chrome and it is off on this page */
+#connPage .card::before,#connPage .card::after{content:none!important;background:none!important}
+
+/* the boot theme draws a ticked rule under every section head
+   (mf-b2-forge.css: html.ii.mf-boot .card-h, a repeating-linear-gradient at
+   100% 4px). On this page the header is a heading on the sheet, so the rule
+   is off and the row hairlines are the only lines on the page. */
+html.ii #connPage .card-h,html.ii #connPage .card-h::before,html.ii #connPage .card-h::after{
+  background:none!important;border-bottom:0!important;box-shadow:none!important}
+
+/* everything you press stays an object and clears a 44px touch target */
+#connPage .src-btn,#connPage .rd-toggle,#connPage .rd-chip,#connPage .cp-back,
+#connPage input,#connPage .rd-o{min-height:44px!important}
+#connPage .rd-chip{display:inline-flex!important;align-items:center!important}
+
+/* ======================================================================
+   3. THE CLIENT HOME - the screen he pointed at
+   The home is information first: the workout to read, what is left today,
+   this week's numbers, the body, the coach's follow-up. All of that sits
+   on the sheet. What stays an object is what he presses: the CTA, the
+   nutrition buttons, the readiness toggle, the drawer heads, the nav
+   plate, the chat button. A row that opens something (today's checklist,
+   the connection entry) keeps its arrow and becomes a row on the sheet
+   with a hairline - the same treatment the connection page got.
+   ====================================================================== */
+
+/* the glass pass blurs whatever is behind every plate. With the fill gone
+   the blur would still frost the grid into a visible rectangle, so the
+   blur goes with the fill - on the dashboard and the clients screen too. */
+html.ii #main .card,
+html.ii #main .stat,
+html.ii #main .fw-card,
+html.ii #main .fl-hero,
+html.ii #main .rd-card,
+html.ii #main .fcw,
+html.ii #main .conn-entry,
+html.ii #main .hc-drawer{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* the panels: hero, nutrition, today, first week, follow-up, referral,
+   tip, forecast, readiness, the drawers themselves */
+html.ii #main .card,
+html.ii #main .fw-card,
+html.ii #main .fl-hero,
+html.ii #main .rd-card,
+html.ii #main .rd-hero,
+html.ii #main .fcw,
+html.ii #main .fcw-tip,
+html.ii #main .vt-hero,
+html.ii #main .conn-entry,
+html.ii #main .hc-drawer{
+  background:none!important;background-image:none!important;border:0!important;
+  border-radius:0!important;box-shadow:none!important}
+html.ii #main .card::before,html.ii #main .card::after,
+html.ii #main .fw-card::before,html.ii #main .fw-card::after,
+html.ii #main .fl-hero::before,html.ii #main .fl-hero::after,
+html.ii #main .rd-card::before,html.ii #main .rd-card::after,
+html.ii #main .fcw::before,html.ii #main .fcw::after,
+html.ii #main .conn-entry::before,html.ii #main .conn-entry::after,
+html.ii #main .hc-drawer::before,html.ii #main .hc-drawer::after{
+  content:none!important;background:none!important;border:0!important;box-shadow:none!important}
+
+/* the type takes the page's own gutter; the section keeps its air */
+html.ii #main .card{padding:14px 0!important}
+html.ii #main .fw-card{padding:18px 0!important}
+html.ii #main .fcw{padding:14px 0!important;overflow:visible!important}
+html.ii #main .rd-hero{padding:12px 0!important}
+html.ii #main .vt-hero{padding:12px 0 4px!important}
+html.ii #main .hc-drawer{margin:18px 0!important;overflow:visible!important}
+html.ii #main .hc-in{padding:0!important;gap:0!important}
+html.ii #main .hc-in>*{margin-bottom:0!important}
+
+/* the drawer head is a row you open: the same hairline row as the rest of
+   the sheet, with its icon and chevron kept so it still reads as a control */
+html.ii #main .hc-drawer{border-top:1px solid rgba(255,255,255,.09)!important}
+html.ii #main .hc-head{
+  background:none!important;border:0!important;border-radius:0!important;
+  padding:14px 0!important;min-height:56px!important}
+html.ii #main .hc-head::before,html.ii #main .hc-head::after{
+  content:none!important;background:none!important;border:0!important}
+
+/* numbers are type: the tiles become columns with one hairline between */
+html.ii #main .stat{
+  background:none!important;background-image:none!important;border:0!important;
+  border-radius:0!important;box-shadow:none!important;padding:8px 12px 10px!important}
+html.ii #main .grid3>.stat+.stat,
+html.ii #main .grid4>.stat+.stat{border-inline-start:1px solid rgba(255,255,255,.08)!important}
+@media(max-width:460px){
+  html.ii #main .grid4>.stat:nth-child(odd){border-inline-start:0!important}
+  html.ii #main .grid4>.stat:nth-child(n+3){border-top:1px solid rgba(255,255,255,.08)!important}
+}
+
+/* a row that opens something: hairline and arrow, no plate */
+html.ii #main .conn-entry{
+  border-top:1px solid rgba(255,255,255,.09)!important;
+  border-bottom:1px solid rgba(255,255,255,.09)!important;
+  border-radius:0!important;padding:14px 0!important}
+html.ii #main .card.today .todo{border-top-color:rgba(255,255,255,.07)!important;padding:12px 0!important}
+html.ii #main .card.today .todo:first-of-type{border-top:0!important}
+
+/* the status pills are labels, not plates */
+html.ii #main .pill{
+  background:none!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;padding:0!important}
+html.ii #main .pill.acc{color:#FFB070!important}
+
+/* the body forecast: seven days of numbers, today marked in the accent */
+html.ii #main .fcw-d{
+  background:none!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;padding:6px 2px!important}
+html.ii #main .fcw-d.now{color:#FFB070!important;box-shadow:none!important}
+html.ii #main .fcw-d.rest{background:none!important;border:0!important}
+html.ii #main .fcw-tip{color:#FFD3B0!important;padding:10px 0 0!important}
+
+/* the first-week numbers and the flame chips are type as well */
+html.ii #main .fw-tile{
+  background:none!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;padding:8px 0!important}
+html.ii #main .fw-tiles>.fw-tile+.fw-tile{border-inline-start:1px solid rgba(255,255,255,.08)!important}
+html.ii #main .fl-chip{
+  background:none!important;border:0!important;border-radius:0!important;padding:0!important}
+html.ii #main .fl-chip.gold{color:#FFD79A!important}
+
+/* the 28-day pulse keeps its line; the panel and the three readouts around
+   it are type on the sheet */
+html.ii #main .vt-pulse{
+  background:none!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;padding:12px 0!important}
+html.ii #main .vt-tiles>div{
+  border:0!important;border-radius:0!important;background:none!important;padding:6px 0!important}
+html.ii #main .vt-tiles>div+div{border-inline-start:1px solid rgba(255,255,255,.08)!important}
+
+/* ---- 4. the muted lines that fail AA on the bare sheet ----------------
+   The theme's faintest greys (#64748B, #66738F, #6B7588, #8C97A8) were
+   drawn to sit on a filled card. On the sheet they measure 3.4-4.5:1
+   against the page, and the ambient glow makes the worst of them worse.
+   One shade - #A7B3C6 - clears 4.5:1 everywhere they appear: the heat
+   map's weekday numbers, the year heat legend, the first-week day row,
+   the readiness note, the empty states and the forecast day letters.
+   Body text and headings are untouched; this only lifts the small
+   secondary lines that were below AA. */
+html.ii #main .hm-title,
+html.ii #main .hm-legend,
+html.ii #main .heat,
+html.ii #main .fw-day i,
+html.ii #main .fw-day small,
+html.ii #main .rd-note,
+html.ii #main .rd-note .bw,
+html.ii #main .es-desc .bw,
+html.ii #main .fcw-d b{color:#A7B3C6!important}
+
+/* the heat map's soft glow was a plate under the squares; the squares are
+   the data, the glow was card chrome */
+html.ii #main .heat{background:none!important;border-radius:0!important;padding:0!important}
