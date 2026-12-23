@@ -170,15 +170,15 @@ function openWhy(){
   body.querySelector("[data-close]").onclick=()=>closeSheet();
 }
 
-function drawSources(p){
-  const host=document.getElementById("hSources"); if(!host) return;
+function drawSources(p,hostId){
+  const host=document.getElementById(hostId||"hSources"); if(!host) return;
   if(!document.querySelector("style[data-src]")) document.head.appendChild(st);
   if(!p||!p.id){ host.innerHTML=""; return; }
   host.innerHTML=`<div class="card"><div class="card-h"><div class="ic acc">🔌</div><h2>مصادرك<small>بيتحمّل…</small></h2></div></div>`;
   load(p).then(d=>{
     if(!host.isConnected) return;
     host.innerHTML=html(p,d);
-    const redraw=()=>drawSources(p);
+    const redraw=()=>drawSources(p,hostId);
     const s=$("#srcSetup",host); if(s) s.onclick=()=>openSetup(p,redraw);
     const w=$("#srcWhy",host); if(w) w.onclick=openWhy;
   }).catch(()=>{ host.innerHTML=""; });

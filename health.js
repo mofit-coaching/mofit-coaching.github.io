@@ -74,8 +74,8 @@ async function coachHealthHTML(p){
     ${rows.length?rows.map(x=>`<div class="row" style="justify-content:space-between;font-size:.85rem;padding:4px 0"><span class="num muted">${x.log_date}</span><span class="num">${x.steps!=null?"👟 "+fmt(x.steps):""} ${x.resting_hr!=null?"❤️ "+x.resting_hr:""}</span></div>`).join(""):emptyBox("🩺",shared?"مفيش أرقام لسه":"البيانات مش متشاركة",shared?"أول ما تتسجل خطوات أو نبض من الساعة هتظهر هنا.":"العميل لسه ماشاركش بيانات صحته معاك.","","es-sm")}</div>`;
 }
 
-async function drawHealth(p){
-  const host=$("#hHealth"); if(!host) return;
+async function drawHealth(p,hostId){
+  const host=$("#"+(hostId||"hHealth")); if(!host) return;
   try{ host.innerHTML=await healthCardHTML(p); }catch(e){ host.innerHTML=""; return; }
-  if(S.me?.role!=="coach") wireHealth(p,()=>drawHealth(p));
+  if(S.me?.role!=="coach") wireHealth(p,()=>drawHealth(p,hostId));
 }
