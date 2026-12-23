@@ -81,7 +81,8 @@
       }
     }
 
-    /* entrances */
+    /* entrances: only hide what JS has promised to reveal */
+    root.classList.add('mf80-js');
     if('IntersectionObserver' in window&&!reduce){
       var io=new IntersectionObserver(function(entries){
         entries.forEach(function(en){
@@ -97,6 +98,15 @@
     }else{
       secs.forEach(function(s){s.classList.add('mf80-in');});
     }
+    function reveal(){
+      secs.forEach(function(sec){
+        if(sec.classList.contains('mf80-in'))return;
+        var r=sec.getBoundingClientRect();
+        if(r.top<innerHeight*1.05&&r.bottom>0)sec.classList.add('mf80-in');
+      });
+    }
+    setTimeout(reveal,700);setTimeout(reveal,1800);
+    addEventListener('load',function(){setTimeout(reveal,300);});
 
     /* one rAF: the environment follows the scroll */
     var s=0,ticking=false;

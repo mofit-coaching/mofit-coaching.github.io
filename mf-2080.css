@@ -38,7 +38,10 @@ html.mf80 .mf80-haze{
   transform:translate3d(0,calc(var(--s) * -0.34px),0);
   will-change:transform;
 }
-html.mf80 .mf80-body{position:relative;z-index:1}
+html.mf80 .mf80-body,
+html.mf80 .wrap,
+html.mf80 #main{position:relative;z-index:1}
+html.mf80 .askfab,html.mf80 .nav,html.mf80 #top{z-index:60}
 
 /* ---------- 2. material: chrome, liquid metal, refracted glass -------------- */
 html.mf80 .mf80-chrome{
@@ -124,16 +127,11 @@ html.mf80 [data-mf80="sweep"] .mf80-band{
 }
 html.mf80 [data-mf80="sweep"].mf80-in .mf80-band{animation:mf80-band 1.25s cubic-bezier(.3,.7,.2,1) 1 both}
 @keyframes mf80-band{0%{left:-60%;opacity:0}12%{opacity:1}100%{left:110%;opacity:0}}
-html.mf80 [data-mf80="sweep"] > *{opacity:0;transform:translate3d(0,10px,0)}
 html.mf80 [data-mf80="sweep"].mf80-in > *{animation:mf80-row .62s cubic-bezier(.2,.8,.2,1) calc(var(--d,0s) + .1s) 1 both}
 
 /* (d) DEPTH — the section comes forward out of Z instead of sliding */
 html.mf80 [data-mf80="depth"]{perspective:900px;transform-style:preserve-3d}
-html.mf80 [data-mf80="depth"] > *{
-  transform:translate3d(0,0,-260px) scale(.86);
-  opacity:0;
-  transform-origin:50% 30%;
-}
+html.mf80 [data-mf80="depth"] > *{transform-origin:50% 30%}
 html.mf80 [data-mf80="depth"].mf80-in > *{
   animation:mf80-z .95s cubic-bezier(.16,.84,.2,1) var(--d,0s) 1 both;
 }
