@@ -12,14 +12,20 @@
 
     // dashboard: the greeting is the hero, and the wordmark goes huge once
     if (/أهلاً|اهلا/.test(screen)) {
-      var greet = all('div,h1,h2,p,span', m).filter(function (e) {
-        return e.children.length <= 1 && /أهلاً|اهلا/.test(txt(e)) && visible(e) && e.getBoundingClientRect().top < 260;
+      // the need is the hero: pull the count out of the inbox line and set it at display scale
+      var need = all('div,span,p', m).filter(function (e) {
+        return e.children.length <= 2 && /محتاجك دلوقتي|محتاجينك/.test(txt(e)) && visible(e) && e.getBoundingClientRect().top < 420;
       })[0];
-      if (greet) {
-        greet.classList.add('ty-hero');
-        greet.style.setProperty('font-size', 'clamp(30px,3.2vw,46px)', 'important');
-        greet.style.setProperty('line-height', '1.05', 'important');
-        done.push('greet');
+      if (need) {
+        var n = (txt(need).match(/(\d+)/) || [])[1] || '';
+        need.classList.add('ty-hero');
+        need.innerHTML = (n ? '<b style="font-size:clamp(30px,3vw,44px);font-weight:800;line-height:.9;letter-spacing:-.02em;margin-inline-end:8px">' + n + '</b>' : '') +
+          '<span style="font-size:clamp(15px,1.2vw,19px);color:#A7B3C6">محتاجك دلوقتي</span>';
+        need.style.setProperty('display', 'flex', 'important');
+        need.style.setProperty('align-items', 'baseline', 'important');
+        need.style.setProperty('justify-content', 'flex-end', 'important');
+        need.style.setProperty('gap', '6px', 'important');
+        done.push('need');
       }
       var lg = document.querySelector('#top .logo img, #top .logo svg, .logo img');
       if (lg) {
@@ -32,6 +38,23 @@
     }
 
     // client home / panel head: the client's name is the hero
+    var mail = all('div,span,bdi', m).filter(function (e) {
+      return e.children.length === 0 && /@/.test(txt(e)) && txt(e).length < 44 && visible(e) && e.getBoundingClientRect().top < 420;
+    })[0];
+    if (mail) {
+      var box = mail.parentElement;
+      var cand = all('div,span,bdi,b,strong', box).filter(function (e) {
+        return e.children.length === 0 && txt(e).length > 2 && !/@|\d{5}/.test(txt(e)) && visible(e);
+      })[0];
+      if (cand) {
+        cand.classList.add('ty-hero');
+        cand.style.setProperty('font-size', 'clamp(30px,3vw,46px)', 'important');
+        cand.style.setProperty('line-height', '1', 'important');
+        cand.style.setProperty('font-weight', '800', 'important');
+        cand.style.setProperty('letter-spacing', '-.015em', 'important');
+        done.push('panelname');
+      }
+    }
     var bdis = all('bdi', m).filter(function (e) { return visible(e) && txt(e).length > 2 && e.getBoundingClientRect().top < 320; });
     if (bdis.length) {
       var n = bdis[0];
