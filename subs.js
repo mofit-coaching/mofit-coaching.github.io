@@ -55,9 +55,8 @@ viewHome=async function(el){
 };
 
 /* deep link ./?tab=subs (coach digest push) */
-(function(){ /* loadClients is coach-bundle code now: wrap it only when it is there */
-  const _l=window.loadClients; loadClients=async function(){
-  if(_l) await _l.apply(this,arguments);
+(function(){ const _l=loadClients; loadClients=async function(){
+  await _l.apply(this,arguments);
   if(S.me&&S.me.role==="coach"&&!S.client&&!S._subsDeep){
     S._subsDeep=1;
     if(new URLSearchParams(location.search).get("tab")==="subs"){ S.tab="subs"; }

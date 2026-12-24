@@ -16,20 +16,6 @@ const COUNT_UNITS = u => !["جم","مل"].includes(u||"جم");
 const S = { me:null, client:null, tab:"home", week:1, day:1, date:today(), program:[], coachClients:[], templates:[], videos:{}, setupTab:"data" };
 
 /* ---------- utils ---------- */
-/* cacheGet/cacheSet also exist on the coach side (pro.js, coach.js). The client boot path uses
-   them too, so they are defined here, where every role has them whatever screen is loaded. */
-function cacheGet(k){ try{ return JSON.parse(localStorage.getItem("mofit_"+k)||"null"); }catch(e){ return null; } }
-function cacheSet(k,v){ try{ localStorage.setItem("mofit_"+k, JSON.stringify(v)); }catch(e){} }
-/* subStatus also lives on the coach side (pro.js, ctable.js); the client screens call it too
-   (subscription line on the home, the locked page), so it is defined here for every role. */
-function subStatus(p){
-  if(!p.sub_end && !p.sub_start) return null;
-  const left=p.sub_end?daysBetween(today(),p.sub_end):null;
-  if(left!==null&&left<0) return {cls:"bad",icon:"⛔",text:"الاشتراك انتهى",left};
-  if(p.sub_start&&!p.sub_paid) return {cls:"warn",icon:"💰",text:"غير مدفوع",left};
-  if(left!==null&&left<=7) return {cls:"warn",icon:"💳",text:`بينتهي خلال ${left} يوم`,left};
-  return {cls:"good",icon:"✅",text:left!==null?`باقي ${left} يوم`:"ساري",left};
-}
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num = v => (v === "" || v === null || v === undefined || isNaN(+v)) ? null : +v;

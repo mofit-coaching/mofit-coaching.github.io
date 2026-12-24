@@ -182,11 +182,9 @@ const _renderBase = render;
 render = function(){ _renderBase.apply(this,arguments); if(S.me){ chatStart(); chatFabUpdate(); } };
 
 /* coach clients page: unread card */
-/* the coach clients page lives in the coach bundle now, so take it from window and only wrap it
-   when it is there: a client never loads that code and never needs this patch. */
-const _viewClientsChat = window.viewClients;
+const _viewClientsChat = viewClients;
 viewClients = async function(el){
-  if(_viewClientsChat) await _viewClientsChat(el);
+  await _viewClientsChat(el);
   const ids=Object.keys(CHAT.unread).filter(k=>CHAT.unread[k]>0); if(!ids.length) return;
   const C=S.coachClients||[]; const host=document.createElement("div"); host.className="card"; host.id="chatUnread";
   host.innerHTML=`<div class="card-h"><div class="ic acc">💬</div><h2>رسائل جديدة</h2></div>`+ids.map(id=>{ const c=C.find(x=>x.id===id); return `<div class="item" style="padding:8px 0"><button type="button" class="btn block" data-cid="${esc(id)}">${esc(c?.full_name||c?.email||"عميل")} · ${esc(CHAT.unread[id])}</button></div>`; }).join("");

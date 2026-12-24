@@ -637,9 +637,7 @@ async function viewFoods(el){
   };
 }
 
-/* The app start now belongs to mf-load.js: it loads the first screen's code, then boots.
-   Kept here so a page that has no loader still starts the way it always did. */
-if(window.MF) window.__mfBoot=boot; else boot();
+boot();
 
 /* coach-only notes live in coach_private (clients cannot read them) */
 async function fillCoachNote(el,p){ const t=el.querySelector('[data-x="coach_notes"]'); if(!t) return; const { data } = await sb.from("coach_private").select("notes").eq("client_id",p.id).maybeSingle(); t.value=data?.notes||""; t.placeholder=""; }
