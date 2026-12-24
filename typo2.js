@@ -11,7 +11,7 @@
     var done = [];
 
     // dashboard: the greeting is the hero, and the wordmark goes huge once
-    if (/أهلاً|اهلا/.test(screen)) {
+    if (true) {
       // the need is the hero: pull the count out of the inbox line and set it at display scale
       var need = all('small,div,span,p', m).filter(function (e) {
         return e.children.length === 0 && /محتاجك دلوقتي|محتاجينك/.test(txt(e)) && txt(e).length < 60 && visible(e) && parseFloat(getComputedStyle(e).fontSize) < 18;
@@ -162,5 +162,8 @@
   }
 
   window.MOFIT_TYPO2 = { run: function () { return hero() + ' | ' + gridBar() + ' | ' + sure() + ' | ' + ration(); } };
-  try { return window.MOFIT_TYPO2.run(); } catch (e) { return 'err ' + e.message; }
+  function allRun() { try { return window.MOFIT_TYPO2.run(); } catch (e) { return 'err ' + e.message; } }
+  allRun();
+  if (!window.MOFIT_TYPO2_TIMER) { window.MOFIT_TYPO2_TIMER = setInterval(function () { try { window.MOFIT_TYPO2.run(); } catch (e) {} }, 1200); }
+  return 'armed';
 })()
