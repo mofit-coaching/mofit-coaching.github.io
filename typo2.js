@@ -21,10 +21,7 @@
         greet.style.setProperty('line-height', '1.05', 'important');
         done.push('greet');
       }
-      var lg = all('img,svg', document).filter(function (e) {
-        var r = e.getBoundingClientRect();
-        return r.top < 130 && r.width > 30 && r.width < 240 && r.height > 8 && r.height < 90 && visible(e);
-      })[0];
+      var lg = document.querySelector('#top .logo img, #top .logo svg, .logo img');
       if (lg) {
         lg.style.setProperty('height', '72px', 'important');
         lg.style.setProperty('width', 'auto', 'important');
@@ -63,10 +60,15 @@
   function gridBar() {
     var m = main();
     if (document.getElementById('ty-gridbar')) return 'exists';
-    var chips = all('button,a,div,span', m).filter(function (e) {
-      return e.children.length === 0 && /^(البداية|\d+\s*أسبوع|أسبوع\s*\d+)/.test(txt(e)) && visible(e);
+    var labels = all('b,strong,button,span', m).filter(function (e) {
+      return e.children.length === 0 && /(أسبوع|البداية|النهاية)/.test(txt(e)) && txt(e).length < 14 && visible(e);
     });
-    if (chips.length < 5) return 'no-chips';
+    var groups = {};
+    labels.forEach(function (e) { var p = e.parentElement; if (!p) return; var k = labels.indexOf(p); var key = p.className + '|' + Math.round(p.getBoundingClientRect().top); (groups[key] = groups[key] || []).push(p); });
+    var best = null;
+    Object.keys(groups).forEach(function (k) { if (!best || groups[k].length > best.length) best = groups[k]; });
+    if (!best || best.length < 5) return 'no-chips';
+    var chips = best;
     var row = chips[0].parentElement;
     var total = Math.max(12, chips.length);
     var current = 1;
@@ -97,8 +99,8 @@
   function sure() {
     var m = main(), out = [];
     // week chips: plates -> hairlines (eleven plates for eleven weeks)
-    all('button,a,div,span', m).forEach(function (e) {
-      if (e.children.length === 0 && /^(البداية|النهاية|\d+\s*أسبوع|أسبوع\s*\d+)/.test(txt(e)) && visible(e)) {
+    all('b,strong,button,span', m).forEach(function (e) {
+      if (e.children.length === 0 && /(أسبوع|البداية|النهاية)/.test(txt(e)) && txt(e).length < 14 && visible(e)) {
         var c = getComputedStyle(e).backgroundColor;
         if (/rgb\(2[0-9]{2}/.test(c)) { e.classList.add('ty-primary'); return; }
         e.style.setProperty('background', 'transparent', 'important');
