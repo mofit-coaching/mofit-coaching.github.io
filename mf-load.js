@@ -5,7 +5,7 @@
    Nothing about a screen changes: the same files run, in the same order, just later.
    ====================================================================== */
 (function(){
-var V="20261224-split1";
+var V="20261224-split2";
 var M={"boot":["mf-v11.js","pfx.js","salesbot.js","core.js","data.js","media.js","pro.js","pose-results.js","mistakes.js","supps.js","prices.js","views.js","foodquality.js","qrcode.js","chat.js","ai.js","readiness.js","sources.js","connection.js","bodyblueprint.js","fx-avatars.js","barcode.js","plyrwrap.js","brand.js","ptr.js","skeleton.js","nutrition-pack.js","client-pack.js","ironink.js","vital.js","mf-glass.js"],"common":["alive.js","selfheal.js","search.js","voice.js","install.js","reactive-hero.js","cine.js","logolife.js","pfx-inner.js","scrollfx.js","splash.js","digits.js","motion.js","design.js","icons.js","data-systems2.js","data-systems3.js","data-systems4.js","data-rehab2.js","lab.js","anatomy.js","health.js","stepsboard.js","push.js","confetti.js","celebrate.js","charts.js","exdb-data.js","exdb.js","receipts-data.js","receipts.js","sharecard.js","rtl.js","mealsx.js","carbcycle.js","calcx.js","twin.js","bodyscan.js","smartswap.js","subs.js","attract.js","musclemap.js","askstudy.js","painguard.js","screens.js","league.js","stepper.js","input-safety.js","dayjs.min.js","fx-tooltips.js","fx-rings.js","fx-spring.js","dayjs-relative.js","dayjs-ar.js","egyscan.js","foodcatalog.js","swiper.js","exdrag.js","tour.js","rolling.js","sounds.js","crop.js","instant.js","momethod.js","vcall.js","logo.js","sublock.js","subdates.js","levelloading.js","story.js","chatpop.js","navfix.js","dashfix.js","navreveal.js","training.js","cardio.js","referral.js","simple.js","startdate.js","typo.js","typo2.js","diet-pdf.js"],"coach":["lvl11.js","pose-annotate.js","refLib.js","coach.js","loadaudit.js","coachbrain.js","cockpit.js","signup.js","annotate.js","inbox.js","showcase.js","screens.js","coachshell.js","ba-slider.js","ccalendar.js","ctable.js","configurator.js","anatomytable.js","desk.js","desk-rules.js","intake-desk.js","followup-desk.js","export-pdf.js","progbuilder.js","transform.js","coach-results.js","invite.js","xlsx-export.js"],"home":["home-calm.js","flame.js","firstweek.js","dates.js","ba-slider.js","forecast.js","matchday.js"],"train":["anims.js","warmup2.js"],"food":["minerals.js","foodbudget.js"],"habits":["ghealth.js"],"body":["posing.js","gallery.js","photos.js"],"form":["formlab.js"],"ai":["aichat.js"],"supps":[]};
 var D={"common":["boot"],"home":["common"],"train":["common"],"food":["common"],"habits":["common"],"body":["common"],"form":["common"],"ai":["common"],"supps":["common"],"coach":["boot"]};
 var TAB={"home":"home","train":"train","food":"food","habits":"habits","body":"body","form":"form","ai":"ai","supps":"supps","clients":"coach","setup":"coach","refs":"coach","videos":"coach","foods":"coach"};
@@ -52,7 +52,23 @@ function start(){
      (the calendar draws the client's body forecast, the desk counts client stats), and a coach
      on a desktop is not the slow path this change is for. A client gets its own screen only. */
   var seq=(f==="coach"?Object.keys(M):[f]);
-  seq.reduce(function(p,n){ return p.then(function(){ return loadBundle(n); }); },Promise.resolve()).then(function(){
+  /* six files the manifest never got: they were script tags in index.html before the
+     split and live in no bundle. wow-b.js carries the rule that hides the #iron landing
+     whenever #loginView is hidden, so without it every signed-in user landed on the
+     marketing hero. Same tags, same order, just loaded here. */
+  var EXTRA=["popups.js","wow-b.js","wow-c.js","wow-d.js","wow-e.js","wow-f.js"];
+  function loadExtra(){
+    return EXTRA.reduce(function(p,n){ return p.then(function(){
+      return new Promise(function(res){
+        var s=document.createElement("script");
+        s.src=n+"?v="+V; s.async=false;
+        s.onload=function(){ res(); };
+        s.onerror=function(){ if(window.__mfErr) window.__mfErr.push("extra "+n+" failed"); res(); };
+        document.body.appendChild(s);
+      });
+    }); },Promise.resolve());
+  }
+  seq.reduce(function(p,n){ return p.then(function(){ return loadBundle(n); }); },Promise.resolve()).then(loadExtra).then(function(){
     try{ if(window.__mfBoot) window.__mfBoot(); else if(window.boot) boot(); }catch(e){ console.error(e); }
   });
 }
