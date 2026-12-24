@@ -28,7 +28,7 @@
     if(acts[0]) acts[0].classList.add("ty-primary");
 
     /* the logo: huge on the dashboard only, small elsewhere */
-    var home=document.querySelector("#nav button[data-tab=home].on,#nav button[data-tab=home][aria-current]");
+    var home=/أهلاً|اهلا/.test(main.innerText||"");
     var logo=[].slice.call(document.querySelectorAll("img,svg")).filter(function(e){return /logo|wordmark|wm/i.test((e.getAttribute("src")||"")+(e.className||""))})[0];
     if(logo){logo.classList.toggle("ty-logo-huge",!!home); if(!home)logo.classList.add("ty-logo")}
   };

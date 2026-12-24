@@ -45,6 +45,7 @@ html.ii #main .n,html.ii #main .fcw-cond,html.ii #main .stat b{
 
 /* 4 — ORANGE IS RATIONED. One primary action per screen plus the live
    heartbeat element. Every other control goes neutral. */
+html.ii #main button:not(.ty-primary):not(.on),html.ii #main a.btn:not(.ty-primary),
 html.ii #main .btn,html.ii #main .chip,html.ii #main .pill{
   background:rgba(244,241,234,.045)!important;
   border:1px solid var(--ty-line)!important;
