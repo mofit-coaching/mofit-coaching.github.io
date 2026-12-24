@@ -24,7 +24,11 @@
 
   const WHOLE_CATS=["خضروات","خضار","فواكه","لحوم ودواجن","لحوم","أسماك ومأكولات بحرية","بيض وألبان","ألبان","بقوليات","مكسرات وبذور","مكسرات","نشويات"];
   const PROC_CATS=["أجبان","مخبوزات","مخبوزات وحبوب","صوصات وإضافات","صلصات وإضافات","زيوت وصوصات","دهون وزيوت","أكلات مصرية","أطباق رئيسية","فطار","سلطات","سندوتشات","أرز ومكرونة"];
-  const ULTRA_CATS=["حلويات","حلويات وبسكويت","سناكس","سناكس ومقليات","منتجات سوبر ماركت متنوعة","وجبات سريعة","بروتين","مكملات غذائية","منتجات نباتية"];
+  /* a shelf that is one kind of product through and through */
+  const ULTRA_CATS=["حلويات","حلويات وبسكويت","سناكس","سناكس ومقليات","مكملات غذائية"];
+  /* a shelf that holds both a plain food and a formulated one (a drink shelf holds water and cola).
+     Without an ingredient marker these settle to غير معروف, never to فائق. */
+  const MIXED_CATS=["مشروبات","منتجات سوبر ماركت متنوعة","منتجات نباتية","وجبات سريعة","بروتين"];
   /* additive classes that NOVA treats as markers of an industrial formula */
   const MARKER_CLASSES=["ملونات","محليات","معززات نكهة","مستحلبات","مثبتات","مواد تلميع","مضادات تكتل","محسنات دقيق","إنزيمات","مضادات رغوة","مرطبات"];
 
@@ -67,18 +71,17 @@
     const marker=adds.filter(c=>MARKER_CLASSES.indexOf(c)>=0);
     let b=null;
 
-    if(ULTRA_CATS.indexOf(cat)>=0){ b="ultra"; rules.push(`فئة «${cat}» بتتباع في السوق كمنتج مصنّع.`); }
+    if(ULTRA_CATS.indexOf(cat)>=0){ b="ultra"; rules.push(`فئة «${cat}» كلها منتجات مصنّعة بتتباع كده.`); }
+    else if(MIXED_CATS.indexOf(cat)>=0){ b=null; rules.push(`فئة «${cat}» فيها الطبيعي والمصنّع مع بعض، فمش بنحكم من غير دليل من المكوّنات.`); }
     else if(WHOLE_CATS.indexOf(cat)>=0){ b="whole"; rules.push(`فئة «${cat}» أكل طبيعي مش منتج.`); }
     else if(PROC_CATS.indexOf(cat)>=0){ b="processed"; rules.push(`فئة «${cat}» أكل مطبوخ أو متحفّظ، مش منتج صناعي.`); }
 
     /* raw grains sit in the same database category as bread; they are not the same thing */
     const nm=String(food.name||"");
     if(b==="processed"&&cat==="مخبوزات وحبوب"&&/^\s*(أرز|ارز|شوفان|برغل|فريك|كسكس)/.test(nm)){ b="whole"; rules.push("حبة سايبة مش مخبوزة، فهي في أول سلم التصنيع."); }
-    if(b==="whole"&&branded){ b="processed"; rules.push("عليه ماركة أو باركود، فهو متعبّأ مش سايب."); }
     if(marker.length&&b!=="ultra"){ b="ultra"; rules.push("فيه إضافات من نوع اللي بيحدد المنتج الصناعي: "+marker.join("، ")+"."); }
     if(!b&&adds.length){ b="processed"; rules.push("فيه مواد حافظة أو منظمات حموضة بس، من غير إضافات تصنيع."); }
-    if(!b&&branded){ b="processed"; rules.push("منتج متعبّأ من غير إضافات تصنيع."); }
-    if(!b){ b="unknown"; rules.push(cat?`فئة «${cat}» مش متصنّفة في القاعدة.`:"مفيش فئة للصنف ده."); }
+    if(!b){ b="unknown"; if(!rules.length) rules.push(cat?`فئة «${cat}» مش متصنّفة في القاعدة.`:"مفيش فئة للصنف ده."); }
     return {b:b,rules:rules};
   }
 
@@ -156,18 +159,19 @@
     const share=pct(s.kcalUltra,s.kcalClassified);
     const part=s.nUnknown>0;
     const top=rows.filter(r=>r.__bucket==="ultra").sort((a,b)=>(num(b.kcal)||0)-(num(a.kcal)||0))[0];
-    return `<div class="card-h"><div class="ic acc">🥗</div><h2>جودة الأكل<small>كامل / مصنّع / فائق التصنيع</small></h2></div>
+    const cover=pct(s.kcalClassified,s.kcal);
+    return `<div class="card-h"><div class="ic acc">🥗</div><h2>جودة الأكل<small>تقديري · كامل / مصنّع / فائق التصنيع</small></h2></div>
       <div class="fq-chips">
         <span class="fq-chip w">كامل <b>${s.by.whole.length}</b></span>
         <span class="fq-chip p">مصنّع <b>${s.by.processed.length}</b></span>
         <span class="fq-chip u">فائق <b>${s.by.ultra.length}</b></span>
         ${part?`<span class="fq-chip">غير معروف <b>${s.by.unknown.length}</b></span>`:""}
       </div>
-      <div class="fq-row"><span class="fq-k">سعرات من فائق التصنيع</span><b>${share==null?"—":share+"%"}${part?` <span class="part-chip">ناقص</span>`:""}</b></div>
+      <div class="fq-row"><span class="fq-k">سعرات من فائق التصنيع</span><b>${share==null?"—":share+"%"}${part?` <span class="part-chip">ناقص</span>`:""}<small style="opacity:.7;font-weight:600"> · غطّى ${cover==null?"—":cover+"%"} من السعرات</small></b></div>
       ${s.redG>0?`<div class="fq-row"><span class="fq-k">لحوم حمرا</span><b>${fmt(s.redG)} جم <span style="opacity:.7">≈ ${(s.redG/SERVING_G).toFixed(1)} وجبة</span></b></div>`:`<div class="fq-row"><span class="fq-k">لحوم حمرا</span><b>—</b></div>`}
       ${top?`<div class="fq-row"><span class="fq-k">أكبر حاجة فائقة النهاردة</span><b>${esc(top.food_name)}</b></div>`:""}
       <button class="btn sm navy block" id="fqWhy" style="margin-top:10px">ليه؟ اعرض كل صنف وقاعدته</button>
-      <p class="fq-why">${part?`${s.nUnknown} صنف مش متصنّف، والنسبة محسوبة على ${fmt(s.kcalClassified)} من ${fmt(s.kcal)} kcal.`:`النسبة محسوبة على كل سعرات اليوم.`}</p>`;
+      <p class="fq-why">تقديري من فئة المنتج وإضافاته، مش تصنيف NOVA رسمي. ${part?`${s.nUnknown} صنف مش متصنّف، والنسبة محسوبة على ${fmt(s.kcalClassified)} من ${fmt(s.kcal)} kcal.`:`النسبة محسوبة على كل سعرات اليوم.`}</p>`;
   }
 
   async function mountDay(root){
@@ -219,9 +223,10 @@
       const daysCard=root.querySelector("#wDays")||root.querySelector("#wBars");
       if(daysCard) daysCard.insertAdjacentElement("afterbegin",card); else root.appendChild(card);
     }
-    card.innerHTML=`<div class="card-h"><div class="ic acc">🥗</div><h2>جودة الأكل في الأسبوع<small>${days} من ٧ أيام فيها تسجيل</small></h2></div>
+    const coverW=pct(s.kcalClassified,s.kcal);
+    card.innerHTML=`<div class="card-h"><div class="ic acc">🥗</div><h2>جودة الأكل في الأسبوع<small>تقديري · ${days} من ٧ أيام فيها تسجيل</small></h2></div>
       <div class="fq-row"><span class="fq-k">ألياف</span><b>${s.fiber==null?"—":fmt(s.fiber)+" جم"}${s.fiberMiss>0?` <span class="part-chip">ناقص ${s.fiberMiss}</span>`:""}</b></div>
-      <div class="fq-row"><span class="fq-k">سعرات من فائق التصنيع</span><b>${share==null?"—":share+"%"}${part?` <span class="part-chip">ناقص</span>`:""}</b></div>
+      <div class="fq-row"><span class="fq-k">سعرات من فائق التصنيع</span><b>${share==null?"—":share+"%"}${part?` <span class="part-chip">ناقص</span>`:""}<small style="opacity:.7;font-weight:600"> · غطّى ${coverW==null?"—":coverW+"%"} من السعرات</small></b></div>
       <div class="fq-row"><span class="fq-k">سعرات من مصنّع + فائق</span><b>${(shareP==null||share==null)?"—":(shareP+share)+"%"}${part?` <span class="part-chip">ناقص</span>`:""}</b></div>
       <div class="fq-row"><span class="fq-k">لحوم حمرا</span><b>${s.redG>0?`${fmt(s.redG)} جم ≈ ${(s.redG/SERVING_G).toFixed(1)} وجبة`:"—"}</b></div>
       <div class="fq-chips">
@@ -231,7 +236,7 @@
         ${part?`<span class="fq-chip">غير معروف <b>${s.by.unknown.length}</b></span>`:""}
       </div>
       <button class="btn sm navy block" id="fqWkWhy" style="margin-top:10px">ليه؟ اعرض كل صنف وقاعدته</button>
-      <p class="fq-why">الوجبة لحوم = ${SERVING_G} جم. الألياف مجموع اللي متسجل، والصنف اللي من غير قيمة بيخلّي الرقم «ناقص» مش صفر.</p>`;
+      <p class="fq-why">تقديري من فئة المنتج وإضافاته، مش تصنيف NOVA رسمي. الوجبة لحوم = ${SERVING_G} جم. الألياف مجموع اللي متسجل، والصنف اللي من غير قيمة بيخلّي الرقم «ناقص» مش صفر.</p>`;
     const b=card.querySelector("#fqWkWhy");
     if(b) b.onclick=()=>whySheet(rows,"جودة أكل الأسبوع");
   }
@@ -260,5 +265,5 @@
   if(!boot()){ let k=0; const iv=setInterval(()=>{ if(boot()||++k>120) clearInterval(iv); },500); }
 
   window.mfFoodQuality={classify:classify,enrich:enrich,summarise:summarise,BUCKET:BUCKET,SERVING_G:SERVING_G,
-    CATS:{WHOLE_CATS,PROC_CATS,ULTRA_CATS,MARKER_CLASSES}};
+    CATS:{WHOLE_CATS,PROC_CATS,ULTRA_CATS,MIXED_CATS,MARKER_CLASSES}};
 })();
