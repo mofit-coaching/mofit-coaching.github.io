@@ -60,7 +60,8 @@ html.ii #main .chip.on *{color:#12161F!important}
 html.ii #main .hb,html.ii #main .beat,html.ii #main .pulse{color:var(--ty-accent)!important}
 
 /* 6 — THE LOGO GETS ONE SCREEN WHERE IT IS HUGE, small everywhere else. */
-html.ii .ty-logo-huge{height:56px!important;width:auto!important;max-width:none!important}
+html.ii #top .top-row{align-items:center!important;min-height:84px}
+html.ii .ty-logo-huge{height:56px!important;margin-inline-end:14px!important;width:auto!important;max-width:none!important}
 html.ii #main .ty-logo{height:22px!important;width:auto!important;opacity:.9!important}
 
 /* AA guard: the quiet greys lift to the shade that clears 4.5:1 on the sheet */

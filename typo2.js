@@ -14,7 +14,7 @@
     if (/أهلاً|اهلا/.test(screen)) {
       // the need is the hero: pull the count out of the inbox line and set it at display scale
       var need = all('div,span,p', m).filter(function (e) {
-        return e.children.length <= 2 && /محتاجك دلوقتي|محتاجينك/.test(txt(e)) && visible(e) && e.getBoundingClientRect().top < 420;
+        return /محتاجك دلوقتي|محتاجينك/.test(txt(e)) && txt(e).length < 60 && visible(e) && e.getBoundingClientRect().top < 460 && parseFloat(getComputedStyle(e).fontSize) < 18;
       })[0];
       if (need) {
         var n = (txt(need).match(/(\d+)/) || [])[1] || '';
@@ -118,6 +118,23 @@
     return 'bar:' + current + '/' + total;
   }
 
+  // ORANGE IS RATIONED: keep one primary per screen plus anything fixed (the live bubble).
+  function ration() {
+    var m = main();
+    var orange = /rgb\(25[0-5],\s*(9[0-9]|1[0-9]{2}),\s*\d+\)/;
+    var els = all('a,button,div,span', m).filter(function (e) {
+      var st = getComputedStyle(e);
+      return orange.test(st.backgroundColor) && visible(e) && e.getBoundingClientRect().width > 40 && st.position !== 'fixed';
+    });
+    els.slice(1).forEach(function (e) {
+      e.style.setProperty('background', 'transparent', 'important');
+      e.style.setProperty('border', '1px solid rgba(167,179,198,.28)', 'important');
+      e.style.setProperty('color', '#F4F1EA', 'important');
+      e.style.setProperty('box-shadow', 'none', 'important');
+    });
+    return 'ration:' + els.length;
+  }
+
   // 3. THE [sure] REMOVALS, built in so the preview shows them gone.
   function sure() {
     var m = main(), out = [];
@@ -141,6 +158,6 @@
     return out.length ? 'sure:' + out.length : 'sure:0';
   }
 
-  window.MOFIT_TYPO2 = { run: function () { return hero() + ' | ' + gridBar() + ' | ' + sure(); } };
+  window.MOFIT_TYPO2 = { run: function () { return hero() + ' | ' + gridBar() + ' | ' + sure() + ' | ' + ration(); } };
   try { return window.MOFIT_TYPO2.run(); } catch (e) { return 'err ' + e.message; }
 })()
