@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Rebuild MOFIT's mf-b/*.js bundles from the loose source files.
+
+The app ships JS from the bundles, not from the loose files: index.html loads
+mf-load.js, and mf-load.js loads mf-b/<screen>.js. The loose .js files at the
+repo root are inert once a file is in a bundle, so editing one ships nothing
+until its bundle is rebuilt. This is that rebuild.
+
+    python3 build-bundles.py                 rebuild with the current build id
+    python3 build-bundles.py --tag split4    rebuild and bump every build id
+    python3 build-bundles.py --check         rebuild in memory, report, write nothing
+
+The build id lives in six places and they must agree, so --tag rewrites all six:
+build.json, sw.js (V), selfheal.js (BUILD), mf-load.js (V), the mf-load.js?v=
+tag in index.html, and the header of every bundle.
+
+Run check-bundles.py after this, and before any merge.
+"""
+import argparse
+import datetime
+import json
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+LOADER = os.path.join(ROOT, "mf-load.js")
+
+
+def read(path):
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        return fh.read()
+
+
+def write(path, text):
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
+
+
+def parse_loader():
+    loader = read(LOADER)
+    m = re.search(r"var M=(\{.*?\});", loader, re.S)
+    if not m:
+        sys.exit("mf-load.js has no M manifest")
+    manifest = json.loads(m.group(1))
+    v = re.search(r'var V="([^"]+)"', loader)
+    if not v:
+        sys.exit("mf-load.js has no var V")
+    return manifest, v.group(1), loader
+
+
+def build_bundle(name, files, build):
+    """One bundle: a header line, then each source as
+
+        /* ---- name.js ---- */
+        ;<the file, byte for byte>
+
+    Blocks are separated by a blank line. The leading ; is a statement guard: a
+    file that starts with ( or [ still terminates the previous one."""
+    blocks = []
+    used = 0
+    for src_name in files:
+        path = os.path.join(ROOT, src_name)
+        if not os.path.exists(path):
+            print("  ! manifest lists %s but the file is gone (skipped)" % src_name)
+            continue
+        src = read(path)
+        if not src.strip():
+            continue
+        blocks.append("/* ---- %s ---- */\n;%s" % (src_name, src))
+        used += 1
+    head = "/* MOFIT screen bundle: %s (build %s) */\n" % (name, build)
+    if not blocks:
+        return head, 0
+    return head + "\n" + "\n\n".join(blocks), used
+
+
+def bump(build_id, loader):
+    """Rewrite the build id in every place that carries one."""
+    changed = []
+
+    path = os.path.join(ROOT, "build.json")
+    write(path, json.dumps({"build": build_id}, separators=(",", ":")))
+    changed.append("build.json")
+
+    for name, pattern, repl in [
+        ("sw.js", r'(^const V=")[^"]+(";)', None),
+        ("selfheal.js", r'(var BUILD=")[^"]+(";)', None),
+    ]:
+        path = os.path.join(ROOT, name)
+        text = read(path)
+        new, n = re.subn(pattern, lambda m, b=build_id: m.group(1) + b + m.group(2),
+                         text, count=1, flags=re.M)
+        if n:
+            write(path, new)
+            changed.append(name)
+
+    new_loader, n = re.subn(r'(var V=")[^"]+(";)',
+                            lambda m: m.group(1) + build_id + m.group(2), loader, count=1)
+    if n:
+        write(LOADER, new_loader)
+        changed.append("mf-load.js")
+
+    index = os.path.join(ROOT, "index.html")
+    text = read(index)
+    new, n = re.subn(r"(mf-load\.js\?v=)[^\"']+", lambda m: m.group(1) + build_id, text)
+    new, n2 = re.subn(r"(selfheal\.js\?v=)[^\"']+", lambda m: m.group(1) + build_id, new)
+    if n or n2:
+        write(index, new)
+        changed.append("index.html")
+    return changed
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tag", help="new build id as YYYYMMDD-<tag> (default: keep the current one)")
+    ap.add_argument("--build", help="exact new build id, instead of --tag")
+    ap.add_argument("--check", action="store_true", help="report only, write nothing")
+    args = ap.parse_args()
+
+    manifest, current, loader = parse_loader()
+    if args.build:
+        build_id = args.build
+    elif args.tag:
+        build_id = datetime.date.today().strftime("%Y%m%d") + "-" + args.tag
+    else:
+        build_id = current
+
+    print("build id: %s%s" % (build_id, "" if build_id == current else "  (was %s)" % current))
+
+    # The build id has to move in the loose files before the bundles are made,
+    # or the bundles would carry the old selfheal.js and check-bundles.py would
+    # call them stale the moment they were written.
+    if build_id != current:
+        if args.check:
+            print("would bump the build id to %s" % build_id)
+        else:
+            print("bumped: %s" % ", ".join(bump(build_id, loader)))
+
+    written = []
+    total = 0
+    for name, files in manifest.items():
+        text, used = build_bundle(name, files, build_id)
+        total += used
+        path = os.path.join(ROOT, "mf-b", name + ".js")
+        old = read(path) if os.path.exists(path) else None
+        if old != text:
+            written.append(name)
+            if not args.check:
+                write(path, text)
+    print("%d source files -> %d bundles; %d bundle(s) %s"
+          % (total, len(manifest), len(written),
+             "would change" if args.check else "changed"))
+    print("now run: python3 check-bundles.py")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
