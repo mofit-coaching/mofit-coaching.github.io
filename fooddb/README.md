@@ -236,3 +236,16 @@ Carrefour product pages carry back-label photos as extra gallery images (`_1.jpg
 
 ## Candidate scarcity (Dec 24)
 Ranking by how often a food is logged is not yet possible: `meal_items` holds 25 rows. Ranking by the retailer's best-seller pages instead gave 34 products, of which one was in our gap set; a 110-product harvest across our top gap brands (Juhayna, Zero, Lychee, Nestlé, Heinz, Abu Auf, Almarai, Lino, Domty, Yopolis, Breadfast, Rich Bake) gave two. Our gap rows are mostly Open Food Facts entries whose barcodes Carrefour does not stock, so retailer crawling has a very low yield per page. OFF's own image fields returned 882 product photos but zero ingredient-image URLs for the same barcodes.
+
+## Ceiling (Dec 24) — additive coverage, and where it stops
+State: 1,727 additive rows on 468 foods of 5,552. 405 foods carry an ultra-processing marker, 63 are manufactured-only, 5,084 (91.6%) have no ingredient evidence. Label-verified against a real pack: 4 foods. Dictionary: 133 additives covering 105 E-numbers in use.
+
+For the جودة الأكل card this means it can speak for about 8% of the database. Whole foods a client logs (eggs, chicken, rice, vegetables) carry no additives and read كامل on that basis, so the card is often still useful. What stays غير معروف is packaged food bought weekly — biscuits, juices, sauces, snacks, dairy — which is exactly what the layer exists to judge. At 8% the card cannot claim to describe a client's diet, only part of it, and the coverage figure beside the calorie share will read low.
+
+Crawling cannot close it, measured: retailer best-seller pages gave 1 candidate in 34 products; a 110-product harvest across the top gap brands gave 2; Open Food Facts image fields gave 882 product photos and zero ingredient-label photos for our gap barcodes; Rich Bake, Almarai and Juhayna publish no label data; Beyti has no product catalogue; Domty returns 403; Edita, Americana and Heinz Egypt do not resolve.
+
+Paid routes, in order:
+1. GS1 Egypt — numbering authority for the 622 barcodes we hold; authenticated product API (products, brands, schemas, Arabic locale) at https://gs1egyptproducts.docs.apiary.io/, token issued by GS1 Egypt, no public price. Only route that matches our barcodes exactly. First question: does the product record carry nutrition and ingredients.
+2. NIQ Brandbank — grocery product-content standard, per-product annual licence, cost scales with SKUs; Egyptian coverage to be confirmed.
+3. Mintel GNPD — quote-only, strongest on new launches rather than the whole shelf.
+No prices verified for any of them; do not quote figures until each is asked in writing.
