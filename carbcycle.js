@@ -271,7 +271,7 @@
     if(window.__mfCcViews) return true;
     window.__mfCcViews=1;
     const _rm=renderMeals;
-    renderMeals=async function(el){ const r=await _rm.apply(this,arguments); try{ decorate(el); }catch(e){} return r; };
+    renderMeals=async function(el){ const r=await _rm.apply(this,arguments); try{ if(!(arguments[1]&&arguments[1].mode==="plan")) decorate(el); }catch(e){} return r; };
     return true;
   }
   if(!hookViews()){ let k3=0; const iv=setInterval(()=>{ if(hookViews()||++k3>120) clearInterval(iv); },500); }
