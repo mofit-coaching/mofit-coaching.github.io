@@ -317,7 +317,7 @@ function sourcesSheet(){
     return `<tr><td style="text-align:start;font-weight:700">${esc(m)}</td><td>${L.mev}</td><td>${L.mav[0]}–${L.mav[1]}</td><td>${L.mrv}</td><td style="text-align:start;font-size:.6rem;color:#9AA7C2">${esc(L.rp)}${L.baz?" · Baz-Valle 2022":""}</td></tr>`;
   }).join("");
   return `<div class="between" style="margin-bottom:10px"><b>مصدر كل رقم</b><button class="btn sm ghost" onclick="closeSheet()">✕</button></div>
-  <p class="hint" style="margin-top:0">MEV (أقل حجم بيجيب نتيجة) · MAV (المدى الأمثل) · MRV (أقصى حجم الجسم بيستشفى منه). الأرقام بعدد المجموعات الأسبوعية لكل عضلة.</p>
+  <p class="hint" style="margin-top:0">الأرقام بعدد المجموعات الأسبوعية لكل عضلة، وكل صف في الجدول مبني على الأرقام دي.</p>
   <div class="scrollx"><table class="la-tbl" style="width:100%;border-collapse:collapse;font-size:.7rem"><thead><tr><th>العضلة</th><th>MEV</th><th>MAV</th><th>MRV</th><th>المصدر</th></tr></thead><tbody>${rows}</tbody></table></div>
   <p class="la-note"><b>الباندات نفسها:</b> RP volume landmarks — Israetel &amp; Hoffmann. إطار شغل معروف ومستخدم على نطاق واسع، بس مش نتيجة تجربة محكّمة، وأرقامه مقدّرة لكل عضلة.</p>
   <p class="la-note"><b>اللي بيدعمها من الأبحاث المحكّمة:</b><br>
