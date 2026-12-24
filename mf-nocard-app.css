@@ -247,3 +247,12 @@ html.ii #main .fcw-d b{color:#A7B3C6!important}
 /* the heat map's soft glow was a plate under the squares; the squares are
    the data, the glow was card chrome */
 html.ii #main .heat{background:none!important;border-radius:0!important;padding:0!important}
+
+/* ---- a row you hover: the app is dark whatever the OS preference -------- */
+/* bundle.css patches these hovers only inside @media(prefers-color-scheme:
+   dark). On a browser that prefers light the app is still dark, so a hovered
+   client row painted #F6F5F1 and an item row #FCFBF8 - a white panel with
+   pale type on it. Nothing in the app is a white panel. */
+html.ii .client:hover,
+html.ii .item:hover{background:rgba(244,241,234,.06)!important}
+html.ii .client-del:hover{background:rgba(248,113,113,.18)!important}
