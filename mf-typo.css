@@ -66,3 +66,14 @@ html.ii #main .ty-logo{height:22px!important;width:auto!important;opacity:.9!imp
 
 /* AA guard: the quiet greys lift to the shade that clears 4.5:1 on the sheet */
 html.ii #main small,html.ii #main .muted{color:#A7B3C6!important}
+
+/* the need count on the coach dashboard: the number is the hero, the label stays small */
+html.ii .ty-need-n{font-family:"Saira Extra Condensed","Anton",system-ui,sans-serif;font-size:clamp(40px,4.4vw,58px)!important;line-height:.82;font-weight:800;letter-spacing:-.01em;color:#F4F1EA;display:inline-block}
+html.ii .ty-need-l{font-size:12px!important;letter-spacing:.05em;color:#A7B3C6;font-weight:600;line-height:1.1}
+/* the logo moment: one screen where the wordmark is huge */
+html.ii #top .logo.ty-logo-huge{height:72px!important;width:198px!important;background-size:contain!important;background-position:right center!important;flex:0 0 auto}
+
+@media (max-width:560px){
+  html.ii #top .logo.ty-logo-huge{height:40px!important;width:110px!important}
+  html.ii #top .logo.ty-logo-huge + .pill,html.ii #top .pill{font-size:10px!important;padding:4px 8px!important}
+}

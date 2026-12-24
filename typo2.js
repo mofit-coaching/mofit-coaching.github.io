@@ -10,39 +10,46 @@
     var screen = txt(m).slice(0, 4000);
     var done = [];
 
-    // dashboard: the greeting is the hero, and the wordmark goes huge once
+    // dashboard: the logo moment is the hero (one screen, huge), plus the need count at display size
     if (true) {
-      // the need is the hero: pull the count out of the inbox line and set it at display scale
-      var need = all('small,div,span,p', m).filter(function (e) {
-        return e.children.length === 0 && /محتاجك دلوقتي|محتاجينك/.test(txt(e)) && txt(e).length < 60 && visible(e) && parseFloat(getComputedStyle(e).fontSize) < 18;
-      })[0];
-      if (need) {
-        var nums = txt(need).match(/\d+/g) || [];
-        var n = nums[nums.length - 1] || '';
-        var listCount = nums.length > 1 ? nums[0] : '';
-        need.classList.add('ty-hero');
-        need.innerHTML = (n ? '<b style="font-size:clamp(30px,3vw,44px);font-weight:800;line-height:.9;letter-spacing:-.02em;margin-inline-end:8px;color:#F4F1EA">' + n + '</b>' : '') +
-          '<span style="font-size:clamp(14px,1.1vw,18px);color:#A7B3C6">محتاجك دلوقتي' + (listCount ? ' من ' + listCount : '') + '</span>';
-        need.style.setProperty('display', 'flex', 'important');
-        need.style.setProperty('align-items', 'baseline', 'important');
-        need.style.setProperty('justify-content', 'flex-end', 'important');
-        need.style.setProperty('gap', '6px', 'important');
-        done.push('need');
+      var lg = document.querySelector('#top .logo');
+      var act = document.querySelector('#nav button.on');
+      var isDash = !!(act && act.getAttribute('data-tab') === 'inbox');
+      if (lg && !isDash) {
+        lg.style.removeProperty('height'); lg.style.removeProperty('width');
+        lg.style.removeProperty('background-size'); lg.style.removeProperty('background-position');
+        lg.classList.remove('ty-logo-huge');
       }
-      var lg = document.querySelector('#top .logo img, #top .logo svg, .logo img');
-      if (lg) {
-        lg.style.setProperty('height', '72px', 'important');
-        lg.style.setProperty('width', 'auto', 'important');
-        lg.style.setProperty('max-height', 'none', 'important');
+      if (lg && isDash) {
+        var lh = window.innerWidth < 560 ? 40 : 72;
+        lg.style.setProperty('height', lh + 'px', 'important');
+        lg.style.setProperty('width', Math.round(lh * 2.75) + 'px', 'important');
+        lg.style.setProperty('background-size', 'contain', 'important');
+        lg.style.setProperty('background-position', 'right center', 'important');
         lg.classList.add('ty-logo-huge');
         done.push('logo72');
+      }
+      // the need count: "N عملاء مفقّلين من M" -> N at display size, label small, M kept
+      var st = all('div,span,p', m).filter(function (e) {
+        return e.children.length === 0 && /مفقّلين/.test(txt(e)) && /\d/.test(txt(e)) && visible(e) && parseFloat(getComputedStyle(e).fontSize) < 18;
+      })[0];
+      if (st) {
+        var nums = txt(st).match(/\d+/g) || [];
+        var n = nums[0] || '';
+        var tot = nums[1] || '';
+        var host = st.parentElement || st;
+        host.style.setProperty('display','flex','important');host.style.setProperty('align-items','baseline','important');host.style.setProperty('gap','8px','important');host.style.setProperty('justify-content','flex-end','important');
+        host.innerHTML = '<b class="ty-need-n">' + n + '</b>' +
+          '<span class="ty-need-l">' + (tot ? 'من ' + tot + ' ' : '') + 'محتاجينك دلوقتي</span>';
+        done.push('need');
       }
     }
 
     // client home / panel head: the client's name is the hero
-    var mail = all('div,span,bdi', m).filter(function (e) {
-      return e.children.length === 0 && /@/.test(txt(e)) && txt(e).length < 44 && visible(e) && e.getBoundingClientRect().top < 420;
-    })[0];
+    var wide = window.innerWidth >= 560;
+    var mail = false ? all('div,span,bdi', m).filter(function (e) {
+      return e.children.length === 0 && /@/.test(txt(e)) && txt(e).length < 44 && visible(e) && e.getBoundingClientRect().top < 640;
+    })[0] : null;
     if (mail) {
       var box = mail.parentElement;
       var cand = all('div,span,bdi,b,strong', box).filter(function (e) {
@@ -57,11 +64,27 @@
         done.push('panelname');
       }
     }
-    var bdis = all('bdi', m).filter(function (e) { return visible(e) && txt(e).length > 2 && e.getBoundingClientRect().top < 320; });
+    // the client's name in the panel head: match the header's client name exactly
+    var hn = document.querySelector('#top bdi');
+    var hnT = hn ? txt(hn) : '';
+    if (false && hnT) {
+      var cand2 = all('bdi,b,strong,span,div', m).filter(function (e) {
+        return e.children.length === 0 && txt(e) === hnT && visible(e);
+      })[0];
+      if (cand2) {
+        cand2.classList.add('ty-hero');
+        cand2.style.setProperty('font-size', 'clamp(30px,3vw,46px)', 'important');
+        cand2.style.setProperty('line-height', '1', 'important');
+        cand2.style.setProperty('font-weight', '800', 'important');
+        cand2.style.setProperty('letter-spacing', '-.015em', 'important');
+        done.push('panelname');
+      }
+    }
+    var bdis = all('#top bdi', document).filter(function (e) { return visible(e) && txt(e).length > 2; });
     if (bdis.length) {
       var n = bdis[0];
       n.classList.add('ty-hero');
-      n.style.setProperty('font-size', 'clamp(34px,3.4vw,54px)', 'important');
+      n.style.setProperty('font-size', wide ? 'clamp(30px,3vw,40px)' : 'clamp(26px,7vw,34px)', 'important');
       n.style.setProperty('line-height', '0.98', 'important');
       n.style.setProperty('font-weight', '800', 'important');
       n.style.setProperty('letter-spacing', '-0.015em', 'important');
@@ -69,13 +92,18 @@
     }
 
     // القياسات: the block number earns display size
-    var blk = all('div,span,b,strong', m).filter(function (e) {
-      return e.children.length === 0 && /^البلوك\s*\d/.test(txt(e));
+    var blk = all('b,strong,div,span', m).filter(function (e) {
+      var t = txt(e);
+      return /البلوك\s*\d/.test(t) && t.length < 26 && visible(e);
     })[0];
-    if (blk) {
-      blk.classList.add('ty-hero');
-      blk.style.setProperty('font-size', 'clamp(26px,2.4vw,36px)', 'important');
-      blk.style.setProperty('font-weight', '800', 'important');
+    if (blk && window.innerWidth >= 560) {
+      var leaf = all('span,em,i,b', blk).filter(function (x) { return x.children.length === 0 && /البلوك/.test(txt(x)); })[0];
+      var tgt = leaf || blk;
+      tgt.style.setProperty('font-size', window.innerWidth >= 560 ? 'clamp(24px,2vw,30px)' : '19px', 'important');
+      tgt.style.setProperty('margin-top', '8px', 'important');
+      tgt.style.setProperty('font-weight', '800', 'important');
+      tgt.style.setProperty('line-height', '1', 'important');
+      tgt.style.setProperty('letter-spacing', '-.01em', 'important');
       done.push('block');
     }
     return done.join(',');
@@ -84,7 +112,7 @@
   // 2. THE GRID CARRIES DATA: a column strip whose filled cells are the weeks done.
   function gridBar() {
     var m = main();
-    if (document.getElementById('ty-gridbar')) return 'exists';
+    if (document.getElementById('ty-gridbar') || document.getElementById('ty-gridcap')) return 'exists';
     var labels = all('b,strong,button,span', m).filter(function (e) {
       return e.children.length === 0 && /(أسبوع|البداية|النهاية)/.test(txt(e)) && txt(e).length < 14 && visible(e);
     });
@@ -106,14 +134,14 @@
     var bar = document.createElement('div');
     bar.id = 'ty-gridbar';
     bar.setAttribute('aria-hidden', 'true');
-    bar.style.cssText = 'display:grid;grid-template-columns:repeat(' + total + ',1fr);gap:2px;margin:10px 0 4px;height:6px;direction:ltr';
+    bar.style.cssText = 'display:grid;grid-template-columns:repeat(' + total + ',1fr);gap:2px;margin:10px 0 4px;height:6px;direction:rtl';
     for (var i = 0; i < total; i++) {
       var c = document.createElement('i');
       c.style.cssText = 'display:block;height:6px;background:' + (i < current ? 'var(--ty-orange,#FF5A0A)' : 'rgba(167,179,198,.16)');
       bar.appendChild(c);
     }
     row.parentElement.insertBefore(bar, row);
-    var cap = document.createElement('div');
+    var cap = document.createElement('div');cap.id = 'ty-gridcap';
     cap.textContent = 'الأسبوع ' + current + ' من ' + total;
     cap.style.cssText = 'font-size:11px;letter-spacing:.04em;color:#A7B3C6;margin-bottom:10px;direction:rtl;text-align:right';
     row.parentElement.insertBefore(cap, row);
