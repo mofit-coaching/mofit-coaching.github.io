@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: common (build 20261224-split3) */
+/* MOFIT screen bundle: common (build 20261225-offline4) */
 
 /* ---- alive.js ---- */
 ;(()=>{function ready(){document.querySelectorAll('.login-art .logo-big').forEach(e=>{function mount(){if(e.querySelector(':scope > .mf-m'))return;['aura','m','f','t'].forEach(n=>{let s=document.createElement('span');s.className='mf-'+n;s.setAttribute('aria-hidden','true');e.append(s)});e.classList.add('mf-alive')}new MutationObserver(mount).observe(e,{childList:true});mount()})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);else ready()})();
@@ -13,7 +13,7 @@
    shell is worse than showing a stale page, and a blank screen after a theme
    change is the worst possible moment for it. */
 (function(){
-  var BUILD="20261224-split3";
+  var BUILD="20261225-offline4";
   window.MOFIT_BUILD=BUILD;
   function stamp(){
     if(document.getElementById("mfBuild")||!document.body) return;
@@ -628,6 +628,7 @@ window.PFXI={ pick:function(tab){ return MAP[tab]||null; } };
      the app boots, so the splash owns that beat and hands over when the loader clears.
      A loader that never appears falls through to the 2.4s ceiling. */
   function ready(){
+    if(window.__mfFast) return appShown();            /* offline: the app is the first thing to see */
     var ll=document.getElementById('llScreen');
     if(ll){
       seenLL=1;
@@ -6685,6 +6686,11 @@ try{
       onDestroyed:()=>{ localStorage.setItem(KEY(),"1"); running=false; }
     });
     d.drive();
+    /* driver's own close control ships with an English label: say it in Arabic like the rest */
+    setTimeout(()=>{ try{
+      const c=document.querySelector(".driver-popover.mft-pop .driver-popover-close-btn");
+      if(c){ c.setAttribute("aria-label","إغلاق"); c.setAttribute("title","إغلاق"); if(!c.textContent.trim()||/close/i.test(c.textContent)) c.textContent="✕"; }
+    }catch(e){} },60);
   }
 
   /* auto-start: only for clients, only once, and only when no sheet is on
@@ -7744,6 +7750,7 @@ window.mfSubRecalcEnd=function(){ try{ return !!(window.__mfSubDates&&window.__m
     return h+'</div>';
   }
   function show(){
+    if(window.__mfFast) return;                       /* offline: nothing is loading, nothing to cover */
     if(document.getElementById("llScreen")) return;
     var wk=(typeof currentWeek==="function")?currentWeek(S.client||{}):1;
     var days=(S.client&&S.client.training_days)||4;

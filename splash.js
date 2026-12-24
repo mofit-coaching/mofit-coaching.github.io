@@ -23,6 +23,7 @@
      the app boots, so the splash owns that beat and hands over when the loader clears.
      A loader that never appears falls through to the 2.4s ceiling. */
   function ready(){
+    if(window.__mfFast) return appShown();            /* offline: the app is the first thing to see */
     var ll=document.getElementById('llScreen');
     if(ll){
       seenLL=1;

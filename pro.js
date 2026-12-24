@@ -4,74 +4,164 @@
    ====================================================================== */
 
 /* ---------- 8) offline: cached reads + write queue ---------- */
+/* The queue lives in offline.js (IndexedDB + localStorage mirror) so an entry
+   survives the app closing or the phone dying, and so the same list can be read
+   synchronously while a screen draws. Everything here keeps working offline:
+   a write that cannot reach the server is queued, in order, and sent once the
+   network is back. Nothing is ever dropped without the client seeing it. */
 const OQ_KEY="mofit_queue";
 function cacheSet(k,v){ try{ localStorage.setItem("mofit_"+k, JSON.stringify(v)); }catch{} }
 function cacheGet(k){ try{ return JSON.parse(localStorage.getItem("mofit_"+k)||"null"); }catch{ return null; } }
-function queue(){ return cacheGet("queue")||[]; }
-function isNetErr(e){ const m=String(e?.message||e||""); return !navigator.onLine || /fetch|network|Load failed|NetworkError/i.test(m); }
+function queue(){
+  if(window.MFOFF){ const q=MFOFF.qLoad(); if(Array.isArray(q)) return q; }
+  return cacheGet("queue")||[];
+}
+function saveQueue(l){ if(window.MFOFF) MFOFF.qSave(l); else cacheSet("queue",l); }
+function deadQueue(){
+  if(window.MFOFF){ const q=MFOFF.dqLoad(); if(Array.isArray(q)) return q; }
+  return cacheGet("deadqueue")||[];
+}
+function saveDead(l){ if(window.MFOFF) MFOFF.dqSave(l); else cacheSet("deadqueue",l); }
+/* rows that are still only on the phone (queued writes) so a screen can show them
+   before the server has them: that is what makes an offline entry look saved */
+function queuedRows(table,test){
+  const out=[];
+  try{ queue().forEach(j=>{ if(j.table!==table||!j.row) return; if(j.op!=="insert"&&j.op!=="upsert") return;
+    try{ if(!test||test(j.row)) out.push(j.row); }catch(e){} }); }catch(e){}
+  return out;
+}
+/* lay queued rows over what the server returned. key="id" appends what is missing;
+   a composite key replaces the matching server row, because the queued value is newer. */
+function mergeQueued(list,extra,key){
+  const out=(list||[]).slice();
+  if(!extra||!extra.length) return out;
+  if(!key||key==="id"){ const have={}; out.forEach(x=>have[x.id]=1); extra.forEach(r=>{ if(r&&r.id&&!have[r.id]) out.push(r); }); return out; }
+  const [a,b,c]=key.split("|");
+  extra.forEach(r=>{ const i=out.findIndex(x=>String(x[a])===String(r[a])&&String(x[b])===String(r[b])&&(c?String(x[c])===String(r[c]):true));
+    if(i>=0) out[i]=Object.assign({},out[i],r); else out.push(r); });
+  return out;
+}
+function isNetErr(e){ const m=String(e?.message||e||""); return navigator.onLine===false || /fetch|network|Load failed|NetworkError|Failed to fetch|timeout|aborted/i.test(m); }
+const fmtSet=r=>`${r.reps??"-"} × ${r.weight??"-"} كجم${r.rir!==null&&r.rir!==undefined&&r.rir!==""?" · RIR "+r.rir:""}${r.failure?" · 🔥":""}`;
+/* A write made with no network that lands on a set the coach (or another phone)
+   changed after it was saved here. Both versions are real, so the app keeps both:
+   the server's row stays, ours is kept in the conflict list, and the client picks. */
+/* the database writes updated_at in UTC with no zone marker: read it as UTC, not as phone time */
+const dbTs=s=>{ if(!s) return 0; const x=String(s); return Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(x)?x:x+"Z"); };
+const sameSet=(a,b)=>!!a&&!!b&&(+a.reps||0)===(+b.reps||0)&&(+a.weight||0)===(+b.weight||0)
+  &&String(a.rir??"")===String(b.rir??"")&&!!a.failure===!!b.failure;
+async function conflictCheck(job){
+  if(!(window.MFOFF&&job.offline&&job.table==="set_logs"&&job.op==="upsert"&&job.row)) return null;
+  try{
+    const q=sb.from("set_logs").select("id,reps,weight,rir,failure,updated_at")
+      .eq("client_id",job.row.client_id).eq("exercise_id",job.row.exercise_id)
+      .eq("week",job.row.week).eq("set_no",job.row.set_no).maybeSingle();
+    const cur=await Promise.race([q,new Promise(r=>setTimeout(()=>r(null),6000))]);
+    const row=cur&&cur.data;
+    if(!row) return null;
+    if(sameSet(row,job.row)) return null;                            /* already the same numbers: nothing to decide */
+    /* What the phone knew when the client typed this value. If the server still matches it,
+       nobody else touched the set and ours is simply the newer value. If it does not, the set
+       was edited somewhere else after the client's copy was made: keep both, ask the client. */
+    /* If the phone knows what the row was when the client typed this, a row that still matches
+       means nobody else touched it and ours is just newer. Anything else (a row that changed,
+       or a row we never had) cannot be proven newer, so both versions are kept and the client
+       picks. Nothing is ever overwritten on a guess. */
+    if(job.base && sameSet(job.base,row)) return null;   /* nobody else touched it: ours is the newer value */
+    MFOFF.conflictSave({table:"set_logs",onConflict:"client_id,exercise_id,week,set_no",row:job.row,keepMine:true,
+      label:"مجموعة "+(job.row.set_no||""), mine:fmtSet(job.row), theirs:fmtSet(row)});
+    return row;
+  }catch(e){ return null; }
+}
 /* job: {op:"upsert"|"insert"|"delete", table, row?, onConflict?, match?} */
 async function execWrite(job){
   try{
+    const cf=await conflictCheck(job);
+    if(cf) return { data:cf, conflict:true };
     let q=sb.from(job.table);
     if(job.op==="upsert") q=q.upsert(job.row,{onConflict:job.onConflict}).select().single();
     else if(job.op==="insert") q=q.insert(job.row).select().single();
+    else if(job.op==="update"){ q=q.update(job.row); for(const [k,v] of Object.entries(job.match||{})) q=q.eq(k,v); q=q.select().single(); }
     else { q=q.delete(); for(const [k,v] of Object.entries(job.match)) q=q.eq(k,v); }
     const { data, error } = await q;
-    if(error) return isNetErr(error)?{net:true}:{error};
+    if(error){
+      /* already there: a retry of a write the server did take before the connection
+         dropped. The row id is made on the phone, so this is the same record. */
+      if(error.code==="23505"||/duplicate key|already exists/i.test(error.message||"")) return { data:job.row||null, dup:true };
+      return isNetErr(error)?{net:true}:{error};
+    }
     return { data };
   }catch(e){ return isNetErr(e)?{net:true}:{error:{message:String(e.message||e)}}; }
 }
-/* job: {op:"upsert"|"insert"|"delete", table, row?, onConflict?, match?}
-   Dedupe key for upserts: same table + same conflict-key values = same logical record,
+/* Dedupe key for upserts: same table + same conflict-key values = same logical record,
    so a newer queued write replaces the older one (never sends stale values, never doubles). */
 function jobKey(job){ if(job.op!=="upsert"||!job.onConflict||!job.row) return null;
   return job.table+"|"+job.onConflict.split(",").map(c=>String(job.row[c])).join("|"); }
 async function dbWrite(job){
-  if(!navigator.onLine) return enqueue(job);
+  if(navigator.onLine===false) return enqueue(job);
   const k=jobKey(job); /* a direct write supersedes a queued write of the same record (stale value must never win) */
-  if(k){ const qd=queue(); const i=qd.findIndex(j=>jobKey(j)===k); if(i>=0){ qd.splice(i,1); cacheSet("queue",qd); drawOffline(); } }
-  if(queue().length) flushQueue(); /* drain older queued writes first (fire-and-forget) */
-  const r=await execWrite(job); return r.net? enqueue(job) : r;
+  if(k){ const qd=queue(); const i=qd.findIndex(j=>jobKey(j)===k); if(i>=0){ qd.splice(i,1); saveQueue(qd); drawOffline(); } }
+  /* older queued writes go first, and we wait for them: the order the client
+     recorded things in is the order the server sees them */
+  if(queue().length) await flushQueue();
+  const r=await execWrite(job);
+  drawOffline();
+  return r.net? enqueue(job) : r;
 }
-function enqueue(job){ const qd=queue(); const k=jobKey(job);
-  if(k){ const i=qd.findIndex(j=>jobKey(j)===k); if(i>=0){ qd[i]={...job,at:qd[i].at}; cacheSet("queue",qd); drawOffline();
+function enqueue(job){
+  const qd=queue(); const k=jobKey(job);
+  /* deleting something that has not been sent yet just cancels the queued insert */
+  if(job.op==="delete"&&job.match&&job.match.id){ const i=qd.findIndex(j=>j.op==="insert"&&j.table===job.table&&j.row&&j.row.id===job.match.id);
+    if(i>=0){ qd.splice(i,1); saveQueue(qd); drawOffline(); return {data:null,queued:true,cancelled:true}; } }
+  /* editing something that has not been sent yet edits the queued row itself */
+  if(job.op==="update"&&job.match&&job.match.id){ const i=qd.findIndex(j=>j.op==="insert"&&j.table===job.table&&j.row&&j.row.id===job.match.id);
+    if(i>=0){ qd[i]={...qd[i],row:{...qd[i].row,...job.row}}; saveQueue(qd); drawOffline(); return {data:qd[i].row,queued:true}; } }
+  if(k){ const i=qd.findIndex(j=>jobKey(j)===k); if(i>=0){ qd[i]={...job,at:qd[i].at,offline:true}; saveQueue(qd); drawOffline();
     return { data:{...(job.row||{}), id:job.row?.id||("local-"+qd[i].at)}, queued:true }; } }
-  qd.push({...job, at:Date.now()}); cacheSet("queue",qd); drawOffline();
-  return { data:{...(job.row||{}), id:job.row?.id||("local-"+Date.now())}, queued:true }; }
+  const at=Date.now();
+  qd.push({...job, at, offline:true});
+  saveQueue(qd); drawOffline();
+  return { data:{...(job.row||{}), id:job.row?.id||("local-"+at)}, queued:true };
+}
 let flushing=false;
-/* Dead-letter: writes the server rejected (not network). Never silently dropped — kept in
-   localStorage, surfaced on the offline bar, retryable from a sheet. */
-function deadQueue(){ return cacheGet("deadqueue")||[]; }
-async function flushQueue(){
-  if(flushing||!navigator.onLine) return drawOffline(); const qd=queue(); if(!qd.length) return drawOffline();
-  flushing=true; cacheSet("queue",[]); const failed=[]; let sent=0, errd=0;
-  for(const job of qd){ if(failed.length){ failed.push(job); continue; } const r=await execWrite(job);
-    if(r.net) failed.push(job);
-    else if(r.error){ errd++; const dl=deadQueue(); dl.push({...job, tries:(job.tries||0)+1, err:String(r.error.message||r.error)}); cacheSet("deadqueue",dl); }
-    else sent++; }
-  cacheSet("queue",[...failed,...queue()]); flushing=false;
-  if(sent) toast(`✓ اتبعت ${sent} تسجيل كان أوفلاين`);
-  if(errd) toast(`⚠️ ${errd} تسجيل متسجلش – اضغط على شريط الأوفلاين`);
+async function flushQueue(manual){
+  if(flushing) return drawOffline();
+  if(navigator.onLine===false){ drawOffline(); if(manual) toast("لسه مفيش نت – هيتـرفع أول ما يرجع"); return; }
+  const qd=queue(); if(!qd.length) return drawOffline();
+  flushing=true; drawOffline();
+  const left=[]; let sent=0, errd=0, stopped=false, conflicts=0;
+  for(const job of qd){
+    if(stopped){ left.push(job); continue; }         /* keep the order: stop at the first failure */
+    const r=await execWrite(job);
+    if(r.net){ stopped=true; left.push(job); }
+    else if(r.conflict){ conflicts++; }              /* kept in the conflict list, not lost */
+    else if(r.error){ errd++; const dl=deadQueue(); dl.push({...job, tries:(job.tries||0)+1, err:String(r.error.message||r.error)}); saveDead(dl); }
+    else sent++;
+  }
+  saveQueue(left); flushing=false;
+  if(sent) toast(`✓ اترفع ${sent} ${sent===1?"تسجيل":"تسجيل"} كان أوفلاين`);
+  if(conflicts) toast(`⚠️ ${conflicts} مجموعة اتعدلت في مكان تاني – شوفها من شريط الأوفلاين`);
+  if(errd) toast(`⚠️ ${errd} تسجيل السيرفر رفضه – اضغط على الشريط`);
   drawOffline();
 }
-function retryDead(){ const dl=deadQueue(); if(!dl.length) return; cacheSet("deadqueue",[]);
-  const qd=queue(); cacheSet("queue",[...dl.map(({err,...j})=>j),...qd]); closeSheet(); flushQueue(); }
-function deadSheet(){ const dl=deadQueue(); if(!dl.length) return;
+function retryDead(){ const dl=deadQueue(); if(!dl.length) return; saveDead([]);
+  const qd=queue(); saveQueue([...dl.map(({err,...j})=>j),...qd]); closeSheet(); flushQueue(true); }
+function deadSheet(){ if(window.MFOFF) return MFOFF.sheet();
+  const dl=deadQueue(); if(!dl.length) return;
   openSheet(`<div class="between" style="margin-bottom:10px"><b>⚠️ تسجيلات محتاجة مراجعة (${dl.length})</b><button class="btn sm ghost" onclick="closeSheet()">✕</button></div>
   <p class="hint" style="margin:0 0 10px">التسجيلات دي اتحفظت على موبايلك ومش ضايعة، بس السيرفر رفضها. جرّب تبعتها تاني، ولو نفس المشكلة كلّم الكوتش.</p>
-  ${dl.map(j=>`<div class="item" style="padding:10px 0"><div class="nm"><b>${esc(j.table)} · ${esc(j.op)}</b><small>${esc(j.err||"")}</small></div></div>`).join("")}
   <button class="btn block" onclick="retryDead()">🔁 إعادة المحاولة</button>`); }
 function drawOffline(){
-  let el=document.getElementById("offbar"); const n=queue().length, d=deadQueue().length, off=!navigator.onLine;
+  const n=queue().length, d=deadQueue().length, off=navigator.onLine===false;
+  if(window.MFOFF) return MFOFF.bar(n,d,off);
+  let el=document.getElementById("offbar");
   if(!off&&!n&&!d){ el?.remove(); return; }
   if(!el){ el=document.createElement("div"); el.id="offbar"; el.className="offbar"; document.body.appendChild(el); }
-  el.innerHTML=off?`📴 أوفلاين – تسجيلك بيتحفظ على الموبايل ويتبعت لما النت يرجع${n?` (${n})`:""}`
-    :d?`⚠️ ${d} تسجيل محتاج مراجعة – اضغط هنا`
-    :`⏳ جاري إرسال ${n} تسجيل…`;
-  el.onclick=d?deadSheet:null;
+  el.textContent=off?"📴 أوفلاين – تسجيلك بيتحفظ على الموبايل ويتبعت لما النت يرجع":`⏳ بيرفع ${n} تسجيل…`;
 }
 window.addEventListener("online",()=>{ drawOffline(); flushQueue(); });
-window.addEventListener("offline",drawOffline);
+window.addEventListener("offline",()=>drawOffline());
+window.addEventListener("DOMContentLoaded",()=>{ try{ drawOffline(); }catch(e){} });
 if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 
 /* ---------- 4) deloads ---------- */
