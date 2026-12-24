@@ -165,7 +165,7 @@ function addClientSheet(el){
    COACH: CLIENT CONTROL PANEL
    ====================================================================== */
 async function viewSetup(el){
-  const tabsH=[["data","👤 البيانات"],["program","🏋️ التمرين"],["diet","🥗 التغذية"],["brain","🧠 عقل الكوتش"],["supps","💊 المكملات"],["report","📄 تقرير"],["account","🔐 الحساب"]];
+  const tabsH=[["data","👤 البيانات"],["program","🏋️ التمرين"],["load","📊 الحجم"],["diet","🥗 التغذية"],["brain","🧠 عقل الكوتش"],["supps","💊 المكملات"],["report","📄 تقرير"],["account","🔐 الحساب"]];
   el.innerHTML=`<div class="seg" style="margin-bottom:14px">${tabsH.map(([k,l])=>`<button data-sub="${k}" class="${S.setupTab===k?"on":""}">${l}</button>`).join("")}</div><div id="xpCardHost" class="card"></div><div id="sub"></div>`;
   el.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{ S.setupTab=b.dataset.sub; viewSetup(el); });
   if(window.mofitExport){ try{ window.mofitExport.mount($("#xpCardHost"), S.client); }catch(e){} }
@@ -173,6 +173,7 @@ async function viewSetup(el){
   if(S.setupTab==="data") return setupData(sub);
   if(S.setupTab==="brain") return window.viewBrain?viewBrain(sub):null;
   if(S.setupTab==="program") return setupProgram(sub);
+  if(S.setupTab==="load") return window.viewLoadAudit?viewLoadAudit(sub):null;
   if(S.setupTab==="diet") return setupDiet(sub);
   if(S.setupTab==="supps") return setupSupps(sub);
   if(S.setupTab==="report") return viewReport(sub);
