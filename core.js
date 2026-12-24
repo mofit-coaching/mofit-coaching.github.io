@@ -173,6 +173,13 @@ function microRow(name, r, unit="جم"){
 function microStrip(items){
   return `<div class="micro-strip">${microRow("دهون مشبعة", microTotal(items,"sat_fat_g"))}${microRow("سكريات كلية", microTotal(items,"sugar_g"))}</div>`;
 }
+/* A day's targets after the carb cycle (carbcycle.js) has had its say.
+   With no cycle saved this is exactly targets(p,dt), so nothing moves for anyone else. */
+function dayTargets(p,dt,date){
+  const t=targets(p,dt);
+  try{ if(window.mfCycleApply) return window.mfCycleApply(p,t,date||(typeof S!=="undefined"&&S&&S.date)||today()); }catch(e){}
+  return t;
+}
 /* ---------- rest day / workout day ---------- */
 const DAY_TYPES=[["train","يوم تمرين"],["rest","يوم راحة"]];
 function planType(i){ return (i&&i.day_type)==="rest"?"rest":"train"; }

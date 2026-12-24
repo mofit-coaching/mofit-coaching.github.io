@@ -252,7 +252,7 @@ function renderTop(){
       <div class="hello"><div class="av">${initials(S.me)}</div><div><h1>أهلاً كوتش ${esc((S.me.full_name||"").split(" ")[0])} 👋</h1><p>${S.coachClients.length} عميل · ${S.coachClients.filter(x=>x.active).length} مفعّل</p></div></div>`;
     return;
   }
-  const wk=currentWeek(c), t=targets(c,shownDayType(c));
+  const wk=currentWeek(c), t=(S.me.role==="coach"?targets(c,shownDayType(c)):dayTargets(c,shownDayType(c),today()));
   $("#top").innerHTML=`<div class="top-row"><div class="logo">MO<b>FIT</b></div><div class="sp"></div>${S.me.role==="coach"?"":`<button class="ibtn" onclick="contactCoach()" title="كلّم الكوتش">💬 الكوتش</button><button class="ibtn" onclick="logout()">خروج</button>`}</div>
     <div class="hello"><div class="av">${initials(c)}</div><div><h1>${S.me.role==="coach"?esc(c.full_name||c.email):"أهلاً، "+esc((c.full_name||"").split(" ")[0])+" 👋"}</h1>
       <p>${esc(c.goal||"")}${c.level?" · "+LEVELS[c.level]?.icon+" "+esc(c.level):""}${t.kcal?" · "+fmt(t.kcal)+" kcal":""}</p></div>
@@ -651,7 +651,7 @@ function qtyEditorHTML(q){
 async function renderFoodWeek(el){
   const p=S.client;
   /* every day of the week is measured against its own day type */
-  const tOf=d=>targets(p,planTypeForDate(p,d));
+  const tOf=d=>dayTargets(p,planTypeForDate(p,d),d);
   const t=tOf(S.date);
   const dow=(new Date(S.date+"T00:00:00Z").getUTCDay()+1)%7; /* Saturday = 0 */
   const wkStart=addDays(S.date,-dow), wkEnd=addDays(wkStart,6);
@@ -700,7 +700,8 @@ async function renderMeals(el,{mode}){
   const p=S.client, meals=Math.max(1,Math.min(+p.meals_per_day||3,8)), planMode=mode==="plan";
   /* the day on screen decides the target: يوم تمرين and يوم راحة can carry different macros */
   let dt = planMode ? (S.planDayType==="rest"?"rest":"train") : (S.clientDayType||planTypeForDate(p,S.date));
-  const t=targets(p,dt);
+  /* the day on screen, after the coach's carb cycle (carbcycle.js) */
+  const t=dayTargets(p,dt,S.date);
   el.innerHTML=(planMode?"":`<div class="card"><div class="between"><button class="btn sm" id="dPrev">→</button><div style="text-align:center"><b>${niceDate(S.date)}</b><div class="muted num">${S.date}</div></div><button class="btn sm" id="dNext">←</button></div>
       ${typeof mfDateField==="function"?mfDateField("fDate",S.date,"اختار اليوم"):`<label class="datejump"><input type="date" id="fDate" value="${S.date}" aria-label="اختار اليوم"><span class="datejump-txt">📅 ${new Date(S.date+"T00:00:00").toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></label>`}<button class="btn sm navy block" id="cpY" style="margin-top:8px">📋 نسخ أكل إمبارح</button><button class="btn sm block" id="wkV" style="margin-top:8px">📊 ملخص الأسبوع</button></div>`)+`<div id="dtBar"></div><div class="card dark" id="fTot"></div><div id="meals"></div>`;
   if(!planMode){
