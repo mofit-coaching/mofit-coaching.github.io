@@ -256,3 +256,8 @@ html.ii #main .heat{background:none!important;border-radius:0!important;padding:
 html.ii .client:hover,
 html.ii .item:hover{background:rgba(244,241,234,.06)!important}
 html.ii .client-del:hover{background:rgba(248,113,113,.18)!important}
+/* and on press: .client:active painted #F6F4EE, so a tap on his phone flashed
+   a cream row under his finger */
+html.ii .client:active,
+html.ii .alert-row:active,
+html.ii .food-r:active{background:rgba(244,241,234,.09)!important}
