@@ -13,14 +13,16 @@
     // dashboard: the greeting is the hero, and the wordmark goes huge once
     if (/أهلاً|اهلا/.test(screen)) {
       // the need is the hero: pull the count out of the inbox line and set it at display scale
-      var need = all('div,span,p', m).filter(function (e) {
-        return /محتاجك دلوقتي|محتاجينك/.test(txt(e)) && txt(e).length < 60 && visible(e) && e.getBoundingClientRect().top < 460 && parseFloat(getComputedStyle(e).fontSize) < 18;
+      var need = all('small,div,span,p', m).filter(function (e) {
+        return e.children.length === 0 && /محتاجك دلوقتي|محتاجينك/.test(txt(e)) && txt(e).length < 60 && visible(e) && parseFloat(getComputedStyle(e).fontSize) < 18;
       })[0];
       if (need) {
-        var n = (txt(need).match(/(\d+)/) || [])[1] || '';
+        var nums = txt(need).match(/\d+/g) || [];
+        var n = nums[nums.length - 1] || '';
+        var listCount = nums.length > 1 ? nums[0] : '';
         need.classList.add('ty-hero');
-        need.innerHTML = (n ? '<b style="font-size:clamp(30px,3vw,44px);font-weight:800;line-height:.9;letter-spacing:-.02em;margin-inline-end:8px">' + n + '</b>' : '') +
-          '<span style="font-size:clamp(15px,1.2vw,19px);color:#A7B3C6">محتاجك دلوقتي</span>';
+        need.innerHTML = (n ? '<b style="font-size:clamp(30px,3vw,44px);font-weight:800;line-height:.9;letter-spacing:-.02em;margin-inline-end:8px;color:#F4F1EA">' + n + '</b>' : '') +
+          '<span style="font-size:clamp(14px,1.1vw,18px);color:#A7B3C6">محتاجك دلوقتي' + (listCount ? ' من ' + listCount : '') + '</span>';
         need.style.setProperty('display', 'flex', 'important');
         need.style.setProperty('align-items', 'baseline', 'important');
         need.style.setProperty('justify-content', 'flex-end', 'important');
@@ -121,10 +123,11 @@
   // ORANGE IS RATIONED: keep one primary per screen plus anything fixed (the live bubble).
   function ration() {
     var m = main();
-    var orange = /rgb\(25[0-5],\s*(9[0-9]|1[0-9]{2}),\s*\d+\)/;
     var els = all('a,button,div,span', m).filter(function (e) {
       var st = getComputedStyle(e);
-      return orange.test(st.backgroundColor) && visible(e) && e.getBoundingClientRect().width > 40 && st.position !== 'fixed';
+      var grad = /linear-gradient/.test(st.backgroundImage) && /255,\s*(90|179)/.test(st.backgroundImage);
+      var solid = /rgb\(25[0-5],\s*(9[0-9]|1[0-9]{2}),\s*\d+\)/.test(st.backgroundColor);
+      return (grad || solid) && visible(e) && e.getBoundingClientRect().width > 40 && st.position !== 'fixed';
     });
     els.slice(1).forEach(function (e) {
       e.style.setProperty('background', 'transparent', 'important');
