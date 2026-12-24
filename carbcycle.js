@@ -49,6 +49,9 @@
   .cc-today{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0;padding:8px 12px;border-radius:12px;
     background:rgba(255,107,26,.12);border:1px solid rgba(255,107,26,.40);color:inherit;font-size:.86rem;font-weight:700}
   .cc-today .cc-pill{font-size:.74rem;padding:2px 9px;border-radius:99px;background:rgba(255,107,26,.22);border:1px solid rgba(255,107,26,.5)}
+  .cc-today .cc-plan{font-weight:600;opacity:.85}
+  /* the one line under the week average that names the plan's own calorie target */
+  .cc-vs{margin-top:4px;font-size:.86rem;font-weight:600}
   .cc-off{opacity:.6}
   /* seven cells do not fit a phone: below 430px the strip scrolls sideways instead of squeezing */
   @media (max-width:430px){
@@ -134,6 +137,31 @@
     return band;
   }
 
+  /* the calorie target the coach already set on the diet plan, for the day type the
+     week is built on (يوم تمرين). The app only compares against it; nothing writes to it. */
+  function planTarget(p,dt){
+    if(typeof targets!=="function") return null;
+    const t=targets(p,dt||"train");
+    if(!t||!(+t.kcal>0)) return null;
+    return {kcal:Math.round(+t.kcal),C:(t.C!=null?Math.round(+t.C):null)};
+  }
+
+  /* the average line plus its comparison with the plan. Both the first paint and every
+     tap go through here, so the line is never stale. */
+  function sumHTML(p,avg){
+    if(!avg) return `لسه مفيش أيام محددة`;
+    const head=`متوسط الأسبوع: <b>${fmt(avg.kcal)} kcal</b> في اليوم · كارب <b>${fmt(avg.C)} جم</b> · ${fmt(avg.n)} من ٧ أيام محددة`;
+    const pt=planTarget(p,"train");
+    if(!pt) return `${head}<div class="cc-vs">هدف الخطة مش متسجل، فمفيش مقارنة.</div>`;
+    const d=avg.kcal-pt.kcal;
+    const ownRest=(typeof hasManualMacros==="function")?hasManualMacros(p,"rest"):false;
+    const lbl=ownRest?"هدف يوم التمرين في الخطة":"هدف الخطة";
+    const line=Math.abs(d)<=25
+      ? `مطابق ل${lbl} (<b>${fmt(pt.kcal)}</b> kcal)`
+      : `${lbl} <b>${fmt(pt.kcal)}</b> kcal · المتوسط <b>${d>0?"أعلى":"أقل"} بـ ${fmt(Math.abs(d))}</b> kcal`;
+    return `${head}<div class="cc-vs">${line}</div>`;
+  }
+
   function weekAvg(p,d){
     const t=(typeof targets==="function")?targets(p,"train"):{P:null,F:null};
     let kc=0, cg=0, cnt=0;
@@ -166,7 +194,7 @@
       <div class="card-h"><div class="ic acc">🍚</div><h2>كارب سايكلنج<small>عالي / متوسط / منخفض مربوطة بأيام التمرين · العميل بيشوف هدف يومه بس</small></h2></div>
       <div class="cc-week" role="group" aria-label="أيام الأسبوع">${days}</div>
       <div class="cc-tiers">${tiers}</div>
-      <div class="cc-sum" id="ccSum">${avg?`متوسط الأسبوع: <b>${fmt(avg.kcal)} kcal</b> في اليوم · كارب <b>${fmt(avg.C)} جم</b> · ${fmt(avg.n)} من ٧ أيام محددة`:`لسه مفيش أيام محددة`}</div>
+      <div class="cc-sum" id="ccSum">${sumHTML(p,avg)}</div>
       <div class="row" style="margin-top:10px"><button class="btn primary grow" id="ccSave">حفظ الأسبوع</button><button class="btn grow ${d.on?"":"cc-off"}" id="ccToggle">${d.on?"إقفال":"تشغيل"}</button></div>
       <p class="hint" style="margin:8px 2px 0">${why}</p>
       ${(typeof S!=="undefined"&&S&&S.program&&[...new Set(S.program.map(e=>e.day_no))].length)?"":`<p class="hint" style="margin:6px 2px 0">العميل ملوش برنامج تمرين مسجّل، فكل الأيام بادئة «متوسط» ومفيش يوم تمرين بيتحدد لوحده.</p>`}
@@ -191,7 +219,7 @@
     const paintSum=()=>{
       const avg=weekAvg(p,d);
       const host=card.querySelector("#ccSum"); if(!host) return;
-      host.innerHTML=avg?`متوسط الأسبوع: <b>${fmt(avg.kcal)} kcal</b> في اليوم · كارب <b>${fmt(avg.C)} جم</b> · ${fmt(avg.n)} من ٧ أيام محددة`:`لسه مفيش أيام محددة`;
+      host.innerHTML=sumHTML(p,avg);
     };
     card.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{
       const k=b.dataset.d;
@@ -259,9 +287,17 @@
     if(!host) return;
     const old=host.querySelector(".cc-today"); if(old) old.remove();
     if(!info||!(info.g>0)) return;
+    /* one calorie number for the day: the plan's protein and fat plus the tier's carbs.
+       The plan's own target is named beside it, so the two numbers never compete unlabelled. */
+    const t=(typeof targets==="function")?targets(p,(typeof shownDayType==="function")?shownDayType(p):"train"):null;
+    const dayKcal=t?kcalOf(t.P,info.g,t.F):null;
+    const planKc=(t&&t.kcal)?Math.round(+t.kcal):null;
+    const bits=[`هدف النهاردة <b class="num">${fmt(dayKcal||info.g)}</b> ${dayKcal?"kcal":"جم كارب"}`];
+    if(dayKcal) bits.push(`كارب ${fmt(info.g)} جم`);
+    if(planKc) bits.push(`<span class="cc-plan">هدف الخطة ${fmt(planKc)} kcal</span>`);
     const line=document.createElement("div");
     line.className="cc-today";
-    line.innerHTML=`<span class="cc-pill">كارب ${esc(info.label)}</span><span>هدف النهاردة <b class="num">${fmt(info.g)}</b> جم كارب</span>`;
+    line.innerHTML=`<span class="cc-pill">كارب ${esc(info.label)}</span><span>${bits.join(" · ")}</span>`;
     const h=host.querySelector(".card-h");
     if(h&&h.nextSibling) h.insertAdjacentElement("afterend",line); else host.appendChild(line);
   }

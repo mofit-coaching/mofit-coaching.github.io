@@ -252,6 +252,8 @@ function renderTop(){
       <div class="hello"><div class="av">${initials(S.me)}</div><div><h1>أهلاً كوتش ${esc((S.me.full_name||"").split(" ")[0])} 👋</h1><p>${S.coachClients.length} عميل · ${S.coachClients.filter(x=>x.active).length} مفعّل</p></div></div>`;
     return;
   }
+  /* the client sees the day's target (the coach's carb cycle already applied), never the
+     plan's number beside it: one calorie figure on the header, the home ring and the food tab. */
   const wk=currentWeek(c), t=(S.me.role==="coach"?targets(c,shownDayType(c)):dayTargets(c,shownDayType(c),today()));
   $("#top").innerHTML=`<div class="top-row"><div class="logo">MO<b>FIT</b></div><div class="sp"></div>${S.me.role==="coach"?"":`<button class="ibtn" onclick="contactCoach()" title="كلّم الكوتش">💬 الكوتش</button><button class="ibtn" onclick="logout()">خروج</button>`}</div>
     <div class="hello"><div class="av">${initials(c)}</div><div><h1>${S.me.role==="coach"?esc(c.full_name||c.email):"أهلاً، "+esc((c.full_name||"").split(" ")[0])+" 👋"}</h1>
@@ -292,7 +294,7 @@ function weekRecapHTML(all,bodyRows,wk){
 }
 function wsRows(id){ const w=window._ws; if(!w||w.id!==id||Date.now()-w.t>2000) window._ws={id,t:Date.now(),p:sb.from("workout_sessions").select("log_date,week,duration_min,rpe,volume").eq("client_id",id).order("log_date").then(r=>r)}; return window._ws.p; }
 async function viewHome(el){ window._ws=null;
-  const p=S.client, t=targets(p,shownDayType(p)), wk=currentWeek(p), dn=todayDayNo();
+  const p=S.client, t=dayTargets(p,shownDayType(p),today()), wk=currentWeek(p), dn=todayDayNo();
   const todayEx=S.program.filter(e=>e.day_no===dn);
   el.innerHTML=`${progWait()?planningCard("train"):planUnknown()?planRetryCard("train"):`<div class="card dark hero"><div class="card-h"><div class="ic">💪</div><h2>تمرين النهارده<small>${dn?"يوم "+dn+(dayLabel(dn)?" · "+esc(dayLabel(dn)):""):"يوم راحة واستشفاء"}</small></h2>${dn?`<span class="pill acc">${todayEx.length} تمارين</span>`:""}</div>
       ${dn?`<div class="hero-body">${anatomySVG(muscleVol(todayEx.map(e=>[e.name,e.sets])),{dark:true})}<div>${muscleLegend(muscleVol(todayEx.map(e=>[e.name,e.sets])),{dark:true})}<small class="hero-sub">${todayEx.length} تمارين · ${todayEx.reduce((a,e)=>a+(+e.sets||0),0)} مجموعة</small></div></div><button class="btn primary block" style="margin-top:10px" id="goTrain">ابدأ التمرين ←</button>`
