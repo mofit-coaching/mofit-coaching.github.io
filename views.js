@@ -147,6 +147,7 @@ async function boot(){
     vidsP.catch(()=>{}); try{ flushQueue(); }catch(e){}
     if(me.role==="coach"){
       S.tab="clients";
+      if(window.MF){ try{ await MF.need("coach"); }catch(e){} }
       await appReady();
       try{ await loadClients(); }catch(e){}
       render(); window.__bootN=0;
@@ -261,6 +262,15 @@ function renderTop(){
       <div class="ringwrap">${(()=>{ const tot=planWeeks(c), v=tot?wk:wInBlock(wk), mx=tot||BLOCK, sb=tot?"من "+tot:"بلوك "+blockOf(wk); return ring(v,mx,{size:64,stroke:7,color:"#F97316",track:"rgba(255,255,255,.15)",label:v,sub:sb,textColor:"#fff"}); })()}</div></div>`;
 }
 function render(){
+  /* Per-screen code: a tab whose files have not arrived yet loads them first, behind the
+     same skeleton the app already shows, then draws. Nothing else about a screen changes. */
+  try{
+    if(window.MF&&S&&S.tab&&MF.screen&&MF.screen(S.tab)&&!MF.have(MF.screen(S.tab))){
+      const host=$("#main"); if(host&&!host.querySelector(".skel")) host.innerHTML=skelCards();
+      MF.need(MF.screen(S.tab)).then(()=>{ render(); },()=>{});
+      return;
+    }
+  }catch(e){}
   renderTop();
   $("#nav").innerHTML=tabs().map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?"on":""}">${ICON[k]}<span>${l}</span></button>`).join("");
   $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>{ S.tab=b.dataset.tab; render(); window.scrollTo(0,0); });
@@ -268,11 +278,11 @@ function render(){
   if(S.me.role==="coach" && S.client){
     const bar=document.createElement("div"); bar.className="coachbar";
     bar.innerHTML=`<div class="av">${initials(S.client)}</div><b>وضع الكوتش<small>أي تعديل هنا بيتحفظ في بيانات ${esc(S.client.full_name||"العميل")}</small></b><button class="btn sm navy bk-btn"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>العملاء</span></button>`;
-    bar.querySelector("button").onclick=async()=>{ S.client=null; S.tab="clients"; stopRest(); await loadClients(); render(); };
+    bar.querySelector("button").onclick=async()=>{ S.client=null; S.tab="clients"; stopRest(); if(window.MF){ try{ await MF.need("coach"); }catch(e){} } await loadClients(); render(); };
     m.appendChild(bar);
   }
   const host=document.createElement("div"); m.appendChild(host);
-  try{ const r=({home:viewHome,train:viewTrain,food:viewFood,habits:viewHabits,body:viewBody,form:window.viewFormLab,setup:viewSetup,supps:viewSupps,clients:viewClients,refs:window.viewRefs,videos:viewVideos,foods:viewFoods,ai:window.viewAiChat}[S.tab]||viewHome)(host); if(r&&r.catch) r.catch(e=>{ console.warn(e); waitCard(host,n=>{ window.__rn=n; render(); },window.__rn||0); }); }catch(e){ console.warn(e); waitCard(host,n=>{ window.__rn=n; render(); },window.__rn||0); }
+  try{ const r=({home:window.viewHome,train:window.viewTrain,food:window.viewFood,habits:window.viewHabits,body:window.viewBody,form:window.viewFormLab,setup:window.viewSetup,supps:window.viewSupps,clients:window.viewClients,refs:window.viewRefs,videos:window.viewVideos,foods:window.viewFoods,ai:window.viewAiChat}[S.tab]||viewHome)(host); if(r&&r.catch) r.catch(e=>{ console.warn(e); waitCard(host,n=>{ window.__rn=n; render(); },window.__rn||0); }); }catch(e){ console.warn(e); waitCard(host,n=>{ window.__rn=n; render(); },window.__rn||0); }
 }
 
 /* ======================================================================
