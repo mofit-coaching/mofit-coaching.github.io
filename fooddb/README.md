@@ -212,3 +212,11 @@ Reached through the cloud browser (plain curl gets a 53-byte stub). The product 
 
 ## Carrefour catalogue fills (in progress)
 `build_carrefour_fills.py` turns Carrefour PDP captures into proposals, `apply_carrefour.py` writes them. Guards: barcode must match, the field must be empty (name only when it has no Arabic letters, package_g only when NULL), the old value is part of the WHERE clause, and every write lands in `food_fill_undo`. Pack size is taken only from a single unambiguous printed weight in the Arabic title; a pack count or a x2/x3 multiplier disqualifies the title, and litres/millilitres are never converted to grams.
+
+## Additive evidence pass (Dec 24)
+The app's جودة الأكل layer only upgrades a food when ingredient evidence exists, so additives became the priority.
+- `fetch_off_ingredients.py` pulled ingredients and additive tags for all 4,194 barcodes from Open Food Facts (search endpoint, 100 codes per request, resumable; output `data/off_ingredients.jsonl`). OFF is thin for Egyptian products: 442 barcodes carry additive tags, 842 carry an ingredient list at all.
+- `build_off_additives.py` turns that into rows: OFF additive tags normalised to our E-numbers, plus additive names (English or Arabic) matched inside the ingredient list with our own dictionary. Only E-numbers present in `additives` can be written; foods that already had rows are left alone.
+- `apply_off_additives.py` writes them (1,285 rows) and logs every insert in `food_fill_undo` with field `food_additives` and the OFF product page as source_url. Nothing existing is overwritten.
+- Result: 458 foods carry additive rows (was 75). 376 have at least one additive in an ultra-processing class, 82 only in the manufactured classes, 5,094 still have no ingredient evidence.
+- Dictionary gaps seen in the OFF tags, most common first: E160 (60), E150 (33), E142 (15), E144 (11), E492 (10), E319 (8), E428 (6), E316, E472, E290, E152, E385. These are real additive hits we cannot record until the dictionary covers them.
