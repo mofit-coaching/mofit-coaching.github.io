@@ -230,3 +230,9 @@ Rebuilding against every barcoded food (not only foods with no rows) added 153 m
 
 ## Label images (first read, Dec 24)
 Carrefour product pages carry back-label photos as extra gallery images (`_1.jpg` … `_5.jpg` on cdn.mafrservices.com), but the CDN refuses plain downloads (53-byte HTML stub), so labels are read in the browser as a screenshot of the image URL. First read: Bisco Misr wafer with vanilla filling, barcode 6222001100570, image https://cdn.mafrservices.com/pim-content/EGY/media/product/622318/1724679604/622318_1.jpg — the printed ingredients give E322 (soy lecithin emulsifier), E503ii (ammonium bicarbonate) and E500ii (sodium bicarbonate) as raising agents; the label also states it contains no preservatives or added colours. Rows written for food 3017, logged in food_fill_undo with the image URL. Record kept in `data/labels/bisco_misr_wafer_vanilla.json`.
+
+## Label reads table
+`food_label_reads` (sql/food_label_reads.sql) records every label image actually read: barcode, food_id, the image URL, whether the label showed any additive, the E-numbers, and a note. Clean reads are recorded too, so the same label is never read twice and a food can be called كامل on evidence rather than staying غير من معروف by default.
+
+## Candidate scarcity (Dec 24)
+Ranking by how often a food is logged is not yet possible: `meal_items` holds 25 rows. Ranking by the retailer's best-seller pages instead gave 34 products, of which one was in our gap set; a 110-product harvest across our top gap brands (Juhayna, Zero, Lychee, Nestlé, Heinz, Abu Auf, Almarai, Lino, Domty, Yopolis, Breadfast, Rich Bake) gave two. Our gap rows are mostly Open Food Facts entries whose barcodes Carrefour does not stock, so retailer crawling has a very low yield per page. OFF's own image fields returned 882 product photos but zero ingredient-image URLs for the same barcodes.
