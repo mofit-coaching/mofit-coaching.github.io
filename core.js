@@ -171,8 +171,7 @@ function microRow(name, r, unit="جم"){
   return `<div class="micro"><span class="micro-l">${name}${part?` <span class="part-chip" title="فيه صنف مسجّل من غير القيمة دي">ناقص</span>`:""}</span><b class="num">${val}</b> <span class="muted">${unit}</span></div>`;
 }
 function microStrip(items){
-  /* fibre sits beside the two the app already ran; a missing value makes it a floor, never a zero */
-  return `<div class="micro-strip">${microRow("دهون مشبعة", microTotal(items,"sat_fat_g"))}${microRow("سكريات كلية", microTotal(items,"sugar_g"))}${microRow("ألياف", microTotal(items,"fiber_g"))}</div>`;
+  return `<div class="micro-strip">${microRow("دهون مشبعة", microTotal(items,"sat_fat_g"))}${microRow("سكريات كلية", microTotal(items,"sugar_g"))}</div>`;
 }
 /* A day's targets after the carb cycle (carbcycle.js) has had its say.
    With no cycle saved this is exactly targets(p,dt), so nothing moves for anyone else. */
