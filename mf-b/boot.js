@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: boot (build 20261225-ship1) */
+/* MOFIT screen bundle: boot (build 20261225-ship2) */
 
 /* ---- mf-v11.js ---- */
 ;/* ======================================================================
