@@ -137,3 +137,12 @@ html.ii.ii-light #instGo *{color:#14110D!important}
    fill, ink label, in both themes: a cold blue button is not in his palette, and
    white on the ember fill is 3.2:1 while ink on it is 5.8:1. */
 html.ii pwa-install{--mofit-accent:#F2620A;--mofit-accent-ink:#14110D}
+
+/* THE GREY VEIL (his 1:43pm screenshot, client home, dark, 1366x768).
+   The typo pass (mf-typo.css:18) lifts the page grain to opacity .55 with
+   !important so the grain stays visible. On the dark page body::after is white
+   noise in mix-blend-mode:screen, so .55 screens a flat grey film over the whole
+   sheet: every panel, the grid and the glow all read washed out. Back to the
+   subtle .07 the ink theme asks for, dark only. Light keeps its multiply layer
+   untouched, and the mf-boot / mf-glass horizon lines keep their own opacity. */
+html.ii:not(.ii-light):not(.mf-boot):not(.mf-glass) body::after{opacity:.09!important}
