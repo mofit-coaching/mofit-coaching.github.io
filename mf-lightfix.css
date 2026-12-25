@@ -142,7 +142,9 @@ html.ii pwa-install{--mofit-accent:#F2620A;--mofit-accent-ink:#14110D}
    The typo pass (mf-typo.css:18) lifts the page grain to opacity .55 with
    !important so the grain stays visible. On the dark page body::after is white
    noise in mix-blend-mode:screen, so .55 screens a flat grey film over the whole
-   sheet: every panel, the grid and the glow all read washed out. Back to the
-   subtle .07 the ink theme asks for, dark only. Light keeps its multiply layer
-   untouched, and the mf-boot / mf-glass horizon lines keep their own opacity. */
+   sheet: every panel, the grid and the glow all read washed out. Back to a
+   subtle grain in dark: the ink theme's own layer is .07, and .09 keeps the
+   grain faintly visible the way the typo pass wanted it without the film.
+   Light keeps its multiply layer untouched, and the mf-boot / mf-glass horizon
+   lines keep their own opacity (that is why they are excluded here). */
 html.ii:not(.ii-light):not(.mf-boot):not(.mf-glass) body::after{opacity:.09!important}
