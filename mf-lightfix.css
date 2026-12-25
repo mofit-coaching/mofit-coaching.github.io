@@ -82,3 +82,11 @@ html body[data-mood="recovery"]{
 }
 html body[data-mood="recovery"] .btn.primary,
 html body[data-mood="recovery"] .btn.primary *{color:#14110D!important}
+
+/* --- 5. no colour flash while the app is booting ------------------------ */
+/* mf-b2-forge pins every primary button ember while <html> carries mf-boot,
+   then brand.css's mood rule takes over: the button changes colour a moment
+   after load. Using the mood gradient in both states removes the flash, and
+   the ember fallback keeps the login screen exactly as it was (no mood set). */
+html.ii.mf-boot .btn.primary,
+html.ii.mf-boot .btn.acc{background:linear-gradient(135deg,var(--mood-g1,#F97316),var(--mood-g2,#FFB347))!important;border-color:transparent!important}
