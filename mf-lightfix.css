@@ -1,0 +1,57 @@
+/* mf-lightfix.css - 2026-12-25
+   Two fixes, no layout moves.
+   1. Light mode. mf-2080.css and mf-b2-forge.css pin a near-black page and grid
+      on <html> with !important, so the app own ii-light palette never reached the
+      screen. Those page backgrounds are scoped to dark below, which lets the light
+      theme through; the few components built dark-first are re-pointed under it.
+   2. The ink sketch (canvas.st-top) sat at z-index 60 over every card, so stat
+      cards and client rows were read on top of it. It now sits behind the content
+      and card surfaces are opaque, so nothing readable has the sketch under it in
+      either theme. */
+
+/* --- 1. the sketch goes behind the content ------------------------------ */
+html:has(#appView:not(.hidden)) canvas.st-top{z-index:0!important}
+html.ii #main .card,
+html.ii #main .grid3.inbst.cs4,
+html.ii #main .grid4.inbst{position:relative;z-index:2}
+html.ii:not(.ii-light) #main .card,
+html.ii:not(.ii-light) #main .grid3.inbst.cs4,
+html.ii:not(.ii-light) #main .grid4.inbst{background-color:#0A0E16!important}
+
+/* --- 2. light mode ------------------------------------------------------ */
+html.ii-light .mf80-env,
+html.ii-light .mf80-sky{display:none!important}
+html.ii.ii-light.mf80 body,
+html.ii.ii-light.mf-boot body{background:#F3EEE3!important;background-image:none!important;color:#14110D!important}
+html.ii.ii-light #main .card,
+html.ii.ii-light #main .grid3.inbst.cs4,
+html.ii.ii-light #main .grid4.inbst{background-image:none!important;background-color:#FFFDF8!important;border-color:rgba(20,17,13,.12)!important;color:#14110D!important}
+html.ii.ii-light #main .stat{background-color:transparent!important;background-image:none!important;color:#14110D!important;border-color:rgba(20,17,13,.10)!important}
+html.ii.ii-light.mf80 #main .stat.acc,
+html.ii.ii-light.mf80 #main .stat.acc:hover{background:#F2620A!important;background-image:linear-gradient(135deg,#FF8A3D,#F2620A)!important;border-color:rgba(20,17,13,.14)!important}
+html.ii.ii-light #main .stat .l,
+html.ii.ii-light #main .stat .s,
+html.ii.ii-light #main .stat .v,
+html.ii.ii-light #main .stat .num{color:#14110D!important}
+html.ii.ii-light #main .stat.acc .l,
+html.ii.ii-light #main .stat.acc .s{color:rgba(255,255,255,.95)!important}
+html.ii.ii-light #main .stat.acc .v,
+html.ii.ii-light #main .stat.acc .num,
+html.ii.ii-light #main .stat.acc .icx{color:#fff!important}
+html.ii.ii-light #main .ty-hero{color:#14110D!important}
+html.ii.ii-light #main small{color:#5B5449!important}
+html.ii.ii-light #main .pill{background:rgba(20,17,13,.05)!important;color:#3B342A!important;border-color:rgba(20,17,13,.16)!important}
+html.ii.ii-light #main .pill *,
+html.ii.ii-light #main .pill .icx{color:#3B342A!important}
+html.ii.ii-light #main .pill.acc-soft{background:rgba(232,90,12,.12)!important;color:#8F3505!important}
+html.ii.ii-light #main .pill.acc-soft *,
+html.ii.ii-light #main .pill.acc-soft .icx{color:#8F3505!important}
+html.ii.ii-light #main .btn.navy{background:#14110D!important;border-color:#14110D!important}
+html.ii.ii-light #main .btn.navy,
+html.ii.ii-light #main .btn.navy *{color:#F7F4EC!important}
+html.ii.ii-light #main .btn.primary{background:#F2620A!important;border-color:#F2620A!important}
+html.ii.ii-light #main .btn.primary,
+html.ii.ii-light #main .btn.primary *{color:#14110D!important}
+html.ii.ii-light #main .btn:not(.navy):not(.primary){background:transparent!important;border-color:rgba(20,17,13,.22)!important}
+html.ii.ii-light #main .btn:not(.navy):not(.primary),
+html.ii.ii-light #main .btn:not(.navy):not(.primary) *{color:#14110D!important}
