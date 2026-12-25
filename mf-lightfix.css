@@ -46,9 +46,9 @@ html.ii.ii-light #main .pill .icx{color:#3B342A!important}
 html.ii.ii-light #main .pill.acc-soft{background:rgba(232,90,12,.12)!important;color:#8F3505!important}
 html.ii.ii-light #main .pill.acc-soft *,
 html.ii.ii-light #main .pill.acc-soft .icx{color:#8F3505!important}
-html.ii.ii-light #main .btn.navy{background:#14110D!important;border-color:#14110D!important}
+html.ii.ii-light #main .btn.navy{background:transparent!important;border-color:rgba(20,17,13,.28)!important;box-shadow:none!important}
 html.ii.ii-light #main .btn.navy,
-html.ii.ii-light #main .btn.navy *{color:#F7F4EC!important}
+html.ii.ii-light #main .btn.navy *{color:#14110D!important}
 html.ii.ii-light #main .btn.primary{background:#F2620A!important;border-color:#F2620A!important}
 html.ii.ii-light #main .btn.primary,
 html.ii.ii-light #main .btn.primary *{color:#14110D!important}
