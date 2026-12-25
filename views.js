@@ -1177,15 +1177,64 @@ function weightTrendCard(B,p){
     <div class="wt-row"><b class="num">${fmt(t.last,1)}</b><span>كجم (متوسط)</span><span class="pill ${t.kind==="warn"?"acc":"acc-soft"}">${t.rate>0?"▲":"▼"} ${fmt(Math.abs(t.rate),2)} كجم/أسبوع</span></div>
     <p class="wt-v">${t.kind==="warn"?"⚠ ":"✅ "}${t.text}</p>${lineChart(t.MA,"كجم","#F97316")}</div>`;
 }
+/* Every circumference the app records, in one list: the professional screen and the
+   simple one write the same body_logs columns, so moving a client between the two
+   modes keeps every number and the same history. Side-specific sites carry _r/_l. */
+const MF_MEAS_FIELDS=[["weight","⚖ الوزن","كجم"],["neck","الرقبة","سم"],["shoulders","الأكتاف","سم"],["chest","الصدر","سم"],["waist","الوسط","سم"],["belly","البطن","سم"],["hips","الأرداف","سم"],["arm_r","الذراع يمين","سم"],["arm_l","الذراع شمال","سم"],["forearm_r","الساعد يمين","سم"],["forearm_l","الساعد شمال","سم"],["thigh_r","الفخذ يمين","سم"],["thigh_l","الفخذ شمال","سم"],["calf_r","السمانة يمين","سم"],["calf_l","السمانة شمال","سم"],["bodyfat","الدهون","%"]];
+/* the estimate needs the neck and the waist (and the hips for women) plus height;
+   it is shown as «تقدير» and is never stored as if it were a measurement. */
+function mfBfEstimate(p,r){
+  const h=+(p&&p.height_cm), neck=+(r&&r.neck), waist=+(r&&r.waist), hips=+(r&&r.hips);
+  if(!(h>100)||!(neck>0)||!(waist>0)) return null;
+  const female=/أنثى|انثى|female/i.test((p&&p.sex)||"");
+  let v=null;
+  if(female){ const d=waist+hips-neck; if(!(hips>0)||d<=0) return null; v=495/(1.29579-0.35004*Math.log10(d)+0.22100*Math.log10(h))-450; }
+  else { const d=waist-neck; if(d<=0) return null; v=495/(1.0324-0.19077*Math.log10(d)+0.15456*Math.log10(h))-450; }
+  if(!isFinite(v)||v<2||v>70) return null;
+  return Math.round(v*10)/10;
+}
+/* A client who recorded a single arm or thigh before today keeps that number on
+   screen, as its own row marked as an old single measurement: data already
+   recorded must never disappear from view because the screen changed shape. */
+function mfLegacyRows(B){
+  B=B||[];
+  const any=k=>B.some(r=>r[k]!=null&&r[k]!=="");
+  const side=(a,b)=>B.some(r=>(r[a]!=null&&r[a]!=="")||(r[b]!=null&&r[b]!==""));
+  const out=[];
+  if(any("arm")&&!side("arm_r","arm_l")) out.push(["arm","الذراع (قياس قديم)","سم"]);
+  if(any("thigh")&&!side("thigh_r","thigh_l")) out.push(["thigh","الفخذ (قياس قديم)","سم"]);
+  return out;
+}
+/* the same two numbers, as one line under the field grid on the professional screen */
+function mfLegacyLine(B){
+  const L=mfLegacyRows(B); if(!L.length) return "";
+  const parts=L.map(([k,l,u])=>{ const rows=(B||[]).filter(r=>r[k]!=null&&r[k]!=="").sort((a,b)=>(+a.week||0)-(+b.week||0)); const last=rows[rows.length-1];
+    return `${l}: <b class="num">${fmt(+last[k],1)}</b> ${u}${rows.length>1?` <small>(آخر قياس، ${rows.length} مرات)</small>`:""}`; });
+  return `<p class="hint" style="margin:10px 2px 0">📏 ${parts.join(" · ")}</p>`;
+}
+/* shoulder-to-waist and waist-to-hip, worked out from the numbers already entered */
+function mfRatioStrip(p,r){
+  r=r||{}; const g=k=>{ const v=+r[k]; return v>0?v:null; };
+  const sh=g("shoulders"), wa=g("waist"), hi=g("hips"), bf=mfBfEstimate(p,r);
+  const sw=(sh&&wa)?sh/wa:null, wh=(wa&&hi)?wa/hi:null;
+  if(sw===null&&wh===null&&bf===null) return "";
+  const female=/أنثى|انثى|female/i.test((p&&p.sex)||"");
+  return `<div class="grid3 mf-ratio" style="margin-top:12px">
+    <div class="stat"><div class="l">كتف ÷ وسط</div><div class="v num">${sw===null?"—":fmt(sw,2)}</div><div class="s">محسوبة</div></div>
+    <div class="stat"><div class="l">وسط ÷ أرداف</div><div class="v num">${wh===null?"—":fmt(wh,2)}</div><div class="s">محسوبة</div></div>
+    <div class="stat"><div class="l">الدهون <span class="pill">تقدير</span></div><div class="v num">${bf===null?"—":fmt(bf,1)+"%"}</div><div class="s">من ${female?"الرقبة والوسط والأرداف":"الرقبة والوسط"} والطول</div></div></div>`;
+}
 async function viewMeasures(el){
   const p=S.client, { data } = await sb.from("body_logs").select("*").eq("client_id",p.id).order("week");
   const B=data||[], wk=currentWeek(p), sel=S.bodyWeek ?? (B.find(b=>b.week===0)?wk:0);
   const cur=B.find(b=>b.week===sel)||{}, start=B.find(b=>b.week===0)||{};
-  const F=[["weight","⚖ الوزن","كجم"],["waist","الوسط","سم"],["neck","الرقبة","سم"],["chest","الصدر","سم"],["arm","الذراع","سم"],["thigh","الفخذ","سم"],["hips","الأرداف","سم"],["bodyfat","الدهون","%"]];
+  const F=MF_MEAS_FIELDS;
   el.innerHTML=`<div class="card"><div class="card-h"><div class="ic dark">📏</div><h2>القياسات الأسبوعية<small>مرة في الأسبوع – نفس اليوم والتوقيت</small></h2></div>
       ${blockNavHTML(sel||1,p)}<div class="scroller">${[0,...planWeekList(p,sel||wk||1)].map(i=>`<button class="chip ${sel===i?"on":""} ${wk===i&&i?"cur":""}" data-w="${i}">${i?"أسبوع "+i:"البداية"}${B.find(b=>b.week===i&&b.weight)?" ✓":""}</button>`).join("")}</div>
       <div class="grid2" style="margin-top:12px"><label class="f">📅 التاريخ${typeof mfDateField==="function"?mfDateField("mDate",cur.log_date??today(),"تاريخ القياس",`data-k="log_date"`):djField(`<input type="date" data-k="log_date" value="${esc(cur.log_date??today())}">`,cur.log_date??today())}</label>
       ${F.map(([k,l,u])=>{ const d=sel&&start[k]&&cur[k]?cur[k]-start[k]:null; return `<label class="f">${l} (${u})<input inputmode="decimal" data-k="${k}" value="${esc(cur[k]??"")}">${d!==null?`<span class="pill ${d<0?"acc-soft":""}" style="margin-top:4px">${d>0?"▲":"▼"} ${fmt(Math.abs(d),1)} منذ البداية</span>`:""}</label>`; }).join("")}</div>
+      ${mfLegacyLine(B)}
+      ${mfRatioStrip(p,cur)}
       <label class="f">ملاحظات<textarea rows="2" data-k="notes">${esc(cur.notes??"")}</textarea></label>
       <button class="btn primary block" id="bSave">حفظ ${sel?"الأسبوع "+sel:"قياسات البداية"}</button></div>
     ${window.DigitalTwin?DigitalTwin.cardHTML(p,B):""}

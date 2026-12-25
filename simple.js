@@ -16,7 +16,7 @@
 if(window.__mfSimple) return; window.__mfSimple=1;
 
 /* the four screens a beginner actually needs, in plain Egyptian Arabic */
-const SIMPLE_TABS=[["home","النهارده"],["train","تمريني"],["food","أكلي"],["habits","يومي"]];
+const SIMPLE_TABS=[["home","النهارده"],["train","تمريني"],["food","أكلي"],["habits","يومي"],["body","قياساتي"]];
 
 /* what simple mode hides, per screen. Everything else stays exactly where it is. */
 const HIDE={
@@ -131,6 +131,103 @@ function paint(){
   }
 }
 
+/* ======================================================================
+   MEASUREMENTS (القياسات)
+   One store, not two: this screen reads and writes the same body_logs row the
+   professional screen uses (client_id + week), so a client moved between the
+   two modes keeps every number he already entered and the same history.
+   ====================================================================== */
+const MF_MEAS_ONE=[["weight","الوزن","كجم"],["neck","الرقبة","سم"],["shoulders","الأكتاف","سم"],["chest","الصدر","سم"],["waist","الوسط","سم"],["belly","البطن","سم"],["hips","الأرداف","سم"]];
+const MF_MEAS_SIDE=[["arm","الدراع"],["forearm","الساعد"],["thigh","الفخد"],["calf","السمانة"]];
+const MF_MEAS_ROWS=MF_MEAS_ONE.map(x=>[x[0],x[1],x[2]]).concat(MF_MEAS_SIDE.reduce((a,s)=>a.concat([[s[0]+"_r",s[1]+" يمين","سم"],[s[0]+"_l",s[1]+" شمال","سم"]]),[]));
+const MF_MEAS_KEYS=MF_MEAS_ROWS.map(x=>x[0]);
+
+const MEAS_CSS=`
+.mfs-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;margin:0 0 10px;padding:11px 13px;border-radius:18px;background:var(--c30-tint);border:1px solid var(--line)}
+.mfs-pair .mfs-pl{grid-column:1/-1;font:800 15px/1.2 var(--disp);color:inherit}
+.mfs-pair label.f{margin:0}
+.mfs-r{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line)}
+.mfs-r:last-child{border-bottom:0}
+.mfs-r .mfs-n{font-size:14.5px;color:inherit}
+.mfs-r b{font-size:16.5px;color:inherit}
+.mfs-r b small{font-size:11px;opacity:.6;margin-inline-start:3px}
+.mfs-d{font:700 13px/1 var(--font-num,system-ui);color:var(--acc);min-width:58px;text-align:end}
+.mfs-sp{display:inline-flex;align-items:flex-end;gap:3px;height:24px;min-width:34px;justify-content:flex-end}
+.mfs-sp i{display:block;width:5px;border-radius:3px;background:linear-gradient(180deg,var(--acc2,#FF8A3D),var(--acc))}
+.mfs-empty{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:18px;background:var(--acc-soft);border:1px dashed var(--acc-line);margin-bottom:14px}
+.mfs-empty b{font:800 15px/1.45 var(--disp);color:inherit}
+.mfs-empty p{margin:3px 0 0;font-size:13.5px;line-height:1.7;color:inherit;opacity:.82}
+.mfs-note{margin:10px 2px 0;font-size:12.5px;line-height:1.7;opacity:.7}
+`;
+function measCSS(){ if(document.getElementById("mfSimpleMeasCSS")) return; const s=document.createElement("style"); s.id="mfSimpleMeasCSS"; s.textContent=MEAS_CSS; document.head.appendChild(s); }
+function measSeries(B,k){ return (B||[]).map(r=>({w:r.week,y:r[k]==null?null:+r[k]})).filter(p=>p.y>0); }
+function measSpark(pts){
+  if(!pts||pts.length<2) return "";
+  const v=pts.slice(-8).map(p=>p.y), mx=Math.max.apply(null,v), mn=Math.min.apply(null,v), span=(mx-mn)||1;
+  return `<span class="mfs-sp">${v.map(y=>`<i style="height:${Math.round(5+(y-mn)/span*19)}px"></i>`).join("")}</span>`;
+}
+function measTrendHTML(B){
+  /* an arm or thigh recorded before today, as a single number, keeps its own row:
+     nothing he already recorded disappears because the screen changed shape */
+  const rows=MF_MEAS_ROWS.concat(typeof mfLegacyRows==="function"?mfLegacyRows(B):[]);
+  return rows.map(([k,l,u])=>{ const S2=measSeries(B,k); if(!S2.length) return "";
+    const last=S2[S2.length-1].y, first=S2[0].y, d=S2.length>1?last-first:null;
+    return `<div class="mfs-r"><span class="mfs-n">${l}</span><b class="num">${fmt(last,1)}<small>${u}</small></b>${d===null?`<span class="mfs-d"></span>`:`<span class="mfs-d">${d>0?"▲":"▼"} ${fmt(Math.abs(d),1)}</span>`}${measSpark(S2)}</div>`; }).join("");
+}
+/* a week already has numbers in it: never replace them without saying so */
+function mfAskUpdate(prevDate){
+  return new Promise(function(res){
+    if(typeof openSheet!=="function"){ res(confirm("فيه قياس محفوظ الأسبوع ده. تحب تحدّثه بالأرقام الجديدة؟")); return; }
+    try{
+      openSheet(`<div class="onb"><h3>فيه قياس محفوظ الأسبوع ده</h3><p>آخر قياس محفوظ بتاريخ ${esc(typeof dAr==="function"?dAr(prevDate):(prevDate||""))}. لو حفظت دلوقتي، الأرقام الجديدة هتاخد مكانه.</p>
+        <button class="btn primary block" id="mfMeYes">حدّث القياس المحفوظ</button>
+        <button class="btn ghost block" id="mfMeNo" style="margin-top:6px">رجوع من غير حفظ</button></div>`);
+    }catch(e){ res(confirm("فيه قياس محفوظ الأسبوع ده. تحب تحدّثه بالأرقام الجديدة؟")); return; }
+    var y=document.getElementById("mfMeYes"), n=document.getElementById("mfMeNo");
+    if(y) y.onclick=function(){ try{closeSheet();}catch(e){} res(true); };
+    if(n) n.onclick=function(){ try{closeSheet();}catch(e){} res(false); };
+  });
+}
+async function mfSimpleMeasures(el){
+  measCSS();
+  const p=S.client; if(!p||!el) return;
+  const wk=currentWeek(p);
+  const { data } = await sb.from("body_logs").select("*").eq("client_id",p.id).order("week");
+  if(!el.isConnected) return;
+  const B=(data||[]).slice().sort((a,b)=>(+a.week||0)-(+b.week||0));
+  const cur=B.find(r=>+r.week===+wk)||{};
+  const any=B.some(r=>MF_MEAS_KEYS.some(k=>r[k]!=null));
+  const inp=k=>`<input inputmode="decimal" data-m="${k}" value="${cur[k]==null?"":esc(cur[k])}" placeholder="—">`;
+  el.innerHTML=`
+    ${any?"":`<div class="mfs-empty"><span style="font-size:22px">📏</span><div><b>لسه مفيش قياسات محفوظة</b><p>قيس نفسك بالشريط من غير ما تشدّه، واملا اللي تقدر عليه. سيب أي خانة فاضية لو مش عارفها.</p></div></div>`}
+    <div class="card"><div class="card-h"><div class="ic dark">📏</div><h2>قياساتك<small>مرة في الأسبوع – نفس اليوم ونفس الوقت</small></h2></div>
+      <div class="grid2"><label class="f">📅 التاريخ${typeof mfDateField==="function"?mfDateField("smDate",cur.log_date??today(),"تاريخ القياس",`data-m="log_date"`):djField(`<input type="date" data-m="log_date" value="${esc(cur.log_date??today())}">`,cur.log_date??today())}</label>
+      ${MF_MEAS_ONE.map(([k,l,u])=>`<label class="f">${l} (${u})${inp(k)}</label>`).join("")}</div>
+      <div style="margin-top:14px">${MF_MEAS_SIDE.map(([k,l])=>`<div class="mfs-pair"><span class="mfs-pl">${l}</span><label class="f">يمين (سم)${inp(k+"_r")}</label><label class="f">شمال (سم)${inp(k+"_l")}</label></div>`).join("")}</div>
+      ${typeof mfRatioStrip==="function"?mfRatioStrip(p,cur):""}
+      <button class="btn primary block" id="smSave" style="margin-top:14px">حفظ القياسات</button>
+      <p class="mfs-note">بيتحفظ مع تاريخه على حسابك، والكوتش بيشوف نفس الأرقام.</p></div>
+    ${any?`<div class="card"><div class="card-h"><div class="ic acc">📈</div><h2>الفرق من أول قياس<small>آخر رقم مسجّل وتغيّره</small></h2></div>${measTrendHTML(B)}</div>`:""}`;
+  if(typeof mfWireDateField==="function") mfWireDateField(el,"smDate",{title:"تاريخ القياس"});
+  const save=$("#smSave");
+  if(save) save.onclick=async()=>{
+    const v=k=>{ const n=el.querySelector(`[data-m="${k}"]`); return n?num(n.value):null; };
+    const rec={client_id:p.id,week:wk,log_date:v("log_date")?String(el.querySelector('[data-m="log_date"]').value):today(),updated_at:new Date().toISOString()};
+    MF_MEAS_KEYS.forEach(k=>rec[k]=v(k));
+    /* one row per week: if that week already holds numbers, ask before replacing them */
+    if(cur && cur.week!=null && MF_MEAS_KEYS.some(k=>cur[k]!=null)){
+      const ok=await mfAskUpdate(cur.log_date);
+      if(!ok) return;
+    }
+    save.disabled=true;
+    const { error, queued } = await dbWrite({op:"upsert",table:"body_logs",row:rec,onConflict:"client_id,week"});
+    save.disabled=false;
+    if(error) return toast(error.message);
+    toast(queued?"📴 اتحفظ على الموبايل":"✓ اتحفظ");
+    if(!queued) mfSimpleMeasures(el);
+  };
+}
+
 /* ---- fewer screens: the same nav, filtered and renamed in plain Arabic ---- */
 try{
   const _tabs=tabs;
@@ -146,6 +243,12 @@ try{
   const _render=render;
   render=function(){ const r=_render.apply(this,arguments); try{ paint(); }catch(e){} return r; };
 }catch(e){}
+/* the body tab in simple mode is this screen, not the professional one */
+try{
+  const _viewBody=viewBody;
+  viewBody=function(el){ if(simpleOn()) return mfSimpleMeasures(el); return _viewBody.apply(this,arguments); };
+}catch(e){}
+
 try{
   const _openClient=openClient;
   openClient=async function(){ const r=await _openClient.apply(this,arguments); try{ paint(); }catch(e){} return r; };

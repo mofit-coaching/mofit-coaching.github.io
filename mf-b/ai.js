@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: ai (build 20261225-ship7) */
+/* MOFIT screen bundle: ai (build 20261225-meas5) */
 
 /* ---- aichat.js ---- */
 ;/* ======================================================================

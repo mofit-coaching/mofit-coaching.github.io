@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: form (build 20261225-ship7) */
+/* MOFIT screen bundle: form (build 20261225-meas5) */
 
 /* ---- formlab.js ---- */
 ;/* ======================================================================
