@@ -1184,14 +1184,29 @@ const MF_MEAS_FIELDS=[["weight","⚖ الوزن","كجم"],["neck","الرقبة
 /* the estimate needs the neck and the waist (and the hips for women) plus height;
    it is shown as «تقدير» and is never stored as if it were a measurement. */
 function mfBfEstimate(p,r){
-  const h=+(p&&p.height_cm), neck=+(r&&r.neck), waist=+(r&&r.waist), hips=+(r&&r.hips);
-  if(!(h>100)||!(neck>0)||!(waist>0)) return null;
+  const h=+(p&&p.height_cm), neck=+(r&&r.neck), waist=+(r&&r.waist), hips=+(r&&r.hips), belly=+(r&&r.belly);
+  if(!(h>100)||!(neck>0)) return null;
   const female=/أنثى|انثى|female/i.test((p&&p.sex)||"");
   let v=null;
-  if(female){ const d=waist+hips-neck; if(!(hips>0)||d<=0) return null; v=495/(1.29579-0.35004*Math.log10(d)+0.22100*Math.log10(h))-450; }
-  else { const d=waist-neck; if(d<=0) return null; v=495/(1.0324-0.19077*Math.log10(d)+0.15456*Math.log10(h))-450; }
+  if(female){
+    /* women: the natural waist, per the Navy protocol */
+    if(!(waist>0)) return null;
+    const d=waist+hips-neck; if(!(hips>0)||d<=0) return null; v=495/(1.29579-0.35004*Math.log10(d)+0.22100*Math.log10(h))-450;
+  } else {
+    /* men: the abdominal circumference at the navel, which is what البطن records;
+       waist is only the fallback when no belly number was taken */
+    const ab=belly>0?belly:waist;
+    if(!(ab>0)) return null;
+    const d=ab-neck; if(d<=0) return null; v=495/(1.0324-0.19077*Math.log10(d)+0.15456*Math.log10(h))-450;
+  }
   if(!isFinite(v)||v<2||v>70) return null;
   return Math.round(v*10)/10;
+}
+/* which circumference the estimate used, for the line under it */
+function mfBfSource(p,r){
+  const female=/أنثى|انثى|female/i.test((p&&p.sex)||"");
+  if(female) return "الرقبة والوسط والأرداف";
+  return (+(r&&r.belly)>0) ? "الرقبة والبطن" : "الرقبة والوسط";
 }
 /* A client who recorded a single arm or thigh before today keeps that number on
    screen, as its own row marked as an old single measurement: data already
@@ -1222,7 +1237,7 @@ function mfRatioStrip(p,r){
   return `<div class="grid3 mf-ratio" style="margin-top:12px">
     <div class="stat"><div class="l">كتف ÷ وسط</div><div class="v num">${sw===null?"—":fmt(sw,2)}</div><div class="s">محسوبة</div></div>
     <div class="stat"><div class="l">وسط ÷ أرداف</div><div class="v num">${wh===null?"—":fmt(wh,2)}</div><div class="s">محسوبة</div></div>
-    <div class="stat"><div class="l">الدهون <span class="pill">تقدير</span></div><div class="v num">${bf===null?"—":fmt(bf,1)+"%"}</div><div class="s">من ${female?"الرقبة والوسط والأرداف":"الرقبة والوسط"} والطول</div></div></div>`;
+    <div class="stat"><div class="l">الدهون <span class="pill">تقدير</span></div><div class="v num">${bf===null?"—":fmt(bf,1)+"%"}</div><div class="s">من ${mfBfSource(p,r)} والطول</div></div></div>`;
 }
 async function viewMeasures(el){
   const p=S.client, { data } = await sb.from("body_logs").select("*").eq("client_id",p.id).order("week");
