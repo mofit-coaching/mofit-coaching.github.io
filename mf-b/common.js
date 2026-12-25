@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: common (build 20261225-ship2) */
+/* MOFIT screen bundle: common (build 20261225-ship3) */
 
 /* ---- alive.js ---- */
 ;(()=>{function ready(){document.querySelectorAll('.login-art .logo-big').forEach(e=>{function mount(){if(e.querySelector(':scope > .mf-m'))return;['aura','m','f','t'].forEach(n=>{let s=document.createElement('span');s.className='mf-'+n;s.setAttribute('aria-hidden','true');e.append(s)});e.classList.add('mf-alive')}new MutationObserver(mount).observe(e,{childList:true});mount()})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);else ready()})();
@@ -13,7 +13,7 @@
    shell is worse than showing a stale page, and a blank screen after a theme
    change is the worst possible moment for it. */
 (function(){
-  var BUILD="20261225-ship2";
+  var BUILD="20261225-ship3";
   window.MOFIT_BUILD=BUILD;
   function stamp(){
     if(document.getElementById("mfBuild")||!document.body) return;
