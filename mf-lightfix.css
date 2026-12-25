@@ -107,3 +107,15 @@ html.ii.ii-light .sheet-card p,
 html.ii.ii-light .sheet-card small,
 html.ii.ii-light .sheet-card b{color:#14110D!important;-webkit-text-fill-color:#14110D!important}
 html.ii.ii-light .sheet-card .onb-step{background:#FDEBD8!important;color:#8F3505!important;-webkit-text-fill-color:#8F3505!important}
+
+/* --- 7. the client's "today" rows --------------------------------------- */
+/* mf-v11.css builds these dark-first: cream type on a white hairline, with
+   the tick on a white wash. On the cream card that reads 1.03:1, so the row
+   labels were invisible in light mode. Same fix as the sheet: ink type, a
+   warm hairline, a soft tick. The dark theme keeps its own values. */
+html.ii.ii-light #main .card.today{--v11-text:#14110D;--v11-dim:#5B5449;--v11-line:rgba(20,17,13,.14)}
+html.ii.ii-light #main .card.today .todo,
+html.ii.ii-light #main .card.today .todo b{color:#14110D!important}
+html.ii.ii-light #main .card.today .todo small,
+html.ii.ii-light #main .card.today .todo .go{color:#5B5449!important}
+html.ii.ii-light #main .card.today .todo .tick{background:rgba(20,17,13,.06)!important;color:#14110D!important}
