@@ -12,7 +12,12 @@ until its bundle is rebuilt. This is that rebuild.
 
 The build id lives in six places and they must agree, so --tag rewrites all six:
 build.json, sw.js (V), selfheal.js (BUILD), mf-load.js (V), the mf-load.js?v=
-tag in index.html, and the header of every bundle.
+tag in index.html, and the header of every bundle. It also rewrites the ?v= tags
+on the URLs inside sw.js's SHELL0/SHELL_CORE precache lists: a cold offline open
+only finds a bundle in the cache when the precached URL is the one the loader
+asks for, so a stale tag there means an app that boots online and not offline.
+After every run the shell lists are audited, and any URL still carrying a build
+id other than the current one stops the build with a non-zero exit.
 
 Run check-bundles.py after this, and before any merge.
 """
@@ -75,7 +80,7 @@ def build_bundle(name, files, build):
     return head + "\n" + "\n\n".join(blocks), used
 
 
-def bump(build_id, loader):
+def bump(build_id, loader, old_id):
     """Rewrite the build id in every place that carries one."""
     changed = []
 
@@ -101,6 +106,18 @@ def bump(build_id, loader):
         write(LOADER, new_loader)
         changed.append("mf-load.js")
 
+    # the precache lists carry the id on every URL (?v=...), and the loader asks
+    # for the same shape; leave them behind and offline open misses the cache
+    shell = os.path.join(ROOT, "sw.js")
+    text = read(shell)
+    # any date-shaped id on a shell JS URL is ours to correct, not only the previous
+    # one: a tag left two builds behind heals here instead of failing the audit
+    new_shell, n_shell = re.subn(r"(\.js\?v=)\d{8}-[A-Za-z0-9.]+(?=[\"'])",
+                                 lambda m: m.group(1) + build_id, text)
+    if n_shell:
+        write(shell, new_shell)
+        changed.append("sw.js shell tags (%d)" % n_shell)
+
     index = os.path.join(ROOT, "index.html")
     text = read(index)
     new, n = re.subn(r"(mf-load\.js\?v=)[^\"']+", lambda m: m.group(1) + build_id, text)
@@ -111,9 +128,40 @@ def bump(build_id, loader):
     return changed
 
 
+def shell_tag_problems(build_id):
+    """Every URL in sw.js's SHELL0/SHELL_CORE that carries a build id must carry
+    the current one. Anything else is a cold-offline miss waiting to happen."""
+    path = os.path.join(ROOT, "sw.js")
+    if not os.path.exists(path):
+        return []
+    text = read(path)
+    problems = []
+    count = 0
+    for name in ("SHELL0", "SHELL_CORE"):
+        m = re.search(r"const " + name + r"=\[(.*?)\];", text, re.S)
+        if not m:
+            continue
+        for url in re.findall(r'"([^"]+)"', m.group(1)):
+            # only JS is versioned by the build id. Stylesheets and media carry their
+            # own per-file revision (cine.css?v=20261201-ghfix2), which is not ours to police.
+            if not url.split("?")[0].endswith(".js"):
+                continue
+            tag = re.search(r"[?&]v=([^&\"]+)", url)
+            if not tag:
+                continue
+            value = tag.group(1)
+            if re.match(r"^\d{8}-", value):
+                count += 1
+                if value != build_id:
+                    problems.append("%s: %s carries ?v=%s, build id is %s"
+                                    % (name, url, value, build_id))
+    return problems, count
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--tag", help="new build id as YYYYMMDD-<tag> (default: keep the current one)")
+    ap.add_argument("--tag", help="new build id as <tag> (today's date is prepended) or as "
+                                   "YYYYMMDD-<tag> (used as given); default: keep the current one")
     ap.add_argument("--build", help="exact new build id, instead of --tag")
     ap.add_argument("--check", action="store_true", help="report only, write nothing")
     args = ap.parse_args()
@@ -122,7 +170,12 @@ def main():
     if args.build:
         build_id = args.build
     elif args.tag:
-        build_id = datetime.date.today().strftime("%Y%m%d") + "-" + args.tag
+        # a value that already carries a date is the whole id; prepending another
+        # date turned "20261225-ship1" into "20261225-20261225-ship1"
+        if re.match(r"^\d{8}-", args.tag):
+            build_id = args.tag
+        else:
+            build_id = datetime.date.today().strftime("%Y%m%d") + "-" + args.tag
     else:
         build_id = current
 
@@ -135,7 +188,7 @@ def main():
         if args.check:
             print("would bump the build id to %s" % build_id)
         else:
-            print("bumped: %s" % ", ".join(bump(build_id, loader)))
+            print("bumped: %s" % ", ".join(bump(build_id, loader, current)))
 
     written = []
     total = 0
@@ -151,6 +204,15 @@ def main():
     print("%d source files -> %d bundles; %d bundle(s) %s"
           % (total, len(manifest), len(written),
              "would change" if args.check else "changed"))
+    problems, count = shell_tag_problems(build_id)
+    if problems:
+        print("SHELL TAG MISMATCH: the precache lists disagree with the build id")
+        for p in problems[:20]:
+            print("  " + p)
+        if len(problems) > 20:
+            print("  ... and %d more" % (len(problems) - 20))
+        return 1
+    print("shell tags: %d URL(s) in SHELL0/SHELL_CORE, every build id on %s" % (count, build_id))
     print("now run: python3 check-bundles.py")
     return 0
 
