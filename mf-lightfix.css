@@ -55,3 +55,16 @@ html.ii.ii-light #main .btn.primary *{color:#14110D!important}
 html.ii.ii-light #main .btn:not(.navy):not(.primary){background:transparent!important;border-color:rgba(20,17,13,.22)!important}
 html.ii.ii-light #main .btn:not(.navy):not(.primary),
 html.ii.ii-light #main .btn:not(.navy):not(.primary) *{color:#14110D!important}
+
+/* --- 3. client home: the few blocks that are built dark-first ------------ */
+/* the "you have a notification" banner is a dark plate with cream hairlines;
+   in light it stayed cream-on-cream, buttons and all */
+html.ii.ii-light .ph-card{background:rgba(20,17,13,.045)!important;border-color:rgba(20,17,13,.14)!important;color:#14110D!important}
+html.ii.ii-light .ph-card h3{color:#8F3505!important}
+html.ii.ii-light .ph-card p,
+html.ii.ii-light .ph-card small{color:#5B5449!important;-webkit-text-fill-color:#5B5449!important}
+html.ii.ii-light #main .ph-btn{color:#14110D!important;-webkit-text-fill-color:#14110D!important;background:transparent!important;border-color:rgba(20,17,13,.22)!important}
+html.ii.ii-light .ph-btn *{color:#14110D!important;-webkit-text-fill-color:#14110D!important}
+/* the client's "your coach is still building the program" placeholder */
+html.ii.ii-light #main .pw-t{color:#14110D!important}
+html.ii.ii-light #main .pw-s{color:#5B5449!important}
