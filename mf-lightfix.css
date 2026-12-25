@@ -90,3 +90,15 @@ html body[data-mood="recovery"] .btn.primary *{color:#14110D!important}
    the ember fallback keeps the login screen exactly as it was (no mood set). */
 html.ii.mf-boot .btn.primary,
 html.ii.mf-boot .btn.acc{background:linear-gradient(135deg,var(--mood-g1,#F97316),var(--mood-g2,#FFB347))!important;border-color:transparent!important}
+
+/* --- 6. the client welcome sheet ---------------------------------------- */
+/* the sheet card is a dark radial plate with light type; on cream it read as a
+   grey slab with white text. Cream card, ink type, the step pill keeps ember. */
+html.ii.ii-light .sheet-card{background:#FFFDF8!important;background-image:none!important;color:#14110D!important;border-color:rgba(20,17,13,.14)!important}
+html.ii.ii-light .sheet-card h1,
+html.ii.ii-light .sheet-card h2,
+html.ii.ii-light .sheet-card h3,
+html.ii.ii-light .sheet-card p,
+html.ii.ii-light .sheet-card small,
+html.ii.ii-light .sheet-card b{color:#14110D!important;-webkit-text-fill-color:#14110D!important}
+html.ii.ii-light .sheet-card .onb-step{background:#FDEBD8!important;color:#8F3505!important;-webkit-text-fill-color:#8F3505!important}
