@@ -68,3 +68,17 @@ html.ii.ii-light .ph-btn *{color:#14110D!important;-webkit-text-fill-color:#1411
 /* the client's "your coach is still building the program" placeholder */
 html.ii.ii-light #main .pw-t{color:#14110D!important}
 html.ii.ii-light #main .pw-s{color:#5B5449!important}
+
+/* --- 4. the recovery mood, in the ember palette ------------------------- */
+/* brand.css paints every primary button with the mood gradient, and the
+   recovery mood is blue, the one colour that is not in his palette. Same
+   token block, ember values. The label goes to ink because white on ember
+   is 2.8:1; ink on it is 6.4:1 at the darkest end of the gradient. */
+html body[data-mood="recovery"]{
+  --acc:#F97316; --acc2:#FFB347; --acc-soft:#FDEBD8; --acc-line:#F6C79A;
+  --c1:#F97316; --mf-acc:#F97316; --mf-acc-2:#FFB347;
+  --mood-g1:#F97316; --mood-g2:#FFB347;
+  --mood-sh:rgba(249,115,22,.5); --mood-line:rgba(249,115,22,.4);
+}
+html body[data-mood="recovery"] .btn.primary,
+html body[data-mood="recovery"] .btn.primary *{color:#14110D!important}
