@@ -24,7 +24,11 @@
   const SHADOW_CSS=
     ".install-dialog.mobile{top:auto!important;bottom:var(--mofit-nav,110px)!important;max-height:calc(100vh - var(--mofit-nav,110px) - 16px)!important}"+
     ".install-dialog.mobile.available{transform:none!important;top:auto!important;bottom:var(--mofit-nav,110px)!important}"+
-    ".install-dialog{pointer-events:auto!important}";
+    ".install-dialog{pointer-events:auto!important}"+
+    /* the component's own install button is a hard-coded blue (#374FC6). It takes the
+       host's --mofit-accent when the page sets one (light mode sets the ember), and
+       falls back to the component's own colour everywhere else. */
+    ".material-button.primary.install{background:var(--mofit-accent,#374FC6)!important;color:var(--mofit-accent-ink,#fff)!important}";
   /* the sheet's text lives inside a nested pwa-bottom-sheet with its own shadow root, so the compact rules
      have to be written into every shadow root in the tree, not just the outer one */
   const COMPACT_CSS=

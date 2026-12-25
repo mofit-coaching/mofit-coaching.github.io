@@ -131,3 +131,8 @@ html.ii.ii-light #main .pw-s2{color:#5B5449!important}
 html.ii.ii-light #instGo{background:#F2620A!important;background-image:none!important;border-color:#F2620A!important}
 html.ii.ii-light #instGo,
 html.ii.ii-light #instGo *{color:#14110D!important}
+
+/* the PWA install sheet is a web component with its own shadow styles, so its
+   install button is reached through the custom properties it now reads. Ember
+   fill, ink label, same as every other primary in light mode. Dark is untouched. */
+html.ii.ii-light pwa-install{--mofit-accent:#F2620A;--mofit-accent-ink:#14110D}
