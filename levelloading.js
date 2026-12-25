@@ -39,6 +39,7 @@
     return h+'</div>';
   }
   function show(){
+    if(window.__mfFast) return;                       /* offline: nothing is loading, nothing to cover */
     if(document.getElementById("llScreen")) return;
     var wk=(typeof currentWeek==="function")?currentWeek(S.client||{}):1;
     var days=(S.client&&S.client.training_days)||4;

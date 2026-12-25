@@ -84,6 +84,11 @@
       onDestroyed:()=>{ localStorage.setItem(KEY(),"1"); running=false; }
     });
     d.drive();
+    /* driver's own close control ships with an English label: say it in Arabic like the rest */
+    setTimeout(()=>{ try{
+      const c=document.querySelector(".driver-popover.mft-pop .driver-popover-close-btn");
+      if(c){ c.setAttribute("aria-label","إغلاق"); c.setAttribute("title","إغلاق"); if(!c.textContent.trim()||/close/i.test(c.textContent)) c.textContent="✕"; }
+    }catch(e){} },60);
   }
 
   /* auto-start: only for clients, only once, and only when no sheet is on

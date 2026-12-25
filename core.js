@@ -43,17 +43,24 @@ function niceDate(iso){ if(iso===today()) return "النهارده"; if(iso===ad
    phone, so a client with no signal still sees their real numbers instead of
    skeletons. Scoped to the home view only. */
 function homeCacheKey(cid,k){ return "mofit_home_"+cid+"_"+k; }
+function homeCacheRead(cid,k){
+  try{ const raw=localStorage.getItem(homeCacheKey(cid,k)); if(raw){ const o=JSON.parse(raw); if(o&&Array.isArray(o.d)) return {data:o.d,cachedAt:o.t}; } }catch(e){}
+  return null;
+}
+/* Offline first: with no network the saved copy is the answer, at once and with no
+   waiting at all. With a network the query still gets its ceiling, and a slow or
+   failed answer falls back to the saved copy instead of holding the screen. */
 async function homeQuery(cid,k,run,ms){
+  const hit=homeCacheRead(cid,k);
+  if(navigator.onLine===false) return hit?{data:hit.data,error:null,cachedAt:hit.cachedAt,offline:true}:{data:[],error:null,offline:true};
   let r=null,err=null;
   try{ r=await Promise.race([Promise.resolve(run()).then(x=>x,()=>null),new Promise(res=>setTimeout(()=>res(null),ms||3000))]); }catch(e){ err=e; }
   if(r && !r.error && Array.isArray(r.data)){
     try{ localStorage.setItem(homeCacheKey(cid,k), JSON.stringify({t:Date.now(),d:r.data})); }catch(e){}
+    if(window.MFOFF) MFOFF.put(homeCacheKey(cid,k),r.data);
     return r;
   }
-  try{
-    const raw=localStorage.getItem(homeCacheKey(cid,k));
-    if(raw){ const o=JSON.parse(raw); if(o&&Array.isArray(o.d)) return {data:o.d,error:null,cachedAt:o.t}; }
-  }catch(e){}
+  if(hit) return {data:hit.data,error:null,cachedAt:hit.cachedAt,stale:true};
   return r||{data:[],error:err};
 }
 function homeCacheNewest(cid){

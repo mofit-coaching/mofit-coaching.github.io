@@ -122,6 +122,26 @@ async function boot(){
     if(!session){ S.me=null; showLogin(); return; }
     const cached=cacheGet("me"), cachedOk=!!(cached&&cached.id===session.user.id);
     if(cachedOk&&!S.me){ S.me=cached; enterAppShell(); }
+    /* No network: there is nothing to wait for, so nothing is awaited. The session and the
+       profile already on this phone are the truth until the network is back, and every screen
+       draws from its saved copy. This is the whole reason an offline open is instant. */
+    if(navigator.onLine===false){
+      if(!cachedOk){ showLogin("محتاج نت أول مرة عشان تدخل. بعد كده التطبيق بيفتح من غير نت عادي."); return; }
+      S.me=cached; enterAppShell();
+      try{ document.documentElement.classList.add("mf-ready"); }catch(e){}
+      window.__mfOfflineBoot=1;
+      if(cached.role==="coach"){
+        $("#main").innerHTML=`<div class="card" style="margin-top:14px;text-align:center;padding:26px 18px"><div style="font-size:2.2rem">📴</div>
+          <h2 style="margin:8px 0 4px">لوحة الكوتش محتاجة نت</h2>
+          <p class="hint" style="margin:0">شغّال أوفلاين على الموبايل. أول ما النت يرجع، حدّث الصفحة وهتلاقي كل حاجة زي ما هي.</p></div>`;
+        try{ drawOffline(); }catch(e){}
+        return;
+      }
+      try{ await openClient(cached); }catch(e){}
+      render(); window.__bootN=0;
+      try{ drawOffline(); }catch(e){}
+      return;
+    }
     const vidsP=loadVideos(); window._progPre={id:session.user.id,p:sb.from("program_exercises").select("*").eq("client_id",session.user.id).order("day_no").order("position").then(r=>r,()=>null)};
     /* A phone on mobile data, or a project waking from a cold start, can take far longer than 5s
        to answer the first query. Give the first attempt real room and grow it on each retry;
@@ -203,11 +223,17 @@ async function openClient(p){
   S.client=p; S.week=currentWeek(p); S.date=today(); S.bodyWeek=null;
   const pre=window._progPre; window._progPre=null;
   let data=null, error=null;
+  if(navigator.onLine===false){
+    /* offline: the saved program is the program. No query, no wait, no retry loop. */
+    data=cacheGet("prog_"+p.id)||[];
+    if(!data.length) error=new Error("offline");
+  } else {
   try{
     const q=(pre&&pre.id===p.id&&pre.p)||sb.from("program_exercises").select("*").eq("client_id",p.id).order("day_no").order("position");
     const r=await raceMs(q,3000);
     if(r&&!r.error) data=r.data; else error=(r&&r.error)||new Error("timeout");
   }catch(e){ error=e; }
+  }
   S.program=error? (cacheGet("prog_"+p.id)||[]) : (data||[]); if(!error) cacheSet("prog_"+p.id,S.program);
   S.progErr=!!error; S.dietRetry=0;
   /* the coach's "لسه متعملش" flag only hides a program that isn't there: once exercises exist the client
@@ -447,8 +473,15 @@ async function viewTrain(el){
     $("#rdyBtn").onclick=()=>openReadiness(()=>viewTrain(el)); }
   if(!exs.length){ list.innerHTML=`<div class="card">${emptyBox("😴","يوم راحة واستشفاء","الراحة جزء من التطور – سجّل نومك ومياهك وخطواتك النهارده.",{label:"✅ سجّل عاداتك",go:"habits"})}</div>`; $("#failCard").remove(); if(window.mofitLottie) mofitLottie.empty(list); mountCardioCard(list,p,el); return; }
   const ids=exs.map(e=>e.id);
-  const { data, error:le } = await sb.from("set_logs").select("*").in("exercise_id",ids).in("week",[S.week,S.week-1].filter(w=>w>=1));
-  const ck="logs_"+p.id+"_"+S.day+"_"+S.week, logs=le? (cacheGet(ck)||[]) : (data||[]); if(!le) cacheSet(ck,logs);
+  /* the sets of this week and the one before it: saved copy offline, network with a
+     ceiling online. Sets still queued on the phone are laid on top so the rows the
+     client just filled are filled in when the screen is redrawn. */
+  const lk="logs_"+p.id+"_"+S.day+"_"+S.week, wks=[S.week,S.week-1].filter(w=>w>=1);
+  const lr=window.MFOFF? await MFOFF.offQuery(lk,()=>sb.from("set_logs").select("*").in("exercise_id",ids).in("week",wks),6000)
+    : await sb.from("set_logs").select("*").in("exercise_id",ids).in("week",wks);
+  const le=lr&&lr.error, ck=lk;
+  let logs=(lr&&!le)?(lr.data||[]):(cacheGet(ck)||[]);
+  if(typeof queuedRows==="function") logs=mergeQueued(logs,queuedRows("set_logs",r=>ids.indexOf(r.exercise_id)>=0&&wks.indexOf(r.week)>=0),"exercise_id|week|set_no");
   const lastBy={}, bestPrev={}; try{ const { data:hist } = await sb.from("set_logs").select("exercise_id,week,set_no,reps,weight,rir,failure").in("exercise_id",ids).lt("week",S.week); (hist||[]).forEach(h=>{ if(logged(h)){ const k=h.exercise_id+"_"+h.set_no; if(!lastBy[k]||h.week>lastBy[k].week) lastBy[k]=h; } const x=e1rm(h)||0; if(x>(bestPrev[h.exercise_id]||0)) bestPrev[h.exercise_id]=x; }); }catch(e){}
   const firstC=exs.findIndex(e=>isCompound(e.name));
   const seenM=new Set(), firstOfM=exs.map(e=>{ const m=muscleOf(e.name); if(m==="أخرى"||seenM.has(m)) return false; seenM.add(m); return true; });
@@ -494,7 +527,10 @@ async function viewTrain(el){
           failure:v("failure").classList.contains("on"), tempo:v("tempo").value.trim()||null, rest_sec:num(v("rest_sec").value), notes:[alt?"بديل: "+alt:null, v("notes").value.trim()||null].filter(Boolean).join(" · ")||null };
         if(rec.rir===0){ rec.failure=true; v("failure").classList.add("on"); }
         const wasDone=row.classList.contains("done");
-        const { data:saved, error, queued } = await dbWrite({op:"upsert",table:"set_logs",row:rec,onConflict:"client_id,exercise_id,week,set_no"});
+        /* base = the row the phone had when this value was typed, so a later sync can tell
+           "the client changed their own set" from "someone else changed it too" */
+        const base=cur&&cur.id?{reps:cur.reps,weight:cur.weight,rir:cur.rir,failure:cur.failure}:null;
+        const { data:saved, error, queued } = await dbWrite({op:"upsert",table:"set_logs",row:rec,onConflict:"client_id,exercise_id,week,set_no",base});
         if(error){ toast("خطأ في الحفظ: "+error.message); return; }
         if(queued) toast("📴 اتحفظت على الموبايل");
         if(S.me.role!=="coach"&&S.week===wkNow) markWorkoutStart(p.id,S.day);
@@ -546,12 +582,20 @@ function openFoodPicker(title, onPick, opts={}){
     <div id="fpRes" style="margin-top:8px"></div>`);
   body.querySelector("[data-close]").onclick=closeSheet;
   const q=$("#fpQ"), res=$("#fpRes"); let timer; setTimeout(()=>q.focus(),100);
+  /* With no network the food list cannot be searched, but the client can still log:
+     favourites and the foods they log most are kept on the phone, and the quick
+     calories form needs nothing from the server at all. */
+  const offNow=navigator.onLine===false;
+  const cid=(S.client&&S.client.id)||(S.me&&S.me.id)||null;
+  if(offNow){ q.placeholder="مفيش نت – اختار من اللي تحت أو سجّل سعرات سريعة"; q.setAttribute("readonly","readonly"); }
   let bud="";
   const keep=x=>{ if(!bud) return true; const p=fbPrice(x); return !!p&&!!p.tier&&p.tier.i===bud; };
   const rowHTML=x=>{ const u=unitInfo(x), p=fbPrice(x); return `<div class="food-r" data-id="${x.id}"><div class="fi">${u.cnt?"🍞":"⚖"}</div><div class="nm">${esc(x.name)}<small>${u.base}: <b>${fmt(u.per.kcal)} kcal</b> · ب ${fmt(u.per.P,1)} · ك ${fmt(u.per.C,1)} · د ${fmt(u.per.F,1)}</small></div>${p&&p.tier?`<span class="pill ${p.tier.cls}" title="${esc(p.cat.ar)} · ${fbMoney(p.c100)} لكل ١٠٠ سعرة · ${esc(p.cat.src)}">${p.tier.ar}</span>`:""}<span class="pill">${esc(x.unit)}</span></div>`; };
   let recentRows=null;
+  const cachedRecent=()=>{ try{ const c=window.MFOFF&&cid?MFOFF.get("recentfoods_"+cid):null; return c&&Array.isArray(c.d)?c.d:[]; }catch(e){ return []; } };
   const loadRecent=async()=>{ if(recentRows) return recentRows;
-    try{ const cid=(S.client&&S.client.id)||(S.me&&S.me.id); if(!cid) return (recentRows=[]);
+    if(offNow) return (recentRows=cachedRecent());
+    try{ if(!cid) return (recentRows=[]);
       const { data:h }=await sb.from("meal_items").select("food_id,log_date").eq("client_id",cid).not("food_id","is",null).order("log_date",{ascending:false}).limit(300);
       const st={}; (h||[]).forEach((r,i)=>{ const o=st[r.food_id]||(st[r.food_id]={n:0,first:i}); o.n++; });
       const ids=Object.keys(st).sort((a,b)=>st[b].n-st[a].n||st[a].first-st[b].first).slice(0,14);
@@ -559,7 +603,8 @@ function openFoodPicker(title, onPick, opts={}){
       const { data:fs }=await sb.from("foods").select("*").in("id",ids);
       const byId={}; (fs||[]).forEach(f=>byId[f.id]=f);
       recentRows=ids.map(i=>byId[i]).filter(Boolean);
-    }catch(e){ recentRows=[]; }
+      if(window.MFOFF&&recentRows.length) MFOFF.put("recentfoods_"+cid,recentRows);   /* kept for the next offline log */
+    }catch(e){ recentRows=cachedRecent(); }
     return recentRows; };
   const paintBud=()=>body.querySelectorAll("[data-bud]").forEach(b=>{ const on=b.dataset.bud===bud;
     b.setAttribute("aria-pressed",on); b.style.fontWeight=on?"700":""; b.style.borderColor=on?"var(--acc)":""; });
@@ -568,9 +613,11 @@ function openFoodPicker(title, onPick, opts={}){
   const showFavs=async()=>{ const fv=favFoods(), favIds=new Set(fv.map(x=>x.id));
     const draw=rc=>{ if(q.value.trim().length>=2) return;
       const fv2=fv.filter(keep), rc2=rc.filter(keep);
-      res.innerHTML=(fv2.length?`<div class="sub" style="margin-top:4px">⭐ مفضلتك – دوس عليها تسجّل على طول</div>`+fv2.map(rowHTML).join(""):"")
-        +(rc2.length?`<div class="sub" style="margin-top:8px">🕘 الأكتر تسجيلاً عندك</div>`+rc2.map(rowHTML).join(""):"")
-        +(bud&&!fv2.length&&!rc2.length?emptyBox("💸","مفيش أصناف في المستوى ده – جرّب مستوى تاني أو اكتب اسم الصنف."):"");
+      res.innerHTML=(offNow?`<div class="hint" style="margin:0 0 6px">📴 البحث في كل الأكل محتاج نت. اللي تحت محفوظ على موبايلك، و«سعرات سريعة» بتسجّل من غير نت خالص.</div>`:"")
+        +(fv2.length?`<div class="sub" style="margin-top:4px">⭐ مفضلتك – دوس عليها تسجّل على طول</div>`+fv2.map(rowHTML).join(""):"")
+        +(rc2.length?`<div class="sub" style="margin-top:8px">🕘 ${offNow?"اللي بتسجّله كتير (محفوظ عندك)":"الأكتر تسجيلاً عندك"}</div>`+rc2.map(rowHTML).join(""):"")
+        +(bud&&!fv2.length&&!rc2.length?emptyBox("💸","مفيش أصناف في المستوى ده – جرّب مستوى تاني أو اكتب اسم الصنف."):"")
+        +((offNow&&!fv2.length&&!rc2.length&&!bud)?emptyBox("📴","مفيش أصناف محفوظة على الموبايل. استخدم «سعرات سريعة» عشان تسجّل أكلك دلوقتي."):"");
       const all=[...fv2,...rc2];
       res.querySelectorAll("[data-id]").forEach(d=>d.onclick=()=>pickQty(all.find(x=>x.id==d.dataset.id))); };
     draw(recentRows?recentRows.filter(x=>!favIds.has(x.id)):[]);
@@ -589,9 +636,12 @@ function openFoodPicker(title, onPick, opts={}){
         const kcal=k>0?k:Math.round(P*4+C*4+F*9);
         if(kcal>5000||P>500||C>1000||F>500) return toast("الرقم كبير، راجعه");
         const nm=($("#qaName").value||"").trim()||"إضافة سريعة";
-        await onPick({id:null,name:nm,unit:"حصة",kcal:kcal*100,protein:P*100,carbs:C*100,fat:F*100},1); closeSheet(); }; }; }
+        /* "حصة" is a counted unit: the numbers typed are for one serving, so they are not
+           scaled per 100 g. Passing them ×100 logged 52,000 kcal for a 520 kcal meal. */
+        await onPick({id:null,name:nm,unit:"حصة",kcal,protein:P,carbs:C,fat:F},1); closeSheet(); }; }; }
   q.oninput=()=>{ clearTimeout(timer); timer=setTimeout(async()=>{
     const term=q.value.trim(); if(term.length<2){ showFavs(); return; }
+    if(navigator.onLine===false){ showFavs(); return; }
     const { data:f } = await sb.rpc("search_foods",{q:term});
     const fs=(f||[]).filter(keep), hid=(f||[]).length-fs.length;
     res.innerHTML=fs.length?fs.map(rowHTML).join("")+(bud&&hid?`<p class="hint">${hid} نتيجة تانية في مستوى تاني أو من غير سعر</p>`:"")
@@ -738,11 +788,18 @@ async function renderMeals(el,{mode}){
       renderMeals(el,{mode}); };
     $("#wkV").onclick=()=>renderFoodWeek(el);
   }
+  /* the coach's plan and today's food: the saved copy when there is no network, the
+     network with a ceiling when there is. Anything still queued on the phone is added
+     on top, so a meal logged offline is on the screen the moment it is logged. */
+  const planKey="plan_"+p.id, mealsKey="meals_"+p.id+"_"+S.date;
+  const off=(k,run)=>window.MFOFF?MFOFF.offQuery(k,run,6000):run();
   const [pl,lg]=await Promise.all([
-    sb.from("diet_plan_items").select("*").eq("client_id",p.id).order("meal_no").order("position"),
-    planMode?{data:[]}:sb.from("meal_items").select("*").eq("client_id",p.id).eq("log_date",S.date).order("created_at")]);
+    off(planKey,()=>sb.from("diet_plan_items").select("*").eq("client_id",p.id).order("meal_no").order("position")),
+    planMode?{data:[]}:off(mealsKey,()=>sb.from("meal_items").select("*").eq("client_id",p.id).eq("log_date",S.date).order("created_at"))]);
   if(!el.isConnected) return; /* user switched tab while loading */
-  const plan=pl.data||[], items=lg.data||[];
+  const plan=pl.data||[];
+  let items=lg.data||[];
+  if(!planMode&&typeof queuedRows==="function") items=mergeQueued(items,queuedRows("meal_items",r=>r.client_id===p.id&&r.log_date===S.date));
   if(plan.length) S.dietPending=false;
   if(!planMode&&S.me.role!=="coach"&&!plan.length){
     /* a diet that dropped is not a diet that isn't written: say so, and offer the way back */
@@ -828,12 +885,17 @@ async function renderMeals(el,{mode}){
           const rec=Object.assign({id:crypto.randomUUID(),client_id:p.id,log_date:S.date,meal_no:m,day_type:planType(pi),food_id:pi.food_id,food_name:pi.food_name,unit:pi.unit||"جم"},upd);
           const {data:ins,error}=await dbWrite({op:"insert",table:"meal_items",row:rec}); if(error) return error; items.push(ins||rec); return null; }}); });
       box.querySelectorAll("[data-ql]").forEach(b=>b.onclick=()=>{ const it=items.find(i=>i.id===b.dataset.ql); if(!it) return;
-        qOpen("l:"+it.id,it.food_name,it,{save:async v=>{ const upd=scaleQty(it,v); const {error}=await sb.from("meal_items").update(upd).eq("id",it.id); if(error) return error; Object.assign(it,upd); return null; }}); });
-      box.querySelectorAll("[data-ldel]").forEach(b=>b.onclick=async()=>{ const { error } = await sb.from("meal_items").delete().eq("id",b.dataset.ldel); if(error) return toast(error.message); items.splice(items.findIndex(i=>i.id===b.dataset.ldel),1); draw(); drawTot(); });
+        qOpen("l:"+it.id,it.food_name,it,{save:async v=>{ const upd=scaleQty(it,v); const {error}=await dbWrite({op:"update",table:"meal_items",row:upd,match:{id:it.id}}); if(error) return error; Object.assign(it,upd); return null; }}); });
+      box.querySelectorAll("[data-ldel]").forEach(b=>b.onclick=async()=>{ const { error, queued } = await dbWrite({op:"delete",table:"meal_items",match:{id:b.dataset.ldel}}); if(error) return toast(error.message); items.splice(items.findIndex(i=>i.id===b.dataset.ldel),1); draw(); drawTot(); if(queued) toast("📴 اتشال – هيتشال من السيرفر لما النت يرجع"); });
       box.querySelectorAll("[data-pdel]").forEach(b=>b.onclick=async()=>{ const { error } = await sb.from("diet_plan_items").delete().eq("id",b.dataset.pdel); if(error) return toast(error.message); plan.splice(plan.findIndex(i=>i.id===b.dataset.pdel),1); draw(); drawTot(); });
       box.querySelector("[data-ladd]")&&(box.querySelector("[data-ladd]").onclick=()=>openFoodPicker("سجّل في "+mealName(p,m), async(food,qty)=>{
-        const { data:ins, error } = await sb.from("meal_items").insert({client_id:p.id,log_date:S.date,meal_no:m,day_type:dt,food_id:food.id||null,food_name:food.name,unit:food.unit,qty,...foodCalc(food,qty),...mineralCalc(food,qty)}).select().single();
-        if(error) return toast(error.message); items.push(ins); draw(); drawTot(); toast("✓ اتسجل"); },{quick:true}));
+        /* the row id is made here, so a retry after a dropped connection is the same
+           record and can never land twice */
+        const rec={id:crypto.randomUUID(),client_id:p.id,log_date:S.date,meal_no:m,day_type:dt,food_id:food.id||null,food_name:food.name,unit:food.unit,qty,...foodCalc(food,qty),...mineralCalc(food,qty)};
+        const { data:ins, error, queued } = await dbWrite({op:"insert",table:"meal_items",row:rec});
+        if(error) return toast(error.message);
+        items.push(ins||rec); draw(); drawTot();
+        toast(queued?"📴 اتسجل على الموبايل – هيتـرفع لما النت يرجع":"✓ اتسجل"); },{quick:true}));
       box.querySelector("[data-padd]")&&(box.querySelector("[data-padd]").onclick=()=>openFoodPicker("أضف لخطة "+mealName(p,m), async(food,qty)=>{
         const { data:ins, error } = await sb.from("diet_plan_items").insert({client_id:p.id,meal_no:m,day_type:dt,position:mp.length,food_id:food.id,food_name:food.name,unit:food.unit,qty,...foodCalc(food,qty),...mineralCalc(food,qty)}).select().single();
         if(error) return toast(error.message); plan.push(ins); draw(); drawTot(); toast("✓ اتضاف للخطة"); }));
