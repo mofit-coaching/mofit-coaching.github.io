@@ -33,8 +33,13 @@ html.ii.ii-light #main .stat .l,
 html.ii.ii-light #main .stat .s,
 html.ii.ii-light #main .stat .v,
 html.ii.ii-light #main .stat .num{color:#14110D!important}
+/* the small type on the ember tile goes to ink: white on #F2620A is 3.22:1,
+   under AA for 12.5px text. The big number stays white, which is fine because
+   at 22px/800 it counts as large text and 3.22:1 clears the 3:1 bar. */
 html.ii.ii-light #main .stat.acc .l,
-html.ii.ii-light #main .stat.acc .s{color:rgba(255,255,255,.95)!important}
+html.ii.ii-light #main .stat.acc .s,
+html.ii.ii-light #main .stat.acc .l .icx,
+html.ii.ii-light #main .stat.acc .s .icx{color:#14110D!important;-webkit-text-fill-color:#14110D!important}
 html.ii.ii-light #main .stat.acc .v,
 html.ii.ii-light #main .stat.acc .num,
 html.ii.ii-light #main .stat.acc .icx{color:#fff!important}
