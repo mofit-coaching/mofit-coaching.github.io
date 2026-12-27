@@ -1236,6 +1236,15 @@ function mfChipDate(v){
   const M=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
   return (+m[3])+" "+(M[(+m[2])-1]||"");
 }
+
+/* a week chip: the week on one line, the date its entry was taken on under it.
+   The tick rides on the week line, so it can never land on the date. */
+function mfWeekChip(i,on,cur,cd,hasW){
+  return `<button class="chip ${on?"on":""} ${cur?"cur":""}" data-w="${i}" style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:46px;padding:6px 14px;line-height:1.12;text-align:center;white-space:nowrap">`
+    + `<span style="display:inline-flex;align-items:center;gap:5px">${i?"أسبوع "+i:"البداية"}${hasW?" ✓":""}</span>`
+    + (cd?`<small style="display:block;font-size:9.5px;line-height:1.1;opacity:.72">${cd}</small>`:"")
+    + `</button>`;
+}
 function mfMeasStamp(r){
   const v=r&&r.log_date; if(!v) return "محسوبة";
   let d=String(v); try{ if(typeof dAr==="function") d=dAr(v); }catch(e){}
@@ -1260,7 +1269,7 @@ async function viewMeasures(el){
   /* the date each week's entry was actually taken on; a week with no date stays blank */
   const dateOf=w=>{ const r=B.find(b=>+b.week===+w); return r?mfChipDate(r.log_date):""; };
   el.innerHTML=`<div class="card"><div class="card-h"><div class="ic dark">📏</div><h2>القياسات الأسبوعية<small>مرة في الأسبوع – نفس اليوم والتوقيت</small></h2></div>
-      ${blockNavHTML(sel||1,p)}<div class="scroller">${[0,...planWeekList(p,sel||wk||1)].map(i=>{ const cd=dateOf(i); return `<button class="chip ${sel===i?"on":""} ${wk===i&&i?"cur":""}" data-w="${i}">${i?"أسبوع "+i:"البداية"}${cd?`<small style="display:block;font-size:10.5px;line-height:1.15;opacity:.72;margin-top:1px">${cd}</small>`:""}${B.find(b=>b.week===i&&b.weight)?" ✓":""}</button>`; }).join("")}</div>
+      ${blockNavHTML(sel||1,p)}<div class="scroller">${[0,...planWeekList(p,sel||wk||1)].map(i=>{ const cd=dateOf(i); return mfWeekChip(i, sel===i, !!(wk===i&&i), cd, !!B.find(b=>b.week===i&&b.weight)); }).join("")}</div>
       <div class="grid2" style="margin-top:12px"><label class="f">📅 التاريخ${typeof mfDateField==="function"?mfDateField("mDate",cur.log_date??today(),"تاريخ القياس",`data-k="log_date"`):djField(`<input type="date" data-k="log_date" value="${esc(cur.log_date??today())}">`,cur.log_date??today())}</label>
       ${F.map(([k,l,u])=>{ const d=sel&&start[k]&&cur[k]?cur[k]-start[k]:null; return `<label class="f">${l} (${u})<input inputmode="decimal" data-k="${k}" value="${esc(cur[k]??"")}">${d!==null?`<span class="pill ${d<0?"acc-soft":""}" style="margin-top:4px">${d>0?"▲":"▼"} ${fmt(Math.abs(d),1)} منذ البداية</span>`:""}</label>`; }).join("")}</div>
       ${mfLegacyLine(B)}
