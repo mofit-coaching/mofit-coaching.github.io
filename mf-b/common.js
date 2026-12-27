@@ -8998,6 +8998,16 @@ const MEAS_CSS=`
 .mfs-empty b{font:800 15px/1.45 var(--disp);color:inherit}
 .mfs-empty p{margin:3px 0 0;font-size:13.5px;line-height:1.7;color:inherit;opacity:.82}
 .mfs-note{margin:10px 2px 0;font-size:12.5px;line-height:1.7;opacity:.7}
+/* the header of this card is a title AND a subtitle: the display line-height
+   the typo pass gives card titles (.9) is for one line, so the two lines sat on
+   top of each other. Give this card's header room and step the subtitle down. */
+.card:has(.mfs-r) .card-h h2{line-height:1.18!important}
+.card:has(.mfs-r) .card-h h2 small{font-size:12.5px!important;line-height:1.5!important;margin-top:4px!important;display:block!important}
+/* a value and its unit are two pieces of type, not one run: the unit used to
+   inherit the number's size and land on the digits */
+.mfs-r b{display:inline-flex!important;align-items:baseline!important;gap:7px!important;white-space:nowrap!important}
+.mfs-r b small{font-size:11.5px!important;line-height:1!important;margin:0!important;vertical-align:baseline!important;opacity:.58!important}
+
 `;
 function measCSS(){ if(document.getElementById("mfSimpleMeasCSS")) return; const s=document.createElement("style"); s.id="mfSimpleMeasCSS"; s.textContent=MEAS_CSS; document.head.appendChild(s); }
 function measSeries(B,k){ return (B||[]).map(r=>({w:r.week,y:r[k]==null?null:+r[k]})).filter(p=>p.y>0); }
@@ -9005,6 +9015,31 @@ function measSpark(pts){
   if(!pts||pts.length<2) return "";
   const v=pts.slice(-8).map(p=>p.y), mx=Math.max.apply(null,v), mn=Math.min.apply(null,v), span=(mx-mn)||1;
   return `<span class="mfs-sp">${v.map(y=>`<i style="height:${Math.round(5+(y-mn)/span*19)}px"></i>`).join("")}</span>`;
+}
+/* the comparison is between two dated entries, so it says which two */
+const MF_AR_MON=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+function measD(v,withYear){
+  if(!v) return "";
+  const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(v));
+  if(!m) return String(v);
+  const d=(+m[3])+" "+MF_AR_MON[(+m[2])-1];
+  return withYear?d+" "+m[1]:d;
+}
+function measDates(B){
+  const rows=(B||[]).filter(r=>MF_MEAS_KEYS.some(k=>r[k]!=null&&r[k]!=="")).slice()
+    .sort((a,b)=>String(a.log_date||"").localeCompare(String(b.log_date||""))||((+a.week||0)-(+b.week||0)));
+  const f=rows[0], l=rows[rows.length-1];
+  return { first:f, last:l, count:rows.length };
+}
+function measSpanLabel(B){
+  const d=measDates(B);
+  if(!d.count) return "";
+  const y1=(String((d.first||{}).log_date||"")).slice(0,4), y2=(String((d.last||{}).log_date||"")).slice(0,4);
+  const withYear=!!(y1&&y2&&y1!==y2);
+  const a=measD((d.first||{}).log_date,withYear), b=measD((d.last||{}).log_date,withYear);
+  if(!a&&!b) return "";
+  if(!b||a===b) return a?("قياس "+a):"";
+  return "من "+a+" إلى "+b;
 }
 function measTrendHTML(B){
   /* an arm or thigh recorded before today, as a single number, keeps its own row:
@@ -9050,7 +9085,7 @@ async function mfSimpleMeasures(el){
       ${typeof mfRatioStrip==="function"?mfRatioStrip(p,cur):""}
       <button class="btn primary block" id="smSave" style="margin-top:14px">حفظ القياسات</button>
       <p class="mfs-note">بيتحفظ مع تاريخه على حسابك، والكوتش بيشوف نفس الأرقام.</p></div>
-    ${any?`<div class="card"><div class="card-h"><div class="ic acc">📈</div><h2>الفرق من أول قياس<small>آخر رقم مسجّل وتغيّره</small></h2></div>${measTrendHTML(B)}</div>`:""}`;
+    ${any?`<div class="card"><div class="card-h"><div class="ic acc">📈</div><h2>الفرق من أول قياس<small>${measSpanLabel(B)}</small></h2></div>${measTrendHTML(B)}</div>`:""}`;
   if(typeof mfWireDateField==="function") mfWireDateField(el,"smDate",{title:"تاريخ القياس"});
   const save=$("#smSave");
   if(save) save.onclick=async()=>{

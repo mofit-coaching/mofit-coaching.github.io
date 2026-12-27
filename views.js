@@ -1228,6 +1228,12 @@ function mfLegacyLine(B){
   return `<p class="hint" style="margin:10px 2px 0">📏 ${parts.join(" · ")}</p>`;
 }
 /* shoulder-to-waist and waist-to-hip, worked out from the numbers already entered */
+/* the ratios and the estimate come from one dated entry, not from "now" */
+function mfMeasStamp(r){
+  const v=r&&r.log_date; if(!v) return "محسوبة";
+  let d=String(v); try{ if(typeof dAr==="function") d=dAr(v); }catch(e){}
+  return "من قياس "+d;
+}
 function mfRatioStrip(p,r){
   r=r||{}; const g=k=>{ const v=+r[k]; return v>0?v:null; };
   const sh=g("shoulders"), wa=g("waist"), hi=g("hips"), bf=mfBfEstimate(p,r);
@@ -1235,9 +1241,9 @@ function mfRatioStrip(p,r){
   if(sw===null&&wh===null&&bf===null) return "";
   const female=/أنثى|انثى|female/i.test((p&&p.sex)||"");
   return `<div class="grid3 mf-ratio" style="margin-top:12px">
-    <div class="stat"><div class="l">كتف ÷ وسط</div><div class="v num">${sw===null?"—":fmt(sw,2)}</div><div class="s">محسوبة</div></div>
-    <div class="stat"><div class="l">وسط ÷ أرداف</div><div class="v num">${wh===null?"—":fmt(wh,2)}</div><div class="s">محسوبة</div></div>
-    <div class="stat"><div class="l">الدهون <span class="pill">تقدير</span></div><div class="v num">${bf===null?"—":fmt(bf,1)+"%"}</div><div class="s">من ${mfBfSource(p,r)} والطول</div></div></div>`;
+    <div class="stat"><div class="l">كتف ÷ وسط</div><div class="v num">${sw===null?"—":fmt(sw,2)}</div><div class="s">${mfMeasStamp(r)}</div></div>
+    <div class="stat"><div class="l">وسط ÷ أرداف</div><div class="v num">${wh===null?"—":fmt(wh,2)}</div><div class="s">${mfMeasStamp(r)}</div></div>
+    <div class="stat"><div class="l">الدهون <span class="pill">تقدير</span></div><div class="v num">${bf===null?"—":fmt(bf,1)+"%"}</div><div class="s">من ${mfBfSource(p,r)} · ${mfMeasStamp(r)}</div></div></div>`;
 }
 async function viewMeasures(el){
   const p=S.client, { data } = await sb.from("body_logs").select("*").eq("client_id",p.id).order("week");
