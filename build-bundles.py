@@ -19,6 +19,13 @@ asks for, so a stale tag there means an app that boots online and not offline.
 After every run the shell lists are audited, and any URL still carrying a build
 id other than the current one stops the build with a non-zero exit.
 
+The precache lists in sw.js are no longer hand-kept: every stylesheet and script
+index.html links is put into SHELL0/SHELL_CORE by this script, because a linked
+file the list does not carry is a cold offline open with no design layer — the
+runtime cache hides the hole for anyone who has opened the app online before.
+The audit fails both ways: a listed build id that disagrees with the build, and
+a linked file the list is missing.
+
 Run check-bundles.py after this, and before any merge.
 """
 import argparse
@@ -30,6 +37,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 LOADER = os.path.join(ROOT, "mf-load.js")
+SHELL = os.path.join(ROOT, "sw.js")
+INDEX = os.path.join(ROOT, "index.html")
 
 
 def read(path):
@@ -128,6 +137,69 @@ def bump(build_id, loader, old_id):
     return changed
 
 
+def index_assets():
+    """Every local stylesheet and script index.html links, in the order the page
+    asks for them, as the URL the browser will request (no leading slash). The
+    precache list has to carry exactly these strings, ?v= tag and all: a linked
+    file it does not carry is a cold offline open with no design layer."""
+    if not os.path.exists(INDEX):
+        return []
+    text = read(INDEX)
+    urls = []
+    for tag in re.findall(r"<link\b[^>]*>", text, re.I | re.S):
+        if not re.search(r"rel\s*=\s*[\"']?[^\"'>]*stylesheet", tag, re.I):
+            continue
+        href = re.search(r"href\s*=\s*[\"']([^\"']+)[\"']", tag, re.I)
+        if href:
+            urls.append(href.group(1))
+    urls += re.findall(r"<script\b[^>]*\bsrc\s*=\s*[\"']([^\"']+)[\"']", text, re.I)
+    clean = []
+    for url in urls:
+        url = url.strip()
+        if not url or url.startswith(("http://", "https://", "//", "data:")):
+            continue
+        url = url.lstrip("/")
+        if url not in clean:
+            clean.append(url)
+    return clean
+
+
+def shell_urls(name, text=None):
+    """The URLs in one sw.js shell list."""
+    text = read(SHELL) if text is None else text
+    m = re.search(r"const " + name + r"=\[(.*?)\];", text, re.S)
+    return re.findall(r'"([^"]+)"', m.group(1)) if m else []
+
+
+def sync_shell():
+    """Put every asset index.html links into the precache lists. Deriving the
+    list from the page is the point: a hand-kept array drifts the moment a new
+    stylesheet is linked, and the drift is invisible until a cold offline open."""
+    text = read(SHELL)
+    assets = index_assets()
+    added = []
+    for name in ("SHELL0", "SHELL_CORE"):
+        m = re.search(r"(const " + name + r"=\[)(.*?)(\];)", text, re.S)
+        if not m:
+            continue
+        have = re.findall(r'"([^"]+)"', m.group(2))
+        missing = [u for u in assets if u not in have]
+        if not missing:
+            continue
+        add = "".join(',"%s"' % u for u in missing)
+        text = text[:m.start()] + m.group(1) + m.group(2).rstrip() + add + m.group(3) + text[m.end():]
+        added.extend(missing)
+    if added:
+        write(SHELL, text)
+    return added
+
+
+def shell_missing_assets():
+    """Assets index.html links that the precache list does not carry."""
+    have = set(shell_urls("SHELL_CORE"))
+    return [u for u in index_assets() if u not in have]
+
+
 def shell_tag_problems(build_id):
     """Every URL in sw.js's SHELL0/SHELL_CORE that carries a build id must carry
     the current one. Anything else is a cold-offline miss waiting to happen."""
@@ -204,6 +276,25 @@ def main():
     print("%d source files -> %d bundles; %d bundle(s) %s"
           % (total, len(manifest), len(written),
              "would change" if args.check else "changed"))
+
+    # the precache list follows the page, not a hand-kept array
+    if args.check:
+        missing = shell_missing_assets()
+        if missing:
+            print("would add %d linked asset(s) to the shell: %s" % (len(missing), ", ".join(missing)))
+    else:
+        added = sync_shell()
+        if added:
+            print("shell: added %d linked asset(s): %s" % (len(added), ", ".join(added)))
+
+    missing = shell_missing_assets()
+    if missing:
+        print("SHELL MISSING: index.html links files the precache list does not carry")
+        for u in missing[:20]:
+            print("  " + u)
+        return 1
+    print("shell covers all %d stylesheet/script link(s) in index.html" % len(index_assets()))
+
     problems, count = shell_tag_problems(build_id)
     if problems:
         print("SHELL TAG MISMATCH: the precache lists disagree with the build id")

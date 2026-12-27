@@ -16,6 +16,46 @@ import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 LOADER = os.path.join(ROOT, "mf-load.js")
+SHELL = os.path.join(ROOT, "sw.js")
+INDEX = os.path.join(ROOT, "index.html")
+
+
+def index_assets():
+    """Every local stylesheet and script index.html links, as the URL the browser
+    asks for (no leading slash, ?v= tag kept)."""
+    if not os.path.exists(INDEX):
+        return []
+    text = read(INDEX)
+    urls = []
+    for tag in re.findall(r"<link\b[^>]*>", text, re.I | re.S):
+        if not re.search(r"rel\s*=\s*[\"']?[^\"'>]*stylesheet", tag, re.I):
+            continue
+        href = re.search(r"href\s*=\s*[\"']([^\"']+)[\"']", tag, re.I)
+        if href:
+            urls.append(href.group(1))
+    urls += re.findall(r"<script\b[^>]*\bsrc\s*=\s*[\"']([^\"']+)[\"']", text, re.I)
+    clean = []
+    for url in urls:
+        url = url.strip()
+        if not url or url.startswith(("http://", "https://", "//", "data:")):
+            continue
+        url = url.lstrip("/")
+        if url not in clean:
+            clean.append(url)
+    return clean
+
+
+def shell_missing_assets():
+    """A stylesheet or script index.html links but the precache list does not
+    carry. The runtime cache hides this for anyone who has opened the app online;
+    a first-ever offline open is the one that comes up with no design layer."""
+    if not os.path.exists(SHELL):
+        return []
+    m = re.search(r"const SHELL_CORE=\[(.*?)\];", read(SHELL), re.S)
+    if not m:
+        return []
+    have = set(re.findall(r'"([^"]+)"', m.group(1)))
+    return [u for u in index_assets() if u not in have]
 
 
 def read(path):
@@ -79,6 +119,13 @@ def main():
         for name in extra:
             if not os.path.exists(os.path.join(ROOT, name)):
                 problems.append("loader appends %s but the file is gone" % name)
+
+    # a linked file the precache list is missing: the offline hole
+    for name in shell_missing_assets():
+        problems.append(
+            "SHELL MISSING: index.html links %s but sw.js's precache list does not "
+            "carry it (a cold offline open comes up without it)" % name
+        )
 
     for p in problems:
         print(p)

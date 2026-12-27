@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: habits (build 20261227-meas10) */
+/* MOFIT screen bundle: habits (build 20261227-meas11) */
 
 /* ---- ghealth.js ---- */
 ;/* Mofit Google Health connect (gh-*). Steps auto-sync for Android/Google clients.
