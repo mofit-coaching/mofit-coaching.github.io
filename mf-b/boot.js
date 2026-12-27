@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: boot (build 20261227-meas9) */
+/* MOFIT screen bundle: boot (build 20261227-meas10) */
 
 /* ---- mf-v11.js ---- */
 ;/* ======================================================================
@@ -5136,6 +5136,13 @@ function mfRatioStrip(p,r){
     <div class="stat"><div class="l">وسط ÷ أرداف</div><div class="v num">${wh===null?"—":fmt(wh,2)}</div><div class="s">${mfMeasStamp(r)}</div></div>
     <div class="stat"><div class="l">الدهون <span class="pill">تقدير</span></div><div class="v num">${bf===null?"—":fmt(bf,1)+"%"}</div><div class="s">من ${mfBfSource(p,r)} · ${mfMeasStamp(r)}</div></div></div>`;
 }
+/* The date a week's entry belongs to: the program start for the starting point,
+   then start + 7 days per week. Only used when that week has no saved entry, so a
+   week tab opens on its own date instead of today and saves under it. */
+function mfWeekDate(p,w){
+  const st=p&&p.start_date; if(!st||typeof addDays!=="function") return today();
+  return addDays(st,Math.max(0,(+w||0)-1)*7);
+}
 async function viewMeasures(el){
   const p=S.client, { data } = await sb.from("body_logs").select("*").eq("client_id",p.id).order("week");
   const B=data||[], wk=currentWeek(p), sel=S.bodyWeek ?? (B.find(b=>b.week===0)?wk:0);
@@ -5146,7 +5153,7 @@ async function viewMeasures(el){
   el.innerHTML=`<div class="card mf-meas"><div class="card-h"><div class="ic dark">📏</div><h2>القياسات الأسبوعية<small>مرة في الأسبوع، نفس اليوم والتوقيت</small></h2></div>
       ${mfWeekStrip([0,...planWeekList(p,sel||wk||1)].map(i=>{ const cd=dateOf(i); return mfWeekChip(i, sel===i, !!(wk===i&&i), cd, !!B.find(b=>b.week===i&&b.weight)); }).join(""))}
       ${blockNavHTML(sel||1,p)}
-      <div class="grid2" style="margin-top:12px"><label class="f">📅 التاريخ${typeof mfDateField==="function"?mfDateField("mDate",cur.log_date??today(),"تاريخ القياس",`data-k="log_date"`):djField(`<input type="date" data-k="log_date" value="${esc(cur.log_date??today())}">`,cur.log_date??today())}</label>
+      <div class="grid2" style="margin-top:12px"><label class="f">📅 التاريخ${typeof mfDateField==="function"?mfDateField("mDate",cur.log_date??mfWeekDate(p,sel),"تاريخ القياس",`data-k="log_date"`):djField(`<input type="date" data-k="log_date" value="${esc(cur.log_date??mfWeekDate(p,sel))}">`,cur.log_date??mfWeekDate(p,sel))}</label>
       ${F.map(([k,l,u])=>{ const d=sel&&start[k]&&cur[k]?cur[k]-start[k]:null; return `<label class="f">${l} (${u})<input inputmode="decimal" data-k="${k}" value="${esc(cur[k]??"")}">${d!==null?`<span class="pill ${d<0?"acc-soft":""}" style="margin-top:4px">${d>0?"▲":"▼"} ${fmt(Math.abs(d),1)} منذ البداية</span>`:""}</label>`; }).join("")}</div>
       ${mfLegacyLine(B)}
       ${mfRatioStrip(p,cur)}
