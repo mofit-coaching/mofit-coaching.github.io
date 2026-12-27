@@ -1240,9 +1240,9 @@ function mfChipDate(v){
 /* a week chip: the week on one line, the date its entry was taken on under it.
    The tick rides on the week line, so it can never land on the date. */
 function mfWeekChip(i,on,cur,cd,hasW){
-  return `<button class="chip ${on?"on":""} ${cur?"cur":""}" data-w="${i}" style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:46px;padding:6px 14px;line-height:1.12;text-align:center;white-space:nowrap">`
+  return `<button class="chip ${on?"on":""} ${cur?"cur":""}" data-w="${i}" style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;padding:7px 14px;line-height:1.12;text-align:center;white-space:nowrap">`
     + `<span style="display:inline-flex;align-items:center;gap:5px">${i?"أسبوع "+i:"البداية"}${hasW?" ✓":""}</span>`
-    + (cd?`<small style="display:block;font-size:9.5px;line-height:1.1;opacity:.72">${cd}</small>`:"")
+    + (cd?`<small style="display:block;font-size:10.5px;line-height:1.2;opacity:1;color:#A7B3C6;margin-top:2px">${cd}</small>`:"")
     + `</button>`;
 }
 function mfMeasStamp(r){
