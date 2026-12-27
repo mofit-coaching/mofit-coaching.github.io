@@ -6,7 +6,7 @@
    shell is worse than showing a stale page, and a blank screen after a theme
    change is the worst possible moment for it. */
 (function(){
-  var BUILD="20261227-meas11";
+  var BUILD="20261227-meas12";
   window.MOFIT_BUILD=BUILD;
   function stamp(){
     if(document.getElementById("mfBuild")||!document.body) return;

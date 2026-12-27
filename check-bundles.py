@@ -45,17 +45,45 @@ def index_assets():
     return clean
 
 
+def css_asset_refs(urls):
+    """Files a stylesheet pulls in itself: @font-face files, background art, sprites.
+    Fragments (url(#iiGg)), data: and http(s) are not files and are skipped."""
+    out = []
+    for url in urls:
+        path = url.split("?")[0]
+        if not path.endswith(".css"):
+            continue
+        full = os.path.join(ROOT, path)
+        if not os.path.exists(full):
+            continue
+        for ref in re.findall(r"url\(\s*[\"']?([^\"')]+)[\"']?\s*\)", read(full)):
+            ref = ref.strip()
+            if (not ref or ref.startswith(("data:", "http://", "https://", "//", "#"))
+                    or ref.lower().startswith("%23")):
+                continue
+            rel = os.path.normpath(os.path.join(os.path.dirname(path), ref.split("?")[0])).replace("\\", "/")
+            if rel.startswith("./"):
+                rel = rel[2:]
+            if os.path.exists(os.path.join(ROOT, rel)) and rel not in out:
+                out.append(rel)
+    return out
+
+
 def shell_missing_assets():
-    """A stylesheet or script index.html links but the precache list does not
-    carry. The runtime cache hides this for anyone who has opened the app online;
-    a first-ever offline open is the one that comes up with no design layer."""
+    """A stylesheet or script index.html links, or a file those stylesheets pull in,
+    that the precache list does not carry. The runtime cache hides this for anyone who
+    has opened the app online; a first-ever offline open is the one that shows it."""
     if not os.path.exists(SHELL):
         return []
     m = re.search(r"const SHELL_CORE=\[(.*?)\];", read(SHELL), re.S)
     if not m:
         return []
     have = set(re.findall(r'"([^"]+)"', m.group(1)))
-    return [u for u in index_assets() if u not in have]
+    wanted = index_assets()
+    for ref in css_asset_refs([u.split("?")[0] for u in have]):
+        if ref not in wanted:
+            wanted.append(ref)
+    return [u for u in wanted if u not in have]
 
 
 def read(path):

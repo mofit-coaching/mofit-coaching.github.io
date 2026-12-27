@@ -171,12 +171,50 @@ def shell_urls(name, text=None):
     return re.findall(r'"([^"]+)"', m.group(1)) if m else []
 
 
+def css_asset_refs(urls=None):
+    """Files the precached stylesheets pull in themselves: @font-face files, background
+    art, sprites. They are not in index.html, so a link-derived list never sees them,
+    and a cold offline open comes up with the layout but the wrong type and empty
+    boxes where the art should be.
+
+    url() also carries fragment references such as url(#iiGg) — an SVG filter or
+    gradient defined in the page, not a file — so anything starting with #, %23,
+    data: or http(s) is skipped, or the build would fetch assets that do not exist."""
+    if urls is None:
+        urls = shell_urls("SHELL_CORE")
+    out = []
+    for url in urls:
+        path = url.split("?")[0]
+        if not path.endswith(".css"):
+            continue
+        full = os.path.join(ROOT, path)
+        if not os.path.exists(full):
+            continue
+        for ref in re.findall(r"url\(\s*[\"']?([^\"')]+)[\"']?\s*\)", read(full)):
+            ref = ref.strip()
+            if (not ref or ref.startswith(("data:", "http://", "https://", "//", "#"))
+                    or ref.lower().startswith("%23")):
+                continue
+            rel = os.path.normpath(os.path.join(os.path.dirname(path), ref.split("?")[0])).replace("\\", "/")
+            if rel.startswith("./"):
+                rel = rel[2:]
+            if not os.path.exists(os.path.join(ROOT, rel)):
+                continue
+            if rel not in out:
+                out.append(rel)
+    return out
+
+
 def sync_shell():
-    """Put every asset index.html links into the precache lists. Deriving the
-    list from the page is the point: a hand-kept array drifts the moment a new
-    stylesheet is linked, and the drift is invisible until a cold offline open."""
+    """Put every asset index.html links, and every file those stylesheets pull in
+    themselves, into the precache lists. Deriving the list from the page is the
+    point: a hand-kept array drifts the moment a new stylesheet is linked, and the
+    drift is invisible until a cold offline open."""
     text = read(SHELL)
     assets = index_assets()
+    for ref in css_asset_refs():
+        if ref not in assets:
+            assets.append(ref)
     added = []
     for name in ("SHELL0", "SHELL_CORE"):
         m = re.search(r"(const " + name + r"=\[)(.*?)(\];)", text, re.S)
@@ -195,9 +233,14 @@ def sync_shell():
 
 
 def shell_missing_assets():
-    """Assets index.html links that the precache list does not carry."""
+    """Assets index.html links, and files its stylesheets pull in, that the precache
+    list does not carry."""
     have = set(shell_urls("SHELL_CORE"))
-    return [u for u in index_assets() if u not in have]
+    wanted = index_assets()
+    for ref in css_asset_refs():
+        if ref not in wanted:
+            wanted.append(ref)
+    return [u for u in wanted if u not in have]
 
 
 def shell_tag_problems(build_id):
@@ -293,7 +336,8 @@ def main():
         for u in missing[:20]:
             print("  " + u)
         return 1
-    print("shell covers all %d stylesheet/script link(s) in index.html" % len(index_assets()))
+    print("shell covers all %d link(s) in index.html and %d file(s) its stylesheets pull in"
+          % (len(index_assets()), len(css_asset_refs())))
 
     problems, count = shell_tag_problems(build_id)
     if problems:
