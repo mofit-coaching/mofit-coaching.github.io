@@ -1245,6 +1245,12 @@ function mfWeekChip(i,on,cur,cd,hasW){
     + (cd?`<small style="display:block;font-size:10.5px;line-height:1.2;opacity:1;color:#A7B3C6;margin-top:2px">${cd}</small>`:"")
     + `</button>`;
 }
+
+/* the week chips as a tab strip: one row under the card title, on the sheet.
+   Moving the strip means moving the one mfWeekStrip(...) call in the template. */
+function mfWeekStrip(inner){
+  return `<div class="mf-wktabs"><div class="scroller">${inner}</div></div>`;
+}
 function mfMeasStamp(r){
   const v=r&&r.log_date; if(!v) return "محسوبة";
   let d=String(v); try{ if(typeof dAr==="function") d=dAr(v); }catch(e){}
@@ -1268,8 +1274,9 @@ async function viewMeasures(el){
   const F=MF_MEAS_FIELDS;
   /* the date each week's entry was actually taken on; a week with no date stays blank */
   const dateOf=w=>{ const r=B.find(b=>+b.week===+w); return r?mfChipDate(r.log_date):""; };
-  el.innerHTML=`<div class="card"><div class="card-h"><div class="ic dark">📏</div><h2>القياسات الأسبوعية<small>مرة في الأسبوع – نفس اليوم والتوقيت</small></h2></div>
-      ${blockNavHTML(sel||1,p)}<div class="scroller">${[0,...planWeekList(p,sel||wk||1)].map(i=>{ const cd=dateOf(i); return mfWeekChip(i, sel===i, !!(wk===i&&i), cd, !!B.find(b=>b.week===i&&b.weight)); }).join("")}</div>
+  el.innerHTML=`<div class="card mf-meas"><div class="card-h"><div class="ic dark">📏</div><h2>القياسات الأسبوعية<small>مرة في الأسبوع، نفس اليوم والتوقيت</small></h2></div>
+      ${mfWeekStrip([0,...planWeekList(p,sel||wk||1)].map(i=>{ const cd=dateOf(i); return mfWeekChip(i, sel===i, !!(wk===i&&i), cd, !!B.find(b=>b.week===i&&b.weight)); }).join(""))}
+      ${blockNavHTML(sel||1,p)}
       <div class="grid2" style="margin-top:12px"><label class="f">📅 التاريخ${typeof mfDateField==="function"?mfDateField("mDate",cur.log_date??today(),"تاريخ القياس",`data-k="log_date"`):djField(`<input type="date" data-k="log_date" value="${esc(cur.log_date??today())}">`,cur.log_date??today())}</label>
       ${F.map(([k,l,u])=>{ const d=sel&&start[k]&&cur[k]?cur[k]-start[k]:null; return `<label class="f">${l} (${u})<input inputmode="decimal" data-k="${k}" value="${esc(cur[k]??"")}">${d!==null?`<span class="pill ${d<0?"acc-soft":""}" style="margin-top:4px">${d>0?"▲":"▼"} ${fmt(Math.abs(d),1)} منذ البداية</span>`:""}</label>`; }).join("")}</div>
       ${mfLegacyLine(B)}

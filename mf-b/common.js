@@ -9085,7 +9085,7 @@ async function mfSimpleMeasures(el){
   const inp=k=>`<input inputmode="decimal" data-m="${k}" value="${cur[k]==null?"":esc(cur[k])}" placeholder="—">`;
   el.innerHTML=`
     ${any?"":`<div class="mfs-empty"><span style="font-size:22px">📏</span><div><b>لسه مفيش قياسات محفوظة</b><p>قيس نفسك بالشريط من غير ما تشدّه، واملا اللي تقدر عليه. سيب أي خانة فاضية لو مش عارفها.</p></div></div>`}
-    <div class="card"><div class="card-h"><div class="ic dark">📏</div><h2>قياساتك<small>مرة في الأسبوع – نفس اليوم ونفس الوقت</small></h2></div>
+    <div class="card"><div class="card-h"><div class="ic dark">📏</div><h2>قياساتك<small>مرة في الأسبوع، نفس اليوم ونفس الوقت</small></h2></div>
       <div class="grid2"><label class="f">📅 التاريخ${typeof mfDateField==="function"?mfDateField("smDate",selDate,"تاريخ القياس",`data-m="log_date"`):djField(`<input type="date" data-m="log_date" value="${esc(selDate)}">`,cur.log_date??today())}</label>
       ${MF_MEAS_ONE.map(([k,l,u])=>`<label class="f">${l} (${u})${inp(k)}</label>`).join("")}</div>
       <div style="margin-top:14px">${MF_MEAS_SIDE.map(([k,l])=>`<div class="mfs-pair"><span class="mfs-pl">${l}</span><label class="f">يمين (سم)${inp(k+"_r")}</label><label class="f">شمال (سم)${inp(k+"_l")}</label></div>`).join("")}</div>
