@@ -26,7 +26,8 @@ html.ii .mf-meas .mf-wktabs{
 }
 html.ii .mf-meas .mf-wktabs .scroller{
   padding-inline:0!important;margin:0;
-  -webkit-mask-image:none!important;mask-image:none!important
+  -webkit-mask-image:linear-gradient(to left,transparent 0,#000 22px)!important;
+  mask-image:linear-gradient(to left,transparent 0,#000 22px)!important
 }
 
 /* 3. the client bar: the label belongs to every tab, not just the one you are on.
