@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: boot (build 20261227-meas8) */
+/* MOFIT screen bundle: boot (build 20261227-meas9) */
 
 /* ---- mf-v11.js ---- */
 ;/* ======================================================================

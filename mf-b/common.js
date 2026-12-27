@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: common (build 20261227-meas8) */
+/* MOFIT screen bundle: common (build 20261227-meas9) */
 
 /* ---- alive.js ---- */
 ;(()=>{function ready(){document.querySelectorAll('.login-art .logo-big').forEach(e=>{function mount(){if(e.querySelector(':scope > .mf-m'))return;['aura','m','f','t'].forEach(n=>{let s=document.createElement('span');s.className='mf-'+n;s.setAttribute('aria-hidden','true');e.append(s)});e.classList.add('mf-alive')}new MutationObserver(mount).observe(e,{childList:true});mount()})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);else ready()})();
@@ -13,7 +13,7 @@
    shell is worse than showing a stale page, and a blank screen after a theme
    change is the worst possible moment for it. */
 (function(){
-  var BUILD="20261227-meas8";
+  var BUILD="20261227-meas9";
   window.MOFIT_BUILD=BUILD;
   function stamp(){
     if(document.getElementById("mfBuild")||!document.body) return;
@@ -9554,6 +9554,7 @@ else document.addEventListener("DOMContentLoaded",()=>{ watch(); setTimeout(()=>
     var m = main(), out = [];
     // week chips: plates -> hairlines (eleven plates for eleven weeks)
     all('b,strong,button,span', m).forEach(function (e) {
+      if (e.closest && e.closest('.mf-wktabs')) return;   // the week tabs are already a strip
       if (e.children.length === 0 && /(أسبوع|البداية|النهاية)/.test(txt(e)) && txt(e).length < 14 && visible(e)) {
         var c = getComputedStyle(e).backgroundColor;
         if (/rgb\(2[0-9]{2}/.test(c)) { e.classList.add('ty-primary'); return; }

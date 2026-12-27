@@ -171,6 +171,7 @@
     var m = main(), out = [];
     // week chips: plates -> hairlines (eleven plates for eleven weeks)
     all('b,strong,button,span', m).forEach(function (e) {
+      if (e.closest && e.closest('.mf-wktabs')) return;   // the week tabs are already a strip
       if (e.children.length === 0 && /(أسبوع|البداية|النهاية)/.test(txt(e)) && txt(e).length < 14 && visible(e)) {
         var c = getComputedStyle(e).backgroundColor;
         if (/rgb\(2[0-9]{2}/.test(c)) { e.classList.add('ty-primary'); return; }
