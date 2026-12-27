@@ -9063,6 +9063,7 @@ function mfAskUpdate(prevDate){
     if(n) n.onclick=function(){ try{closeSheet();}catch(e){} res(false); };
   });
 }
+let MF_MEAS_DATE=null;   /* the date the measurement form is open on */
 async function mfSimpleMeasures(el){
   measCSS();
   const p=S.client; if(!p||!el) return;
@@ -9070,31 +9071,49 @@ async function mfSimpleMeasures(el){
   const { data } = await sb.from("body_logs").select("*").eq("client_id",p.id).order("week");
   if(!el.isConnected) return;
   const B=(data||[]).slice().sort((a,b)=>(+a.week||0)-(+b.week||0));
-  /* this week's row is what a save writes; when this week has none yet, the form
-     opens on the last numbers recorded so nothing looks empty (coach or client) */
-  const thisWeek=B.find(r=>+r.week===+wk)||{};
-  const cur=(thisWeek.week!=null)?thisWeek:(B.filter(r=>MF_MEAS_KEYS.some(k=>r[k]!=null)).slice(-1)[0]||{});
+  /* the form is for a DATE. It opens on the date being edited, or today. A date
+     that has its own entry shows that entry; a date with none shows the newest
+     entry recorded before it, and says which date those numbers came from, so
+     no number ever appears under a date it was not measured on. */
+  const dated=B.filter(r=>MF_MEAS_KEYS.some(k=>r[k]!=null&&r[k]!==""));
+  const selDate=MF_MEAS_DATE||today();
+  const exact=B.find(r=>String(r.log_date||"").slice(0,10)===selDate)||null;
+  const prevDated=dated.filter(r=>String(r.log_date||"").slice(0,10)<selDate).slice(-1)[0]||null;
+  const cur=exact||prevDated||{};
+  const prefilledFrom=(!exact&&prevDated)?prevDated.log_date:null;
   const any=B.some(r=>MF_MEAS_KEYS.some(k=>r[k]!=null));
   const inp=k=>`<input inputmode="decimal" data-m="${k}" value="${cur[k]==null?"":esc(cur[k])}" placeholder="—">`;
   el.innerHTML=`
     ${any?"":`<div class="mfs-empty"><span style="font-size:22px">📏</span><div><b>لسه مفيش قياسات محفوظة</b><p>قيس نفسك بالشريط من غير ما تشدّه، واملا اللي تقدر عليه. سيب أي خانة فاضية لو مش عارفها.</p></div></div>`}
     <div class="card"><div class="card-h"><div class="ic dark">📏</div><h2>قياساتك<small>مرة في الأسبوع – نفس اليوم ونفس الوقت</small></h2></div>
-      <div class="grid2"><label class="f">📅 التاريخ${typeof mfDateField==="function"?mfDateField("smDate",cur.log_date??today(),"تاريخ القياس",`data-m="log_date"`):djField(`<input type="date" data-m="log_date" value="${esc(cur.log_date??today())}">`,cur.log_date??today())}</label>
+      <div class="grid2"><label class="f">📅 التاريخ${typeof mfDateField==="function"?mfDateField("smDate",selDate,"تاريخ القياس",`data-m="log_date"`):djField(`<input type="date" data-m="log_date" value="${esc(selDate)}">`,cur.log_date??today())}</label>
       ${MF_MEAS_ONE.map(([k,l,u])=>`<label class="f">${l} (${u})${inp(k)}</label>`).join("")}</div>
       <div style="margin-top:14px">${MF_MEAS_SIDE.map(([k,l])=>`<div class="mfs-pair"><span class="mfs-pl">${l}</span><label class="f">يمين (سم)${inp(k+"_r")}</label><label class="f">شمال (سم)${inp(k+"_l")}</label></div>`).join("")}</div>
       ${typeof mfRatioStrip==="function"?mfRatioStrip(p,cur):""}
+      ${prefilledFrom?`<p class="mfs-note" style="color:var(--acc);opacity:1">الأرقام دي من قياس ${measD(prefilledFrom,true)}. عدّلها لو اتغيّرت، وهتتحفظ بتاريخ ${measD(selDate,true)}.</p>`:""}
+      ${(!exact&&!prefilledFrom&&dated.length)?`<p class="mfs-note">مفيش قياس محفوظ في التاريخ ده. املا اللي تقدر عليه.</p>`:""}
       <button class="btn primary block" id="smSave" style="margin-top:14px">حفظ القياسات</button>
       <p class="mfs-note">بيتحفظ مع تاريخه على حسابك، والكوتش بيشوف نفس الأرقام.</p></div>
     ${any?`<div class="card"><div class="card-h"><div class="ic acc">📈</div><h2>الفرق من أول قياس<small>${measSpanLabel(B)}</small></h2></div>${measTrendHTML(B)}</div>`:""}`;
   if(typeof mfWireDateField==="function") mfWireDateField(el,"smDate",{title:"تاريخ القياس"});
+  /* changing the date loads that date: the entry it holds, or a labelled
+     starting point from the newest entry before it */
+  const dInp=el.querySelector('[data-m="log_date"]');
+  if(dInp) dInp.addEventListener("change",()=>{ MF_MEAS_DATE=dInp.value||today(); mfSimpleMeasures(el); });
   const save=$("#smSave");
   if(save) save.onclick=async()=>{
     const v=k=>{ const n=el.querySelector(`[data-m="${k}"]`); return n?num(n.value):null; };
-    const rec={client_id:p.id,week:wk,log_date:v("log_date")?String(el.querySelector('[data-m="log_date"]').value):today(),updated_at:new Date().toISOString()};
+    const dval=String((el.querySelector('[data-m="log_date"]')||{}).value||today());
+    const wkSave=(typeof weekOfDate==="function"&&weekOfDate(p,dval))||wk;
+    const sameWeek=B.find(r=>+r.week===+wkSave)||null;
+    const rec={client_id:p.id,week:wkSave,log_date:dval,updated_at:new Date().toISOString()};
     MF_MEAS_KEYS.forEach(k=>rec[k]=v(k));
-    /* one row per week: if that week already holds numbers, ask before replacing them */
-    if(thisWeek && thisWeek.week!=null && MF_MEAS_KEYS.some(k=>thisWeek[k]!=null)){
-      const ok=await mfAskUpdate(thisWeek.log_date);
+    /* the row keeps its week key, so the coach side reads exactly what it reads
+       today. A date that already has an entry updates that entry behind the
+       confirm sheet; a different date in the same week asks before it takes the
+       week's row, so nothing is overwritten silently and nothing is duplicated. */
+    if(sameWeek && sameWeek.week!=null && MF_MEAS_KEYS.some(k=>sameWeek[k]!=null&&sameWeek[k]!=="")){
+      const ok=await mfAskUpdate(sameWeek.log_date);
       if(!ok) return;
     }
     save.disabled=true;
@@ -9102,6 +9121,7 @@ async function mfSimpleMeasures(el){
     save.disabled=false;
     if(error) return toast(error.message);
     toast(queued?"📴 اتحفظ على الموبايل":"✓ اتحفظ");
+    MF_MEAS_DATE=dval;
     if(!queued) mfSimpleMeasures(el);
   };
 }

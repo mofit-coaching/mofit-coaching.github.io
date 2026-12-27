@@ -1229,6 +1229,13 @@ function mfLegacyLine(B){
 }
 /* shoulder-to-waist and waist-to-hip, worked out from the numbers already entered */
 /* the ratios and the estimate come from one dated entry, not from "now" */
+/* a chip shows the date its entry was taken on: day and month, short */
+function mfChipDate(v){
+  const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(v||""));
+  if(!m) return "";
+  const M=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+  return (+m[3])+" "+(M[(+m[2])-1]||"");
+}
 function mfMeasStamp(r){
   const v=r&&r.log_date; if(!v) return "محسوبة";
   let d=String(v); try{ if(typeof dAr==="function") d=dAr(v); }catch(e){}
@@ -1250,8 +1257,10 @@ async function viewMeasures(el){
   const B=data||[], wk=currentWeek(p), sel=S.bodyWeek ?? (B.find(b=>b.week===0)?wk:0);
   const cur=B.find(b=>b.week===sel)||{}, start=B.find(b=>b.week===0)||{};
   const F=MF_MEAS_FIELDS;
+  /* the date each week's entry was actually taken on; a week with no date stays blank */
+  const dateOf=w=>{ const r=B.find(b=>+b.week===+w); return r?mfChipDate(r.log_date):""; };
   el.innerHTML=`<div class="card"><div class="card-h"><div class="ic dark">📏</div><h2>القياسات الأسبوعية<small>مرة في الأسبوع – نفس اليوم والتوقيت</small></h2></div>
-      ${blockNavHTML(sel||1,p)}<div class="scroller">${[0,...planWeekList(p,sel||wk||1)].map(i=>`<button class="chip ${sel===i?"on":""} ${wk===i&&i?"cur":""}" data-w="${i}">${i?"أسبوع "+i:"البداية"}${B.find(b=>b.week===i&&b.weight)?" ✓":""}</button>`).join("")}</div>
+      ${blockNavHTML(sel||1,p)}<div class="scroller">${[0,...planWeekList(p,sel||wk||1)].map(i=>{ const cd=dateOf(i); return `<button class="chip ${sel===i?"on":""} ${wk===i&&i?"cur":""}" data-w="${i}">${i?"أسبوع "+i:"البداية"}${cd?`<small style="display:block;font-size:10.5px;line-height:1.15;opacity:.72;margin-top:1px">${cd}</small>`:""}${B.find(b=>b.week===i&&b.weight)?" ✓":""}</button>`; }).join("")}</div>
       <div class="grid2" style="margin-top:12px"><label class="f">📅 التاريخ${typeof mfDateField==="function"?mfDateField("mDate",cur.log_date??today(),"تاريخ القياس",`data-k="log_date"`):djField(`<input type="date" data-k="log_date" value="${esc(cur.log_date??today())}">`,cur.log_date??today())}</label>
       ${F.map(([k,l,u])=>{ const d=sel&&start[k]&&cur[k]?cur[k]-start[k]:null; return `<label class="f">${l} (${u})<input inputmode="decimal" data-k="${k}" value="${esc(cur[k]??"")}">${d!==null?`<span class="pill ${d<0?"acc-soft":""}" style="margin-top:4px">${d>0?"▲":"▼"} ${fmt(Math.abs(d),1)} منذ البداية</span>`:""}</label>`; }).join("")}</div>
       ${mfLegacyLine(B)}
