@@ -22,14 +22,21 @@ html.ii .mf-meas .card-h h2 small{
 html.ii .mf-meas .mf-wktabs{
   position:relative;z-index:2;
   margin:4px 0 16px;padding:8px 0 11px;
-  border-bottom:1px solid rgba(255,255,255,.11);
+  border-bottom:1px solid var(--meas-edge,rgba(255,255,255,.11));
   /* the strip sits on the sheet, not on the decorative chart behind it: a feathered
      sheet-coloured band, no panel, no radius, no shadow */
   background:linear-gradient(to bottom,
-    rgba(8,11,20,0) 0,
-    rgba(8,11,20,.88) 16%,
-    rgba(8,11,20,.88) 84%,
-    rgba(8,11,20,0) 100%)
+    var(--meas-band-0,rgba(8,11,20,0)) 0,
+    var(--meas-band,rgba(8,11,20,.88)) 16%,
+    var(--meas-band,rgba(8,11,20,.88)) 84%,
+    var(--meas-band-0,rgba(8,11,20,0)) 100%)
+}
+/* the strip's own colours follow the theme: on the cream sheet a near-black
+   band with #8E9AB0 labels is a dark plate dropped into a light card */
+html.ii.ii-light{
+  --meas-edge:rgba(20,17,13,.14);
+  --meas-band:rgba(243,238,227,.92);
+  --meas-band-0:rgba(243,238,227,0);
 }
 html.ii .mf-meas .mf-wktabs .scroller{
   padding-inline:0!important;margin:0;

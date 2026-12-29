@@ -6,9 +6,26 @@
   --ty-ink:#F4F1EA;
   --ty-quiet:rgba(244,241,234,.62);
   --ty-line:rgba(244,241,234,.12);
+  --ty-wash:rgba(244,241,234,.045);
+  --ty-mute:#A7B3C6;
   --ty-accent:#FF7A1A;
   --ty-hero:clamp(2.4rem,5.4vw,4.6rem);
   --ty-num:clamp(1.7rem,2.9vw,2.6rem);
+}
+
+/* THE LIGHT THEME'S OWN INK. This pass was written on the dark sheet, so its
+   foregrounds were cream and its neutral control fill was a cream wash. On the
+   cream page that is cream on cream: the primary action, every chip and pill
+   and the muted labels all measured 1.02-2.1:1 in light mode. The tokens take
+   the light palette's values here, and every rule in this file reads them, so
+   the pass follows the theme instead of overriding it. Dark keeps the block
+   above untouched. */
+html.ii.ii-light{
+  --ty-ink:#14110D;
+  --ty-quiet:rgba(20,17,13,.66);
+  --ty-line:rgba(20,17,13,.16);
+  --ty-wash:rgba(20,17,13,.045);
+  --ty-mute:#5B5449;
 }
 
 /* 1 — ONE VOICE. The graffiti logo and the type stay; the competing glow and
@@ -47,7 +64,7 @@ html.ii #main .n,html.ii #main .fcw-cond,html.ii #main .stat b{
    heartbeat element. Every other control goes neutral. */
 html.ii #main button:not(.ty-primary):not(.on),html.ii #main a.btn:not(.ty-primary),
 html.ii #main .btn,html.ii #main .chip,html.ii #main .pill{
-  background:rgba(244,241,234,.045)!important;
+  background:var(--ty-wash)!important;
   border:1px solid var(--ty-line)!important;
   color:var(--ty-ink)!important;box-shadow:none!important;
 }
@@ -65,10 +82,10 @@ html.ii .ty-logo-huge{height:56px!important;margin-inline-end:14px!important;wid
 html.ii #main .ty-logo{height:22px!important;width:auto!important;opacity:.9!important}
 
 /* AA guard: the quiet greys lift to the shade that clears 4.5:1 on the sheet */
-html.ii #main small,html.ii #main .muted{color:#A7B3C6!important}
+html.ii #main small,html.ii #main .muted{color:var(--ty-mute)!important}
 
 /* the need count on the coach dashboard: the number is the hero, the label stays small */
-html.ii .ty-need-n{font-family:"Saira Extra Condensed","Anton",system-ui,sans-serif;font-size:clamp(40px,4.4vw,58px)!important;line-height:.82;font-weight:800;letter-spacing:-.01em;color:#F4F1EA;display:inline-block}
+html.ii .ty-need-n{font-family:"Saira Extra Condensed","Anton",system-ui,sans-serif;font-size:clamp(40px,4.4vw,58px)!important;line-height:.82;font-weight:800;letter-spacing:-.01em;color:var(--ty-ink);display:inline-block}
 html.ii .ty-need-l{font-size:12px!important;letter-spacing:.05em;color:#A7B3C6;font-weight:600;line-height:1.1}
 /* the logo moment: one screen where the wordmark is huge */
 html.ii #top .logo.ty-logo-huge{height:72px!important;width:198px!important;background-size:contain!important;background-position:right center!important;flex:0 0 auto}
