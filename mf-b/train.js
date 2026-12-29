@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: train (build 20261229-coachlib1) */
+/* MOFIT screen bundle: train (build 20261229-coachpill1) */
 
 /* ---- anims.js ---- */
 ;/* ======================================================================
