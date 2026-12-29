@@ -23,6 +23,46 @@
 {"@type":"Person","@id":"https://mofit-coaching.github.io/#coach","name":"محمد علي","alternateName":"Mohamed Ali","jobTitle":"كوتش لياقة بدنية أونلاين","worksFor":{"@id":"https://mofit-coaching.github.io/#business"},"nationality":{"@type":"Country","name":"Egypt"},"knowsAbout":["تدريب القوة","بناء العضلات","التغذية الرياضية","اللياقة البدنية"],"hasCredential":{"@type":"EducationalOccupationalCredential","credentialCategory":"certificate","name":"Certified Fitness Trainer","recognizedBy":{"@type":"Organization","name":"IASST (Vienna)"}},"sameAs":["https://www.instagram.com/mofit_coaching","https://www.tiktok.com/@mofitcoaching"]}
 ]}
 </script>
+<script>/* A boot that dies silently. Nothing in the app times out on its own: a bundle that loads
+   but does not parse resolves like a good one (the script element still fires load), and a
+   file missing from the cache leaves the loader waiting for ever. Either way the phone sits on
+   the static skeleton below with nothing to tap — and a home-screen app resumed from memory
+   never re-navigates, so it stays there. This is the way out, and it only acts when the app
+   really is dead: every file is in (mf-load sets __mfChainDone) and no view is up. */
+(function(){
+  var KEY="mf-boot-recover";
+  function up(){ try{ var l=document.getElementById("loginView"),a=document.getElementById("appView");
+    return !!((l&&!l.classList.contains("hidden"))||(a&&!a.classList.contains("hidden"))); }catch(e){ return true; } }
+  function card(){
+    if(up()||document.getElementById("mfStuck")) return;
+    var d=document.createElement("div"); d.id="mfStuck";
+    d.style.cssText="position:fixed;inset:auto 0 0 0;z-index:10060;padding:16px 16px calc(16px + env(safe-area-inset-bottom));background:#0A1020;border-top:1px solid rgba(255,255,255,.12);font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;direction:rtl;text-align:center;color:#EAF0FA";
+    d.innerHTML='<p style="margin:0 0 10px;font-size:14px;line-height:1.7;color:#A9B4C9">التطبيق واقف في النص. اضغط جرّب تاني.</p><button id="mfStuckBtn" type="button" style="width:100%;border:0;border-radius:14px;padding:14px;font:700 15px inherit;color:#fff;background:linear-gradient(135deg,#FF6B1A,#FF8A2B)">جرّب تاني</button>';
+    document.body.appendChild(d);
+    document.getElementById("mfStuckBtn").onclick=function(){ location.reload(); };
+    /* it is only there while the app is not: the moment a view is up it goes away */
+    var iv=setInterval(function(){ if(up()){ try{ d.remove(); }catch(e){} clearInterval(iv); } },1000);
+  }
+  function recover(){
+    try{ if(sessionStorage.getItem(KEY)) return false; sessionStorage.setItem(KEY,"1"); }catch(e){ return false; }
+    (function(){
+      var done=function(){
+        try{ location.replace(location.pathname+"?recover="+Date.now()); }catch(e){ location.reload(); }
+      };
+      Promise.all([
+        caches.keys().then(function(ks){ return Promise.all(ks.filter(function(k){ return k.indexOf("mofit-")===0; }).map(function(k){ return caches.delete(k); })); }).catch(function(){}),
+        navigator.serviceWorker.getRegistrations().then(function(rs){ return Promise.all(rs.map(function(r){ return r.unregister(); })); }).catch(function(){})
+      ]).then(done,done);
+    })();
+    return true;
+  }
+  setTimeout(function(){
+    if(up()) return;
+    if(window.__mfChainDone&&navigator.onLine!==false&&recover()) return;
+    setTimeout(function(){ if(!up()) card(); },6000);
+  },12000);
+})();
+</script>
 <script>/* no network at open: nothing is loading, so the opening screen steps aside at once (offline.js) */
 try{if(navigator.onLine===false)document.documentElement.classList.add("mf-fast")}catch(e){}</script>
 <style>html{background:#0A1020}
@@ -105,7 +145,7 @@ html .inbst .stat.acc .s{color:rgba(255,255,255,.95)!important}</style>
 <link rel="stylesheet" href="/mf-food.css?v=foodsearch2">
 </head>
 <body>
-<script src="mf-load.js?v=20261229-coachpill1" defer></script>
+<script src="mf-load.js?v=20261229-watchdog1" defer></script>
 
 <noscript><p style="padding:24px;text-align:center;font-family:sans-serif">Mofit محتاج JavaScript عشان يشتغل.</p></noscript>
 <!-- MO FIT opening screen: CSS only, skippable, clears itself if the script never runs -->

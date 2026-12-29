@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: boot (build 20261229-coachpill1) */
+/* MOFIT screen bundle: boot (build 20261229-watchdog1) */
 
 /* ---- mf-v11.js ---- */
 ;/* ======================================================================
