@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: boot (build 20261227-meas12) */
+/* MOFIT screen bundle: boot (build 20261229-offline1) */
 
 /* ---- mf-v11.js ---- */
 ;/* ======================================================================
@@ -938,10 +938,17 @@ document.addEventListener("scroll",s,{passive:true,capture:true});document.addEv
    ====================================================================== */
 (function(){
   if(!("serviceWorker" in navigator)) return;
+  /* Dec 29: only a page that was ALREADY controlled may reload itself. On a first visit the
+     worker installs and activates under a page it did not serve, and reloading there threw the
+     phone into a fresh navigation at the worst moment — on a weak connection (the usual case
+     when the link is opened from WhatsApp) that is Safari's own "يتعذّر فتح هذه الصفحة"
+     instead of the app. */
+  const wasControlled=!!navigator.serviceWorker.controller;
   const reloaded=v=>sessionStorage.getItem("mofit-reloaded-"+v);
   const mark=v=>sessionStorage.setItem("mofit-reloaded-"+v,"1");
   /* A new build must never throw a logged-in user back to the main menu mid-workout: wait until the same "safe" test as the stale-app check passes (not on the training tab, no sheet/chat/rest timer/focused field, 20s since last touch). Logged-out screens reload at once unless a field is focused. */
   const reloadWhenSafe=()=>{
+    if(!wasControlled) return;
     const ok=()=>{ if(typeof S==="undefined"||!S.me){ const ae=document.activeElement; return !(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)); } return typeof window.__mofitSafe==="function"?window.__mofitSafe():false; };
     if(ok()){ location.reload(); return; }
     let n=0; const iv=setInterval(()=>{ if(ok()){ clearInterval(iv); location.reload(); } else if(++n>720) clearInterval(iv); },10000);
@@ -3884,6 +3891,10 @@ $("#loginForm").addEventListener("submit", async e=>{
       : "حصلت مشكلة في الدخول — جرب تاني، ولو كررت كلم الكوتش")));
     $("#loginErr").textContent=ar; return;
   }
+  /* Dec 29: the form is live before the rest of the app's code is. Show the app's own
+     skeleton at once so the tap lands somewhere, then boot — boot waits for whatever of
+     the chain is still loading (see the guard at the top of boot()). */
+  try{ enterAppShell(); const m=$("#main"); if(m&&!m.children.length) m.innerHTML=bootSkeleton(); }catch(_){}
   boot();
 });
 /* Dec 11: sign-out was one awaited signOut() then a reload. When that request fails (phone
@@ -3982,6 +3993,13 @@ async function boot(){
   if(window.__bootBusy){ window.__bootAgain=true; return; }
   window.__bootBusy=true;
   try{
+    /* Dec 29: a sign-in can now arrive before common.js and the screen bundles have run
+       (the login is revealed as soon as the boot bundle is in). Everything below reaches
+       into them — openClient, render, ensureHealth, maybeOnboard — so wait for the loader's
+       chain first. On the normal path the chain is already done and this is a no-op. */
+    if(window.MF&&window.MF.chain){
+      try{ await Promise.race([window.MF.chain,new Promise(r=>setTimeout(r,20000))]); }catch(_){}
+    }
     const stored=storedSession();
     const sesP=raceMs(sb.auth.getSession(),2500);
     /* paint the app shell at once from what this device already has, before anything is awaited */

@@ -492,10 +492,17 @@ document.addEventListener("scroll",s,{passive:true,capture:true});document.addEv
    ====================================================================== */
 (function(){
   if(!("serviceWorker" in navigator)) return;
+  /* Dec 29: only a page that was ALREADY controlled may reload itself. On a first visit the
+     worker installs and activates under a page it did not serve, and reloading there threw the
+     phone into a fresh navigation at the worst moment — on a weak connection (the usual case
+     when the link is opened from WhatsApp) that is Safari's own "يتعذّر فتح هذه الصفحة"
+     instead of the app. */
+  const wasControlled=!!navigator.serviceWorker.controller;
   const reloaded=v=>sessionStorage.getItem("mofit-reloaded-"+v);
   const mark=v=>sessionStorage.setItem("mofit-reloaded-"+v,"1");
   /* A new build must never throw a logged-in user back to the main menu mid-workout: wait until the same "safe" test as the stale-app check passes (not on the training tab, no sheet/chat/rest timer/focused field, 20s since last touch). Logged-out screens reload at once unless a field is focused. */
   const reloadWhenSafe=()=>{
+    if(!wasControlled) return;
     const ok=()=>{ if(typeof S==="undefined"||!S.me){ const ae=document.activeElement; return !(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)); } return typeof window.__mofitSafe==="function"?window.__mofitSafe():false; };
     if(ok()){ location.reload(); return; }
     let n=0; const iv=setInterval(()=>{ if(ok()){ clearInterval(iv); location.reload(); } else if(++n>720) clearInterval(iv); },10000);

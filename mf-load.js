@@ -5,7 +5,7 @@
    Nothing about a screen changes: the same files run, in the same order, just later.
    ====================================================================== */
 (function(){
-var V="20261229-lightclient1";
+var V="20261229-offline1";
 var M={"boot":["mf-v11.js","pfx.js","salesbot.js","core.js","data.js","media.js","pro.js","offline.js","pose-results.js","mistakes.js","supps.js","prices.js","views.js","foodquality.js","qrcode.js","chat.js","ai.js","readiness.js","sources.js","connection.js","bodyblueprint.js","fx-avatars.js","barcode.js","plyrwrap.js","brand.js","ptr.js","skeleton.js","nutrition-pack.js","client-pack.js","ironink.js","vital.js","mf-glass.js"],"common":["alive.js","selfheal.js","search.js","voice.js","install.js","reactive-hero.js","cine.js","logolife.js","pfx-inner.js","scrollfx.js","splash.js","digits.js","motion.js","design.js","icons.js","data-systems2.js","data-systems3.js","data-systems4.js","data-rehab2.js","lab.js","anatomy.js","health.js","stepsboard.js","push.js","confetti.js","celebrate.js","charts.js","exdb-data.js","exdb.js","receipts-data.js","receipts.js","sharecard.js","rtl.js","mealsx.js","carbcycle.js","calcx.js","twin.js","bodyscan.js","smartswap.js","subs.js","attract.js","musclemap.js","askstudy.js","painguard.js","screens.js","league.js","stepper.js","input-safety.js","dayjs.min.js","fx-tooltips.js","fx-rings.js","fx-spring.js","dayjs-relative.js","dayjs-ar.js","egyscan.js","foodcatalog.js","swiper.js","exdrag.js","tour.js","rolling.js","sounds.js","crop.js","instant.js","momethod.js","vcall.js","logo.js","sublock.js","subdates.js","levelloading.js","story.js","chatpop.js","navfix.js","dashfix.js","navreveal.js","training.js","cardio.js","referral.js","simple.js","startdate.js","typo.js","typo2.js","diet-pdf.js"],"coach":["lvl11.js","pose-annotate.js","refLib.js","coach.js","loadaudit.js","coachbrain.js","cockpit.js","signup.js","annotate.js","inbox.js","showcase.js","screens.js","coachshell.js","ba-slider.js","ccalendar.js","ctable.js","configurator.js","anatomytable.js","desk.js","desk-rules.js","intake-desk.js","followup-desk.js","export-pdf.js","progbuilder.js","transform.js","coach-results.js","invite.js","xlsx-export.js"],"home":["home-calm.js","flame.js","firstweek.js","dates.js","ba-slider.js","forecast.js","matchday.js"],"train":["anims.js","warmup2.js"],"food":["minerals.js","foodbudget.js"],"habits":["ghealth.js"],"body":["posing.js","gallery.js","photos.js"],"form":["formlab.js"],"ai":["aichat.js"],"supps":[]};
 var D={"common":["boot"],"home":["common"],"train":["common"],"food":["common"],"habits":["common"],"body":["common"],"form":["common"],"ai":["common"],"supps":["common"],"coach":["boot"]};
 var TAB={"home":"home","train":"train","food":"food","habits":"habits","body":"body","form":"form","ai":"ai","supps":"supps","clients":"coach","setup":"coach","refs":"coach","videos":"coach","foods":"coach"};
@@ -68,9 +68,34 @@ function start(){
       });
     }); },Promise.resolve());
   }
-  seq.reduce(function(p,n){ return p.then(function(){ return loadBundle(n); }); },Promise.resolve()).then(loadExtra).then(function(){
+  /* Dec 29, first-open speed: the login form and its submit handler live in the boot
+     bundle alone. Show the login the moment that bundle is in, instead of waiting for
+     common.js, the screen bundle and the six extras (~3.7s more on a first open at
+     1.6 Mbps). Everything after sign-in still waits for the whole chain: boot() races
+     MF.chain, so a session that arrives early is held, not thrown at half an app. */
+  var chain;
+  if(f!=="coach"){
+    chain=loadBundle("boot").then(function(){ revealLogin(); return Promise.all(seq.map(loadBundle)); });
+  }else{
+    chain=seq.reduce(function(p,n){ return p.then(function(){ return loadBundle(n); }); },Promise.resolve());
+  }
+  chain=chain.then(loadExtra);
+  window.MF.chain=chain;
+  chain.then(function(){
     try{ if(window.__mfBoot) window.__mfBoot(); else if(window.boot) boot(); }catch(e){ console.error(e); }
   });
+}
+/* A device with a session is already showing the app shell (html.mf-boot); the login is
+   for everyone else, and it is fully wired by the boot bundle. */
+function revealLogin(){
+  try{
+    if(document.documentElement.classList.contains("mf-boot")) return;
+    var has=false;
+    for(var i=0;i<localStorage.length;i++){ if(/^sb-.*-auth-token$/.test(localStorage.key(i)||"")){ has=true; break; } }
+    if(has) return;
+  }catch(e){}
+  try{ if(typeof window.showLogin==="function"){ window.showLogin(); return; } }catch(e){}
+  try{ var lv=document.getElementById("loginView"); if(lv) lv.classList.remove("hidden"); }catch(e){}
 }
 /* Any screen that reaches for code it does not have yet gets it, then redraws once.
    This is the net under the static map, not the plan: the map is what normally runs. */
@@ -101,5 +126,11 @@ console.warn=function(){
   return warn0.apply(console,arguments);
 };
 window.__mfErr=[];
+/* Register the shell as early as this file runs (pro.js registers too; a second call for
+   the same script and scope is a no-op). The sooner index.html and offline.html are cached,
+   the sooner a dropped connection has a page to land on instead of Safari's own error. */
+try{
+  if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(function(){});
+}catch(e){}
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",start,{once:true}); else start();
 })();

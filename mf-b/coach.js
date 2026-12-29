@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: coach (build 20261227-meas12) */
+/* MOFIT screen bundle: coach (build 20261229-offline1) */
 
 /* ---- lvl11.js ---- */
 ;/* MOFIT level-11 identity layer: logo A, hand-drawn icons, locked nav motion.

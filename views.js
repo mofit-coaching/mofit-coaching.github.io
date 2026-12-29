@@ -15,6 +15,10 @@ $("#loginForm").addEventListener("submit", async e=>{
       : "حصلت مشكلة في الدخول — جرب تاني، ولو كررت كلم الكوتش")));
     $("#loginErr").textContent=ar; return;
   }
+  /* Dec 29: the form is live before the rest of the app's code is. Show the app's own
+     skeleton at once so the tap lands somewhere, then boot — boot waits for whatever of
+     the chain is still loading (see the guard at the top of boot()). */
+  try{ enterAppShell(); const m=$("#main"); if(m&&!m.children.length) m.innerHTML=bootSkeleton(); }catch(_){}
   boot();
 });
 /* Dec 11: sign-out was one awaited signOut() then a reload. When that request fails (phone
@@ -113,6 +117,13 @@ async function boot(){
   if(window.__bootBusy){ window.__bootAgain=true; return; }
   window.__bootBusy=true;
   try{
+    /* Dec 29: a sign-in can now arrive before common.js and the screen bundles have run
+       (the login is revealed as soon as the boot bundle is in). Everything below reaches
+       into them — openClient, render, ensureHealth, maybeOnboard — so wait for the loader's
+       chain first. On the normal path the chain is already done and this is a no-op. */
+    if(window.MF&&window.MF.chain){
+      try{ await Promise.race([window.MF.chain,new Promise(r=>setTimeout(r,20000))]); }catch(_){}
+    }
     const stored=storedSession();
     const sesP=raceMs(sb.auth.getSession(),2500);
     /* paint the app shell at once from what this device already has, before anything is awaited */

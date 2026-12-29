@@ -6,7 +6,7 @@
    shell is worse than showing a stale page, and a blank screen after a theme
    change is the worst possible moment for it. */
 (function(){
-  var BUILD="20261229-lightclient1";
+  var BUILD="20261229-offline1";
   window.MOFIT_BUILD=BUILD;
   function stamp(){
     if(document.getElementById("mfBuild")||!document.body) return;
@@ -23,6 +23,16 @@
       if(!r.ok) return;
       var j=await r.json(); var latest=String(j.build||"");
       if(!latest||latest===BUILD) { try{ sessionStorage.removeItem("mfHealTried"); }catch(_){} return; }
+      /* Dec 29: what decides whether this page is the newest build is the build id the page
+         itself was served with (mf-load.js?v=... in the HTML), not the BUILD constant inside
+         a bundle. On Dec 29 those two drifted apart — mf-b/common.js shipped build
+         20261227-meas12 while the site was on 20261229 — and this check then reloaded the
+         app 1.2s after it rendered, on every fresh open, for every client. On a weak
+         connection (a link opened inside WhatsApp) that reload is exactly Safari's
+         "يتعذّر فتح هذه الصفحة" page instead of the app. A stale constant is now harmless. */
+      var tag="";
+      try{ var s=document.querySelector('script[src*="mf-load.js?v="]'); var mm=s&&s.getAttribute("src").match(/[?&]v=([^&"#]+)/); tag=mm?mm[1]:""; }catch(_){}
+      if(tag&&tag===latest){ try{ sessionStorage.removeItem("mfHealTried"); }catch(_){} return; }
       var tried=""; try{ tried=sessionStorage.getItem("mfHealTried")||""; }catch(_){}
       if(tried===latest) return;           /* only once per target build, no loops */
       try{ sessionStorage.setItem("mfHealTried",latest); }catch(_){}
@@ -33,6 +43,15 @@
           var regs=await navigator.serviceWorker.getRegistrations();
           await Promise.all(regs.map(function(g){ return g.update().catch(function(){}); }));
         }catch(_){}
+      }
+      /* Dec 29: never navigate with no network. A reload onto a dead connection is
+         Safari's own "يتعذّر فتح هذه الصفحة" instead of the app — the exact page a
+         client was getting when they opened the link from WhatsApp. Wait for the
+         connection to come back and try again then. */
+      if(navigator.onLine===false){
+        try{ sessionStorage.removeItem("mfHealTried"); }catch(_){}
+        window.addEventListener("online",function(){ setTimeout(check,1500); },{once:true});
+        return;
       }
       /* one reload into the newer build. The offline shell stays where it is,
          so a slow or dropped connection still lands on the last good page. */
