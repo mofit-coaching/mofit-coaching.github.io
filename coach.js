@@ -296,7 +296,10 @@ function openProgramNameSheet(def,onSave){
 function setupProgram(el){
   const p=S.client, days=[...new Set(S.program.map(e=>e.day_no))].sort((a,b)=>a-b);
   if(S._bcid!==p.id){ S._bcid=p.id; S.day=days[0]||1; }
-  if(!days.includes(S.day)&&days.length) S.day=days[0];
+  /* The day he picked stays picked. This line used to snap back to the first day
+     that had exercises, so a tap on any day he had not filled yet landed on the
+     day already on screen and nothing below it changed. */
+  if(!(S.day>=1&&S.day<=7)) S.day=days[0]||1;
   el.innerHTML=`<div id="brHost"></div><div class="card"><div class="card-h"><div class="ic acc">🧩</div><h2>مساعد بناء البرنامج<small>مسودة تمرين + أكل من إجابات العميل — بتتطبق باعتمادك على نسخته بس</small></h2></div>
       <button class="btn primary block" id="pbOpen">⚡ افتح المساعد</button></div><div class="card" style="${p.program_pending?"border:1.5px solid var(--acc-line,#FDBA74)":""}"><label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="progPend" ${p.program_pending?"checked":""} style="width:22px;height:22px;min-height:0;margin-top:2px"><span><b>البرنامج لسه متعملش</b><br><small class="muted">بتخلي العميل يشوف «الكوتش لسه بيجهّز التمرين» بدل التمارين. بتشتغل بس طول ما مفيش تمارين — أول ما البرنامج يبقى فيه تمارين، العميل بيشوفه على طول.</small><br><small class="muted" style="display:block;margin-top:6px;font-weight:700">`+(S.program.length?("العميل شايف البرنامج دلوقتي ("+S.program.length+" تمرين) — الخيار ده مش هيخفيه"):"العميل شايف: «الكوتش لسه بيجهّز التمرين»")+`</small></span></label></div><div class="card"><div class="card-h"><div class="ic acc">🧭</div><h2>نظام التمرين والمستوى<small>الحالي: ${esc(p.split_name||"لم يحدد")}${p.level?" · "+esc(p.level):""}</small></h2></div>
       <div id="sysBox">${systemFields(p.training_days||3, p.level||"متوسط")}</div>
@@ -311,7 +314,7 @@ function setupProgram(el){
       <div class="row" style="margin-top:10px"><button class="btn grow" id="wkAuto">⚡ توزيع تلقائي للراحة</button><button class="btn primary grow" id="wkSave">حفظ الجدول</button></div>
       <p class="hint">الدورة 7 أيام وبتبدأ من تاريخ البداية${p.start_date?" ("+esc(p.start_date)+")":""}. المجموعات المسجلة بتفضل مع تمارينها.</p></div>
     <div class="card"><div class="card-h"><div class="ic dark">✏️</div><h2>تعديل البرنامج يدوياً<small>العدات · RIR · الراحة · التمبو · رابط الفيديو</small></h2></div>
-      <div class="scroller">${[1,2,3,4,5,6,7].map(d=>`<button class="chip ${S.day===d?"on":""}" data-d="${d}">يوم ${d}${days.includes(d)?" ("+S.program.filter(e=>e.day_no===d).length+")":""}</button>`).join("")}</div>
+      <div class="scroller" id="dayPills" role="tablist" aria-label="أيام البرنامج">${[1,2,3,4,5,6,7].map(d=>`<button class="chip ${S.day===d?"on":""}" data-d="${d}" role="tab" aria-selected="${S.day===d?"true":"false"}">يوم ${d}${days.includes(d)?" ("+S.program.filter(e=>e.day_no===d).length+")":""}</button>`).join("")}</div>
       <div class="row" style="margin:10px 0"><input id="dLbl" class="grow" placeholder="اسم اليوم (مثلاً Push)" value="${esc(dayLabel(S.day))}"><button class="btn sm" id="dLblSave">حفظ الاسم</button></div>
       <div id="pList"></div>
       <div class="row"><button class="btn navy grow" id="exAdd">+ تمرين ليوم ${S.day}</button>${S.program.length?`<button class="btn grow" id="tplSave">💾 حفظ كبرنامج كوتش</button>`:""}</div></div>`;
@@ -328,10 +331,10 @@ function setupProgram(el){
     if(S.program.length && !confirm(`استبدال برنامج ${p.full_name||"العميل"} الحالي بـ "${sys.name}" (${level})؟\n\nهيتمسح البرنامج الحالي وكل المجموعات والأوزان المسجلة على تمارينه، ومينفعش ترجعها.\n\nمتأكد؟`)) return;
     if(await applyProgram(p, sys, level)){ await refreshClient(); S.day=1; toast("✓ تم تطبيق النظام"); render(); }
   };
-  el.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{S.day=+b.dataset.d; setupProgram(el);});
-  $("#dLblSave").onclick=async()=>{ const v=$("#dLbl").value.trim()||null; const { error } = await sb.from("program_exercises").update({day_label:v}).eq("client_id",p.id).eq("day_no",S.day); if(error) return toast(error.message); S.program.filter(e=>e.day_no===S.day).forEach(e=>e.day_label=v); toast("✓ اتحفظ"); };
+  wireDayPills(el);
+  $("#dLblSave").onclick=async()=>{ const v=$("#dLbl").value.trim()||null; if(!S.program.some(e=>e.day_no===S.day)) return toast("ضيف تمرين ليوم "+S.day+" الأول — اسم اليوم بيتحفظ مع التمارين"); const { error } = await sb.from("program_exercises").update({day_label:v}).eq("client_id",p.id).eq("day_no",S.day); if(error) return toast(error.message); S.program.filter(e=>e.day_no===S.day).forEach(e=>e.day_label=v); toast("✓ اتحفظ"); };
   const exs=S.program.filter(e=>e.day_no===S.day), list=$("#pList");
-  list.innerHTML=exs.length?"":emptyBox("😴","يوم راحة","مفيش تمارين في اليوم ده.","","es-sm");
+  list.innerHTML=exs.length?"":emptyBox("📋","<b>يوم "+S.day+" فاضي</b><br><small class=\"muted\">مفيش تمارين في اليوم ده لسه. دوس «+ تمرين ليوم "+S.day+"» اللي تحت وضيف أول تمرين.</small>");
   exs.forEach((ex,idx)=>{
     const d=document.createElement("div"); d.className="edit-ex"; const lib=S.videos[(ex.name||"").toUpperCase()];
     d.innerHTML=`<div class="between" style="margin-bottom:8px"><b>${idx+1}. ${esc(ex.name)}</b><div class="row"><button class="btn sm" data-up>▲</button><button class="btn sm" data-dn>▼</button></div></div>
@@ -366,6 +369,31 @@ function setupProgram(el){
     const ds=[...new Set(S.program.map(e=>e.day_no))].sort((a,b)=>a-b);
     const plan=ds.map(d=>({label:dayLabel(d)||("Day "+d), ex:S.program.filter(e=>e.day_no===d).map(e=>[e.name,e.sets,e.target_reps,e.target_rir,e.rest_sec,e.tempo,e.notes,e.video_url])}));
     const { error } = await sb.from("program_templates").insert({name:name.trim(),days:ds.length,plan}); if(error) return toast(error.message); await loadCoachTemplates(); closeSheet(); toast("✓ اتحفظ كبرنامج كوتش"); }));
+}
+/* The يوم 1…يوم 7 pills. The click event cannot be trusted here: the row is a
+   glide scroller that captures the pointer as soon as a finger drifts a few
+   pixels, and the page shifts under the pointer between press and release, so
+   the click lands on an ancestor and the day never changes — the editor looked
+   frozen. The day comes from the press itself, on pointerup, and only when the
+   press did not turn into a scroll or a drag. */
+function pickDay(host,d){
+  if(!host||!(d>=1&&d<=7)||S.day===d) return;
+  S.day=d; setupProgram(host);
+}
+function wireDayPills(host){
+  const row=host.querySelector("#dayPills"); if(!row) return;
+  row.querySelectorAll("[data-d]").forEach(b=>{
+    const d=+b.dataset.d;
+    b.onpointerdown=e=>{ window.__mfDayTap={pid:e.pointerId,day:d,host:host,x:e.clientX,y:e.clientY,t0:e.timeStamp,moved:false}; };
+    b.onclick=()=>pickDay(host,d);   /* keyboard, assistive tech, plain desktop click */
+  });
+  const cur=row.querySelector("[data-d].on");
+  if(cur){ const left=cur.offsetLeft-row.clientWidth/2+cur.clientWidth/2; if(left>0) row.scrollLeft=left; }
+  if(window.__mfDayTapHook) return;
+  window.__mfDayTapHook=1;
+  document.addEventListener("pointermove",e=>{ const t=window.__mfDayTap; if(t&&e.pointerId===t.pid&&(Math.abs(e.clientX-t.x)>12||Math.abs(e.clientY-t.y)>12)) t.moved=true; },true);
+  document.addEventListener("pointerup",e=>{ const t=window.__mfDayTap; if(!t||e.pointerId!==t.pid) return; window.__mfDayTap=null; if(t.moved||e.timeStamp-t.t0>900) return; pickDay(t.host,t.day); },true);
+  document.addEventListener("pointercancel",()=>{ window.__mfDayTap=null; },true);
 }
 const WEEKDAYS=["الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
 function weekEditor(host, panel){
