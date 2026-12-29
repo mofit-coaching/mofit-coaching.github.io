@@ -2994,7 +2994,7 @@ function setupProgram(el){
       <div class="row" style="margin-top:10px"><button class="btn grow" id="wkAuto">⚡ توزيع تلقائي للراحة</button><button class="btn primary grow" id="wkSave">حفظ الجدول</button></div>
       <p class="hint">الدورة 7 أيام وبتبدأ من تاريخ البداية${p.start_date?" ("+esc(p.start_date)+")":""}. المجموعات المسجلة بتفضل مع تمارينها.</p></div>
     <div class="card"><div class="card-h"><div class="ic dark">✏️</div><h2>تعديل البرنامج يدوياً<small>العدات · RIR · الراحة · التمبو · رابط الفيديو</small></h2></div>
-      <div class="scroller" id="dayPills" role="tablist" aria-label="أيام البرنامج">${[1,2,3,4,5,6,7].map(d=>`<button class="chip ${S.day===d?"on":""}" data-d="${d}" role="tab" aria-selected="${S.day===d?"true":"false"}"${S.day===d?' style="background:var(--acc,#FF7A2E);border-color:transparent;color:#12161F"':""}>يوم ${d}${days.includes(d)?" ("+S.program.filter(e=>e.day_no===d).length+")":""}</button>`).join("")}</div>
+      <div class="scroller" id="dayPills" role="tablist" aria-label="أيام البرنامج">${[1,2,3,4,5,6,7].map(d=>`<button class="chip ${S.day===d?"dayon":""}" data-d="${d}" role="tab" aria-selected="${S.day===d?"true":"false"}">${S.day===d?"✓ ":""}يوم ${d}${days.includes(d)?" ("+S.program.filter(e=>e.day_no===d).length+")":""}</button>`).join("")}</div>
       <div class="row" style="margin:10px 0"><input id="dLbl" class="grow" placeholder="اسم اليوم (مثلاً Push)" value="${esc(dayLabel(S.day))}"><button class="btn sm" id="dLblSave">حفظ الاسم</button></div>
       <div id="pList"></div>
       <div class="row"><button class="btn navy grow" id="exAdd">+ تمرين ليوم ${S.day}</button>${S.program.length?`<button class="btn grow" id="tplSave">💾 حفظ كبرنامج كوتش</button>`:""}</div></div>`;
@@ -3065,18 +3065,30 @@ function setupProgram(el){
    the click lands on an ancestor and the day never changes — the editor looked
    frozen. The day comes from the press itself, on pointerup, and only when the
    press did not turn into a scroll or a drag. */
+/* The selected day pill. It cannot carry its own background: the light theme's
+   ink layer rewrites any chip whose background it did not set, inlining
+   "background:transparent !important" plus cream text, so a coloured pill came out
+   as the one unreadable pill in the row. The state is carried by a ring, a weight
+   and the ✓ in the label instead — none of which that layer touches. */
+function dayPillsCSS(){
+  if(document.getElementById("dayPillsCSS")) return;
+  const st=document.createElement("style"); st.id="dayPillsCSS";
+  st.textContent="html body #main #dayPills .chip.dayon{font-weight:900!important;border-color:#FF7A2E!important;box-shadow:inset 0 0 0 1.5px #FF7A2E!important;color:#FFA05C!important}"+"html.ii-light body #main #dayPills .chip.dayon{color:#B23A00!important}";
+  document.head.appendChild(st);
+}
 function pickDay(host,d){
   if(!host||!(d>=1&&d<=7)||S.day===d) return;
   S.day=d; setupProgram(host);
 }
 function wireDayPills(host){
   const row=host.querySelector("#dayPills"); if(!row) return;
+  dayPillsCSS();
   row.querySelectorAll("[data-d]").forEach(b=>{
     const d=+b.dataset.d;
     b.onpointerdown=e=>{ window.__mfDayTap={pid:e.pointerId,day:d,host:host,x:e.clientX,y:e.clientY,t0:e.timeStamp,moved:false}; };
     b.onclick=()=>pickDay(host,d);   /* keyboard, assistive tech, plain desktop click */
   });
-  const cur=row.querySelector("[data-d].on");
+  const cur=row.querySelector("[data-d].dayon");
   if(cur){ const left=cur.offsetLeft-row.clientWidth/2+cur.clientWidth/2; if(left>0) row.scrollLeft=left; }
   if(window.__mfDayTapHook) return;
   window.__mfDayTapHook=1;
