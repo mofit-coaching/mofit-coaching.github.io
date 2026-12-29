@@ -83,7 +83,7 @@
     const body=openSheetSafe(`
       <div class="between"><b>📦 دليل المنتجات</b><button class="btn sm ghost" data-close>✕</button></div>
       <div class="pc-wrap" style="margin-top:10px">
-        <div class="pc-bar"><input id="pcQ" placeholder="🔍 اكتب اسم المنتج أو الباركود…" inputmode="search" autocomplete="off"></div>
+        <div class="pc-bar"><input id="pcQ" class="mf-search" placeholder="دوّر على منتج — اكتب الاسم أو الباركود…" inputmode="search" autocomplete="off"></div>
         <div class="pc-chips" id="pcCats">${CATS.map((c,i)=>`<button class="chip" data-cat="${esc(c)}" aria-pressed="${i===0}">${esc(c)}</button>`).join("")}</div>
         <div class="hint" id="pcCount" style="font-size:.72rem"></div>
         <div id="pcList" class="pc-wrap"></div>
@@ -147,11 +147,20 @@
     document.querySelectorAll("#fpQ").forEach(inp=>{
       if(inp.dataset.pc||inp.previousElementSibling&&inp.previousElementSibling.id==="pcOpen") return;
       inp.dataset.pc="1";
+      /* the field is the way you search, so it carries the search treatment
+         (mf-food.css): real height, magnifier on the leading edge */
+      inp.classList.add("mf-search");
+      if(/^\s*🔍/.test(inp.placeholder||"")) inp.placeholder=inp.placeholder.replace(/^\s*🔍\s*/,"");
       const b=document.createElement("button");
-      b.id="pcOpen"; b.type="button"; b.className="btn sm block"; b.style.marginTop="8px";
+      b.id="pcOpen"; b.type="button"; b.className="btn sm block mf-cat-open"; b.style.marginTop="8px";
       b.innerHTML="📦 دليل المنتجات — السعرات والمضافات";
       b.onclick=()=>{ close(); browse(); };
-      inp.insertAdjacentElement("beforebegin", b);
+      /* voice.js wraps the input in a .vc-row flex line with the mic. A block
+         button put inside that line takes the width and the input (flex:1)
+         collapses to a sliver — which is how the search bar came out tiny.
+         The button goes above the line instead; order is unchanged. */
+      const row=inp.closest(".vc-row");
+      (row||inp).insertAdjacentElement("beforebegin", b);
     });
   }
   new MutationObserver(()=>inject()).observe(document.body,{childList:true,subtree:true});

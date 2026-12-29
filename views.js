@@ -587,7 +587,7 @@ function favFoods(){ try{ const v=JSON.parse(localStorage.getItem("mofitFavFoods
 function favFoodToggle(food){ const fv=favFoods(), i=fv.findIndex(x=>x.id===food.id); if(i>=0) fv.splice(i,1); else { fv.unshift(food); if(fv.length>20) fv.length=20; } try{ localStorage.setItem("mofitFavFoods",JSON.stringify(fv)); }catch(e){} return i<0; }
 function openFoodPicker(title, onPick, opts={}){
   const body=openSheet(`<div class="between"><b>${esc(title)}</b><button class="btn sm ghost" data-close>✕</button></div>
-    <input id="fpQ" placeholder="🔍 اكتب اسم الصنف (حرفين على الأقل)…" style="margin-top:10px" autocomplete="off">
+    <input id="fpQ" class="mf-search" placeholder="دوّر على صنف — اكتب حرفين على الأقل…" style="margin-top:10px" autocomplete="off">
     <div class="scroller" id="fpBud" style="margin-top:8px"><button class="chip" data-bud="">الكل</button>${FB_TIERS.map(t=>`<button class="chip" data-bud="${t.i}" title="${t.ar} – حتى ${fbMoney(t.max)} لكل ١٠٠ سعرة">${t.ar}</button>`).join("")}</div>
     <div class="hint" id="fpBudNote" style="margin-top:4px;font-size:.72rem">💸 المستويات على تكلفة ١٠٠ سعرة من أسعار السوق المصري · ${FB_ASOF}</div>
     <div id="fpRes" style="margin-top:8px"></div>`);

@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: train (build 20261229-offline1) */
+/* MOFIT screen bundle: train (build 20261229-foodsearch1) */
 
 /* ---- anims.js ---- */
 ;/* ======================================================================
