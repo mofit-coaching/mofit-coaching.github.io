@@ -23,17 +23,17 @@ input.mf-search{
   padding-inline-end:14px!important;
   font-size:15px!important;
   font-weight:600;
-  background-repeat:no-repeat;
-  background-position:right 14px center;
-  background-size:20px 20px;
-  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M20.5 20.5l-4-4'/></svg>")
+  background-repeat:no-repeat!important;
+  background-position:right 14px center!important;
+  background-size:20px 20px!important;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M20.5 20.5l-4-4'/></svg>")!important
 }
 input.mf-search::placeholder{
   font-weight:500;
   opacity:.8
 }
 html.ii-dark input.mf-search{
-  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A7B3C6' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M20.5 20.5l-4-4'/></svg>")
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A7B3C6' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M20.5 20.5l-4-4'/></svg>")!important
 }
 
 /* the catalogue entry above it is a block action, not a field: give it the

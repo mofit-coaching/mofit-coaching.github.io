@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: boot (build 20261229-foodsearch1) */
+/* MOFIT screen bundle: boot (build 20261229-foodsearch2) */
 
 /* ---- mf-v11.js ---- */
 ;/* ======================================================================
