@@ -233,6 +233,7 @@ function expickCSS(){
   .expick .between b{color:#F8FAFC}
   .expick .sub-lbl{color:#9FB0D0;font-size:.74rem;font-weight:600}
   .expick input{background:#16223D!important;color:#F1F5F9!important;border:1px solid #2A3C64!important;box-shadow:none!important}
+  .expick #exQ{height:48px;min-height:48px;font-size:.95rem;padding-inline:14px;border-radius:14px}
   .expick input::placeholder{color:#7F8FB3}
   .expick .hint,.expick p{color:#9FB0D0}
   .expick label.f{color:#C7D3EA}
@@ -248,15 +249,16 @@ function expickCSS(){
   .expick .sep{border-top:1px solid #24365B;margin-top:14px;padding-top:12px}`;
   document.head.appendChild(st);
 }
-function openExercisePicker(onPick){
+function openExercisePicker(onPick, opt){
+  opt=opt||{};
   const lib=exdbNames(), lbl=(typeof dayLabel==="function"&&dayLabel(S.day))||"";
-  const body=openSheet(`<div class="expick"><div class="between" style="margin-bottom:8px"><div><b>➕ ضيف تمرين</b><div class="sub-lbl">يوم ${S.day}${lbl?" · "+esc(lbl):""}</div></div><button class="btn sm ghost" data-close aria-label="إغلاق">✕</button></div>
-    <input id="exQ" placeholder="🔍 اكتب اسم التمرين بالإنجليزي…" autocomplete="off" autocapitalize="characters" spellcheck="false">
+  const body=openSheet(`<div class="expick"><div class="between" style="margin-bottom:8px"><div><b>${opt.title||"➕ ضيف تمرين"}</b><div class="sub-lbl">${opt.sub||("يوم "+S.day+(lbl?" · "+esc(lbl):""))}</div></div><button class="btn sm ghost" data-close aria-label="إغلاق">✕</button></div>
+    <input id="exQ" placeholder="🔍 دوّر باسم التمرين — عربي أو إنجليزي…" autocomplete="off" autocapitalize="characters" spellcheck="false">
     <div class="hint" id="exCnt" style="margin-top:6px"></div>
     <div id="exRes" style="margin-top:8px"></div>
     <div class="sep">
       <label class="f">مش لاقيه في المكتبة؟ اكتبه بنفسك</label>
-      <div class="row"><input id="exFree" class="grow" placeholder="اسم التمرين" autocomplete="off" autocapitalize="characters"><button class="btn sm primary" id="exFreeAdd">إضافة</button></div>
+      <div class="row"><input id="exFree" class="grow" placeholder="اسم التمرين" autocomplete="off" autocapitalize="characters" value="${esc(opt.free||"")}"><button class="btn sm primary" id="exFreeAdd">${opt.free?"استخدم الاسم":"إضافة"}</button></div>
       <p class="hint" style="margin:6px 0 0">التمرين اللي مش في المكتبة بيتضاف عادي، بس من غير صور وشرح أداء.</p>
     </div></div>`);
   expickCSS();
@@ -314,7 +316,7 @@ function setupProgram(el){
       <div class="row" style="margin-top:10px"><button class="btn grow" id="wkAuto">⚡ توزيع تلقائي للراحة</button><button class="btn primary grow" id="wkSave">حفظ الجدول</button></div>
       <p class="hint">الدورة 7 أيام وبتبدأ من تاريخ البداية${p.start_date?" ("+esc(p.start_date)+")":""}. المجموعات المسجلة بتفضل مع تمارينها.</p></div>
     <div class="card"><div class="card-h"><div class="ic dark">✏️</div><h2>تعديل البرنامج يدوياً<small>العدات · RIR · الراحة · التمبو · رابط الفيديو</small></h2></div>
-      <div class="scroller" id="dayPills" role="tablist" aria-label="أيام البرنامج">${[1,2,3,4,5,6,7].map(d=>`<button class="chip ${S.day===d?"on":""}" data-d="${d}" role="tab" aria-selected="${S.day===d?"true":"false"}">يوم ${d}${days.includes(d)?" ("+S.program.filter(e=>e.day_no===d).length+")":""}</button>`).join("")}</div>
+      <div class="scroller" id="dayPills" role="tablist" aria-label="أيام البرنامج">${[1,2,3,4,5,6,7].map(d=>`<button class="chip ${S.day===d?"on":""}" data-d="${d}" role="tab" aria-selected="${S.day===d?"true":"false"}"${S.day===d?' style="background:var(--acc,#FF7A2E);border-color:transparent;color:#12161F"':""}>يوم ${d}${days.includes(d)?" ("+S.program.filter(e=>e.day_no===d).length+")":""}</button>`).join("")}</div>
       <div class="row" style="margin:10px 0"><input id="dLbl" class="grow" placeholder="اسم اليوم (مثلاً Push)" value="${esc(dayLabel(S.day))}"><button class="btn sm" id="dLblSave">حفظ الاسم</button></div>
       <div id="pList"></div>
       <div class="row"><button class="btn navy grow" id="exAdd">+ تمرين ليوم ${S.day}</button>${S.program.length?`<button class="btn grow" id="tplSave">💾 حفظ كبرنامج كوتش</button>`:""}</div></div>`;
@@ -338,7 +340,7 @@ function setupProgram(el){
   exs.forEach((ex,idx)=>{
     const d=document.createElement("div"); d.className="edit-ex"; const lib=S.videos[(ex.name||"").toUpperCase()];
     d.innerHTML=`<div class="between" style="margin-bottom:8px"><b>${idx+1}. ${esc(ex.name)}</b><div class="row"><button class="btn sm" data-up>▲</button><button class="btn sm" data-dn>▼</button></div></div>
-      <div class="grid3"><label class="f">اسم التمرين<input data-e="name" value="${esc(ex.name)}"></label>
+      <div class="grid3"><label class="f">اسم التمرين 🔍<input data-e="name" value="${esc(ex.name)}" autocomplete="off" spellcheck="false" title="دوس تختار التمرين من المكتبة"></label>
         <label class="f">المجموعات<input inputmode="numeric" data-e="sets" value="${ex.sets}"></label>
         <label class="f">العدات<input data-e="target_reps" placeholder="8-12" value="${esc(ex.target_reps??"")}"></label>
         <label class="f">RIR<input data-e="target_rir" placeholder="1-2" value="${esc(ex.target_rir??"")}"></label>
@@ -353,6 +355,15 @@ function setupProgram(el){
       const { error } = await sb.from("program_exercises").update(upd).eq("id",ex.id); if(error) return toast(error.message); Object.assign(ex,upd); toast("✓ اتحفظ"); setupProgram(el);
     };
     d.querySelector("[data-play]")&&(d.querySelector("[data-play]").onclick=()=>openVideo(ex));
+    /* Tapping the name opens the exercise library instead of the keyboard: he asked to
+       pick from the whole list, and the sheet's own field still takes a custom name. */
+    const nameInp=d.querySelector('[data-e="name"]');
+    if(nameInp){
+      const pickName=()=>openExercisePicker(n=>{ nameInp.value=String(n||"").toUpperCase(); toast("✓ "+nameInp.value); },
+        {title:"✏️ اختار التمرين", sub:"دوس على أي تمرين يملا الخانة — أو اكتبه بنفسك تحت", free:ex.name});
+      nameInp.addEventListener("pointerdown",e=>{ e.preventDefault(); pickName(); });
+      nameInp.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); pickName(); } });
+    }
     d.querySelector("[data-del]").onclick=async()=>{ if(!confirm("حذف التمرين وكل المجموعات المسجلة له؟")) return; const { error } = await sb.from("program_exercises").delete().eq("id",ex.id); if(error) return toast(error.message); S.program=S.program.filter(e=>e.id!==ex.id); setupProgram(el); };
     const move=async dir=>{ const j=idx+dir; if(j<0||j>=exs.length) return; const a=exs[idx], b=exs[j];
       await Promise.all([sb.from("program_exercises").update({position:j}).eq("id",a.id), sb.from("program_exercises").update({position:idx}).eq("id",b.id)]);
