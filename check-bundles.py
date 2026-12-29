@@ -91,6 +91,43 @@ def read(path):
         return fh.read()
 
 
+def build_id_problems():
+    """Every build id the shipped code carries, against build.json.
+
+    Three places must agree: build.json (what the site says it is), the BUILD
+    constant selfheal carries inside whatever bundle holds it, and the V the
+    loader and the worker ask for. They are written together by
+    build-bundles.py; a hand-pushed commit or an edited bundle breaks one of
+    them, and selfheal then reloads the app onto a build the page already is.
+    """
+    try:
+        site = str(json.loads(read(os.path.join(ROOT, "build.json")))["build"])
+    except Exception:
+        return [("build.json", "BUILD ID: build.json is missing or unreadable")]
+    out = []
+    seen = 0
+    bdir = os.path.join(ROOT, "mf-b")
+    for name in sorted(os.listdir(bdir)) if os.path.isdir(bdir) else []:
+        if not name.endswith(".js"):
+            continue
+        for found in re.findall(r'var BUILD="([^"]+)"', read(os.path.join(bdir, name))):
+            seen += 1
+            if found != site:
+                out.append((name, "BUILD ID: mf-b/%s carries BUILD=\"%s\" but build.json "
+                                  "says \"%s\" — run build-bundles.py and commit the bundles"
+                                  % (name, found, site)))
+    for name, pattern in (("mf-load.js", r'var V="([^"]+)"'), ("sw.js", r'^const V="([^"]+)"')):
+        m = re.search(pattern, read(os.path.join(ROOT, name)), re.M)
+        if m:
+            seen += 1
+            if m.group(1) != site:
+                out.append((name, "BUILD ID: %s carries V=\"%s\" but build.json says \"%s\""
+                                  % (name, m.group(1), site)))
+    if not seen:
+        out.append(("none", "BUILD ID: no build id found in any bundle — is this the right tree?"))
+    return out
+
+
 def main():
     if not os.path.exists(LOADER):
         print("no mf-load.js in", ROOT)
@@ -147,6 +184,14 @@ def main():
         for name in extra:
             if not os.path.exists(os.path.join(ROOT, name)):
                 problems.append("loader appends %s but the file is gone" % name)
+
+    # a build id that disagrees with build.json: the Dec 29 incident. selfheal compares
+    # its own BUILD with build.json and navigates the whole app onto the newer build when
+    # they differ — so a bundle built from an older source than the site reloaded every
+    # fresh open 1.2s after it rendered, and on a weak connection that navigation is the
+    # browser's own error page instead of the app. A stale id must never ship silently.
+    for name, bad in build_id_problems():
+        problems.append(bad)
 
     # a linked file the precache list is missing: the offline hole
     for name in shell_missing_assets():
