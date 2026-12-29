@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: ai (build 20261229-coachday1) */
+/* MOFIT screen bundle: ai (build 20261229-coachlib1) */
 
 /* ---- aichat.js ---- */
 ;/* ======================================================================

@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: home (build 20261229-coachday1) */
+/* MOFIT screen bundle: home (build 20261229-coachlib1) */
 
 /* ---- home-calm.js ---- */
 ;/* ======================================================================
