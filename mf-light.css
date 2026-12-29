@@ -130,10 +130,12 @@ html.ii.ii-light #main .fl-hero small,
 html.ii.ii-light #main .fw-card small,
 html.ii.ii-light #main .hc-drawer small,
 html.ii.ii-light #main #ghHome small{color:#C9D3E3!important}
-/* the bold label on a dark tip plate reads cream, like the rest of the plate */
-html.ii.ii-light #main .card.dark :is(b,strong),
-html.ii.ii-light #main .card.hero :is(b,strong),
-html.ii.ii-light #main .card.tip :is(b,strong){color:#F4F1EA!important}
+/* every line on a dark plate reads cream, like the plate itself: the light
+   rules that give the paper cards their ink do not reach inside an island */
+html.ii.ii-light #main .card.dark :is(h1,h2,h3,h4,p,b,strong,em,span,small,div),
+html.ii.ii-light #main .card.hero :is(h1,h2,h3,h4,p,b,strong,em,span,small,div),
+html.ii.ii-light #main .card.tip :is(h1,h2,h3,h4,p,b,strong,em,span,small,div),
+html.ii.ii-light #sheet .card.dark :is(h1,h2,h3,h4,p,b,strong,em,span,small,div){color:#F4F1EA!important}
 
 /* ---- 4. the date field -------------------------------------------------- */
 /* bundle.css pins the field navy and ironink gives it var(--navy) type; in
