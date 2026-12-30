@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: train (build 20261230-lightstates1) */
+/* MOFIT screen bundle: train (build 20261230-lightstates2) */
 
 /* ---- anims.js ---- */
 ;/* ======================================================================

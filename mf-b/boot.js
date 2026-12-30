@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: boot (build 20261230-lightstates1) */
+/* MOFIT screen bundle: boot (build 20261230-lightstates2) */
 
 /* ---- mf-v11.js ---- */
 ;/* ======================================================================

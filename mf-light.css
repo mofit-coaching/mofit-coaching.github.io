@@ -260,3 +260,9 @@ html.ii.ii-light #main #hbSteps .stp-pill{
 html.ii.ii-light #main .mf-sdchip b{color:#14110D!important}
 html.ii.ii-light #main .mf-sdchip small,
 html.ii.ii-light #main .mf-sdchip div{color:#5B5449!important}
+
+/* the adherence heat grid (تفككك): the day numbers over the columns and the
+   week numbers down the side are the only thing that says which cell is which
+   day. They were #A7B3C6, the dark theme's muted grey, on paper: measured from
+   the rendered pixels at 2.09:1. The light theme's muted ink measures 7.35:1. */
+html.ii.ii-light #main .heat span{color:#5B5449!important}
