@@ -148,9 +148,28 @@
     return 'bar:' + current + '/' + total;
   }
 
+  // light theme: the ink this pass paints with, and a state ring the
+  // flattening layers cannot take away. Dark keeps the values it always had.
+  function light() { return document.documentElement.classList.contains('ii-light'); }
+  function isState(e) {
+    var cl = (typeof e.className === 'string') ? e.className : '';
+    if (/(^|\s)(on|active|sel|selected|current|now|today|checked|is-on|is-active|picked|chosen|cur|live|dayon)(\s|$)/.test(cl)) return true;
+    if (e.getAttribute) {
+      if (e.getAttribute('aria-selected') === 'true' || e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-current')) return true;
+    }
+    return !!(e.closest && e.closest('[role="tablist"],[role="radiogroup"]'));
+  }
+  // a ring is border + inset shadow: it survives a layer that wipes backgrounds
+  function stateRing(e) {
+    e.style.setProperty('border', '1px solid rgba(194,65,12,.8)', 'important');
+    e.style.setProperty('box-shadow', 'inset 0 0 0 1.5px rgba(194,65,12,.55)', 'important');
+    e.style.setProperty('font-weight', '800', 'important');
+  }
+
   // ORANGE IS RATIONED: keep one primary per screen plus anything fixed (the live bubble).
   function ration() {
     var m = main();
+    var lit = light();
     var els = all('a,button,div,span', m).filter(function (e) {
       var st = getComputedStyle(e);
       var grad = /linear-gradient/.test(st.backgroundImage) && /255,\s*(90|179)/.test(st.backgroundImage);
@@ -159,9 +178,17 @@
     });
     els.slice(1).forEach(function (e) {
       e.style.setProperty('background', 'transparent', 'important');
-      e.style.setProperty('border', '1px solid rgba(167,179,198,.28)', 'important');
-      e.style.setProperty('color', '#F4F1EA', 'important');
       e.style.setProperty('box-shadow', 'none', 'important');
+      if (lit) {
+        // the plate is gone in light too, but the ink has to be the light theme's:
+        // cream on cream paper is what made these controls read as empty.
+        e.style.setProperty('color', '#14110D', 'important');
+        e.style.setProperty('border', '1px solid ' + (isState(e) ? 'rgba(194,65,12,.8)' : 'rgba(20,17,13,.24)'), 'important');
+        if (isState(e)) stateRing(e);
+      } else {
+        e.style.setProperty('border', '1px solid rgba(167,179,198,.28)', 'important');
+        e.style.setProperty('color', '#F4F1EA', 'important');
+      }
     });
     return 'ration:' + els.length;
   }
@@ -169,6 +196,7 @@
   // 3. THE [sure] REMOVALS, built in so the preview shows them gone.
   function sure() {
     var m = main(), out = [];
+    var lit = light();
     // week chips: plates -> hairlines (eleven plates for eleven weeks)
     all('b,strong,button,span', m).forEach(function (e) {
       if (e.closest && e.closest('.mf-wktabs')) return;   // the week tabs are already a strip
@@ -178,6 +206,12 @@
         e.style.setProperty('background', 'transparent', 'important');
         e.style.setProperty('box-shadow', 'none', 'important');
         e.style.setProperty('border', '1px solid rgba(167,179,198,.22)', 'important');
+        if (lit) {
+          // the chip keeps its own colour, which can be the dark theme's white:
+          // on cream paper that is an empty chip. Light takes the paper's ink.
+          e.style.setProperty('color', '#14110D', 'important');
+          if (isState(e)) stateRing(e);
+        }
         out.push('chip');
       }
     });

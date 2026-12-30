@@ -243,3 +243,20 @@ html.ii.ii-light #main .ii-fl-n span{color:#8F3505!important}
 
 /* ---- 11. the build stamp ----------------------------------------------- */
 html.ii.ii-light #mfBuild{color:#5B5449!important}
+
+/* ---- 12. dark-first components whose plate is gone in light --------------
+   2026-12-30, overnight light-theme sweep. mf-surface.css flattens the plate
+   under these blocks, but their type was written for the dark sheet: white on
+   cream paper measured 1.02:1 on "خطوات العميل", 1.18:1 on the plan-start
+   date chip and 1.21:1 on the "محتاج تفعيل" steps badge. The badge keeps its
+   amber so the state still reads; everything else takes the paper's ink. */
+html.ii.ii-light #main #hbSteps .stp-t b,
+html.ii.ii-light #main #hbSteps .stp-t small{color:#14110D!important}
+html.ii.ii-light #main #hbSteps .stp-pill{
+  color:#8F3505!important;
+  border-color:rgba(180,83,9,.45)!important;
+  background:rgba(242,98,10,.10)!important;
+}
+html.ii.ii-light #main .mf-sdchip b{color:#14110D!important}
+html.ii.ii-light #main .mf-sdchip small,
+html.ii.ii-light #main .mf-sdchip div{color:#5B5449!important}
