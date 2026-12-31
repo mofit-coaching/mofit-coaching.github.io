@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: common (build 20261231-motion14) */
+/* MOFIT screen bundle: common (build 20261231-planrow1) */
 
 /* ---- alive.js ---- */
 ;(()=>{function ready(){document.querySelectorAll('.login-art .logo-big').forEach(e=>{function mount(){if(e.querySelector(':scope > .mf-m'))return;['aura','m','f','t'].forEach(n=>{let s=document.createElement('span');s.className='mf-'+n;s.setAttribute('aria-hidden','true');e.append(s)});e.classList.add('mf-alive')}new MutationObserver(mount).observe(e,{childList:true});mount()})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);else ready()})();
@@ -13,7 +13,7 @@
    shell is worse than showing a stale page, and a blank screen after a theme
    change is the worst possible moment for it. */
 (function(){
-  var BUILD="20261231-motion14";
+  var BUILD="20261231-planrow1";
   window.MOFIT_BUILD=BUILD;
   function stamp(){
     if(document.getElementById("mfBuild")||!document.body) return;
@@ -3752,17 +3752,11 @@ document.addEventListener("beforeinput",e=>{
     line.innerHTML=`<span class="cc-pill">كارب ${esc(info.label)}</span><span>${bits.join(" · ")}</span>`;
     const h=host.querySelector(".card-h");
     if(h&&h.nextSibling) h.insertAdjacentElement("afterend",line); else host.appendChild(line);
-    /* The plan's own target goes on its own line, and only when it really differs.
-       Squeezed into the same line it wrapped onto a second row that overlapped the
-       macro bars under it, and two calorie numbers side by side read as a
-       contradiction rather than a comparison. */
+    /* One calorie target per card. The plan's own number used to sit under this
+       line, so the same card showed 1,708 and 2,100 and read as a contradiction.
+       Today's target is the only number here; the plan's target lives on the
+       plan itself. */
     const oldVs=host.querySelector(".cc-vs-plan"); if(oldVs) oldVs.remove();
-    if(planKc&&dayKcal&&Math.abs(planKc-dayKcal)>=25){
-      const vs=document.createElement("div");
-      vs.className="cc-vs cc-vs-plan";
-      vs.innerHTML=`هدف الخطة ${fmt(planKc)} kcal <span class="cc-off">· الفرق ${planKc>dayKcal?"+":"−"}${fmt(Math.abs(planKc-dayKcal))} kcal عن هدف النهاردة</span>`;
-      line.insertAdjacentElement("afterend",vs);
-    }
   }
 
   function hookViews(){

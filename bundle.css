@@ -455,7 +455,7 @@ details.card.wu>summary::after{color:#94A3B8;top:14px}
 .login-links{text-align:center;font-size:.8rem;margin:12px 0 0;color:var(--slate)}
 .login-links a{color:var(--acc);font-weight:700;text-decoration:none;cursor:pointer;display:inline-block;padding:10px 3px}
 .plans{display:grid;gap:12px}
-.plan{position:relative;display:block;text-decoration:none;color:var(--navy);border:1.5px solid var(--soft);border-radius:18px;padding:16px 16px 14px;background:#fff;transition:.15s}
+.plan:not(.item){position:relative;display:block;text-decoration:none;color:var(--navy);border:1.5px solid var(--soft);border-radius:18px;padding:16px 16px 14px;background:#fff;transition:.15s}
 .plan:active{transform:scale(.98)}
 .plan.hot{border-color:var(--acc);background:linear-gradient(180deg,var(--acc-soft),#fff 70%)}
 .plan-badge{position:absolute;top:-10px;inset-inline-start:14px;background:var(--acc);color:#fff;font-size:.78rem;font-weight:800;padding:2px 10px;border-radius:99px}
@@ -707,7 +707,7 @@ table{font-size:.84rem}th,td{border-bottom:1px solid #EFEDE7}
 /* login polish */
 .login-art:after{content:"";display:block;width:56px;height:4px;border-radius:4px;margin:22px auto 0;background:linear-gradient(90deg,var(--acc),var(--acc2));box-shadow:0 0 24px rgba(255,107,26,.7)}
 .login-card .btn.primary{min-height:52px;font-size:1.02rem}
-.plan,.plan-card{border-radius:20px}
+.plan:not(.item),.plan-card{border-radius:20px}
 .plan-feats li::marker{color:var(--acc)}
 
 /* tables, heatmap */
@@ -947,7 +947,7 @@ main>*{animation:rise2 .7s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(v
 @property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
 /* -- pricing cards -- */
 .plans{perspective:900px}
-.plan{overflow:visible;border:1.5px solid rgba(11,18,32,.07);background:linear-gradient(160deg,#fff,#FBF7F3);box-shadow:0 14px 30px -20px rgba(11,18,32,.35);animation:plin .8s cubic-bezier(.2,.9,.25,1) both;transition:transform .35s cubic-bezier(.2,1.4,.4,1),box-shadow .35s}
+.plan:not(.item){overflow:visible;border:1.5px solid rgba(11,18,32,.07);background:linear-gradient(160deg,#fff,#FBF7F3);box-shadow:0 14px 30px -20px rgba(11,18,32,.35);animation:plin .8s cubic-bezier(.2,.9,.25,1) both;transition:transform .35s cubic-bezier(.2,1.4,.4,1),box-shadow .35s}
 .plan:nth-child(1){animation-delay:.05s}.plan:nth-child(2){animation-delay:.18s}.plan:nth-child(3){animation-delay:.31s}.plan:nth-child(4){animation-delay:.44s}.plan:nth-child(n+5){animation-delay:.55s}
 @keyframes plin{from{opacity:0;transform:translateY(46px) rotateX(18deg) scale(.92)}to{opacity:1;transform:none}}
 .plan:active{transform:scale(.97) translateY(2px)}
@@ -1840,7 +1840,7 @@ body.coach-shell .inbst .stat:hover{transform:translateY(-3px);box-shadow:0 18px
   .rpe button{background:var(--raise);border-color:var(--soft);color:var(--navy)}
   .pdur-chip{background:var(--raise);border-color:var(--soft);color:var(--navy3)}
   .card.miss{background:linear-gradient(180deg,var(--card),var(--acc-soft))}
-  .plan{background:linear-gradient(160deg,#121E38,#0E1830);border-color:var(--soft);color:var(--navy);box-shadow:0 14px 30px -18px rgba(0,0,0,.6)}
+  .plan:not(.item){background:linear-gradient(160deg,#121E38,#0E1830);border-color:var(--soft);color:var(--navy);box-shadow:0 14px 30px -18px rgba(0,0,0,.6)}
   .plan.hot{border-color:var(--acc);background:linear-gradient(180deg,var(--acc-soft),#101B31 70%)}
   .wu-i{background:var(--raise);border-color:var(--soft)}
   .onb-ic{background:radial-gradient(circle at 30% 25%,#2A3C64,var(--acc-soft));box-shadow:inset 0 0 0 1.5px var(--acc-line)}
@@ -3623,7 +3623,7 @@ html #top .logo.mf-off,html #top .logo.mf-off::before,html #top .logo.mf-off::af
   .rpe button{background:var(--raise);border-color:var(--soft);color:var(--navy)}
   .pdur-chip{background:var(--raise);border-color:var(--soft);color:var(--navy3)}
   .card.miss{background:linear-gradient(180deg,var(--card),var(--acc-soft))}
-  .plan{background:linear-gradient(160deg,#121E38,#0E1830);border-color:var(--soft);color:var(--navy);box-shadow:0 14px 30px -18px rgba(0,0,0,.6)}
+  .plan:not(.item){background:linear-gradient(160deg,#121E38,#0E1830);border-color:var(--soft);color:var(--navy);box-shadow:0 14px 30px -18px rgba(0,0,0,.6)}
   .plan.hot{border-color:var(--acc);background:linear-gradient(180deg,var(--acc-soft),#101B31 70%)}
   .wu-i{background:var(--raise);border-color:var(--soft)}
   .onb-ic{background:radial-gradient(circle at 30% 25%,#2A3C64,var(--acc-soft));box-shadow:inset 0 0 0 1.5px var(--acc-line)}
@@ -4340,3 +4340,46 @@ html.ii-light #appView .set :is(input,select),html.ii-light #sheet .set :is(inpu
 @media (min-width:1000px) and (min-aspect-ratio:4/3) and (prefers-reduced-motion:reduce){
   #boot .mfs-ecg path{stroke-dasharray:none;stroke-dashoffset:0}
 }
+
+/* =====================================================================
+   Dec 31, phone sweep. Three scoped rules: a diet plan row, the client
+   header on a phone, and the open tab's marker in the dark nav.
+   ===================================================================== */
+
+/* 1. A diet plan row is not a pricing card. The generic .plan card rule
+      (white plate, 18px corners, color:navy) also matched .item.plan, so
+      every plan row was flattened to display:block with near-black text on
+      the dark plate, the name, quantity and kcal stacked on top of each
+      other. The card rule is now scoped above; this puts the row back. */
+.item.plan{display:flex;align-items:center;gap:10px;color:inherit;border:0;border-radius:0;
+  padding:11px 16px;background:#FCFBF9;box-shadow:none;animation:none;position:static;text-decoration:none}
+html.ii-dark .item.plan,html.dark .item.plan{background:transparent}
+
+/* 2. The client header on a phone: logo + mood pill + الكوتش + خروج + theme
+      came to ~367px inside a 348px row, so the theme button sat at x=4 with
+      its ring clipped. Same 17px gutter as the cards, tighter gaps, a 28px
+      toggle. Nothing is hidden and no label is truncated. */
+@media (max-width:430px){
+  .top{padding-left:17px;padding-right:17px}
+  .top-row{gap:5px}
+  .top-row .pill,.top-row .ibtn{font-size:11.5px}
+  .top-row .ii-theme-btn{width:28px;height:28px}
+}
+
+/* 3. The open tab had no marker in the dark client nav. The disc node is
+      built by lvl11.js, which only the coach bundle loads, so a client got
+      no disc at all: the only bright thing on the bar was the travelling
+      rim light, which read as a tab that was not open being lit. */
+html.ii.ii-dark body:not(.coach-shell) #nav:not(:has(#l11disc)) button.on::before{
+  content:""!important;display:block!important;position:absolute;left:50%!important;top:-8px!important;
+  width:40px!important;height:40px!important;margin-left:-20px!important;border-radius:50%!important;
+  background:radial-gradient(circle at 50% 35%,#ff8a35,#d9480a 72%)!important;
+  box-shadow:0 0 0 3px #0B0E14,0 0 0 4px rgba(255,107,26,.55),0 12px 22px -8px rgba(255,107,26,.8)!important;
+  z-index:0!important;animation:none!important;opacity:1!important;filter:none!important;
+}
+html.ii.ii-dark body:not(.coach-shell) #nav:not(:has(#l11disc)) button.on svg{
+  opacity:1!important;color:#fff!important;position:relative;z-index:1;
+}
+html.ii.ii-dark body:not(.coach-shell) #nav:not(:has(#l11disc)) button.on span{top:38px!important}
+/* the rim light is a heartbeat effect, not a tab marker: keep it under the disc */
+body:not(.coach-shell) #nav::after{opacity:.55}

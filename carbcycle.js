@@ -299,17 +299,11 @@
     line.innerHTML=`<span class="cc-pill">كارب ${esc(info.label)}</span><span>${bits.join(" · ")}</span>`;
     const h=host.querySelector(".card-h");
     if(h&&h.nextSibling) h.insertAdjacentElement("afterend",line); else host.appendChild(line);
-    /* The plan's own target goes on its own line, and only when it really differs.
-       Squeezed into the same line it wrapped onto a second row that overlapped the
-       macro bars under it, and two calorie numbers side by side read as a
-       contradiction rather than a comparison. */
+    /* One calorie target per card. The plan's own number used to sit under this
+       line, so the same card showed 1,708 and 2,100 and read as a contradiction.
+       Today's target is the only number here; the plan's target lives on the
+       plan itself. */
     const oldVs=host.querySelector(".cc-vs-plan"); if(oldVs) oldVs.remove();
-    if(planKc&&dayKcal&&Math.abs(planKc-dayKcal)>=25){
-      const vs=document.createElement("div");
-      vs.className="cc-vs cc-vs-plan";
-      vs.innerHTML=`هدف الخطة ${fmt(planKc)} kcal <span class="cc-off">· الفرق ${planKc>dayKcal?"+":"−"}${fmt(Math.abs(planKc-dayKcal))} kcal عن هدف النهاردة</span>`;
-      line.insertAdjacentElement("afterend",vs);
-    }
   }
 
   function hookViews(){
