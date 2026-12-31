@@ -30,9 +30,17 @@
    never re-navigates, so it stays there. This is the way out, and it only acts when the app
    really is dead: every file is in (mf-load sets __mfChainDone) and no view is up. */
 (function(){
-  var KEY="mf-boot-recover";
-  function up(){ try{ var l=document.getElementById("loginView"),a=document.getElementById("appView");
-    return !!((l&&!l.classList.contains("hidden"))||(a&&!a.classList.contains("hidden"))); }catch(e){ return true; } }
+  var TRIES="mf-boot-tries";
+  function shown(el){ try{ if(!el||el.classList.contains("hidden")) return false; var s=getComputedStyle(el);
+    return s.display!=="none"&&s.visibility!=="hidden"&&el.getClientRects().length>0; }catch(e){ return false; } }
+  /* The app is up when any of its screens is actually on the glass. Two things used to be read as
+     "dead": the marketing page a visitor lands on (visible, but neither app screen), and an app
+     shell drawn by CSS (html.mf-boot) whose class is still hidden. A dead boot was answered by
+     disarming the app — see recover() below — so a wrong reading here cost a phone its cache and
+     its service worker. Now the class must also be gone and the element must really paint. */
+  function up(){ try{
+    return shown(document.getElementById("loginView"))||shown(document.getElementById("appView"))||shown(document.getElementById("story"));
+  }catch(e){ return true; } }
   function card(){
     if(up()||document.getElementById("mfStuck")) return;
     var d=document.createElement("div"); d.id="mfStuck";
@@ -44,7 +52,19 @@
     var iv=setInterval(function(){ if(up()){ try{ d.remove(); }catch(e){} clearInterval(iv); } },1000);
   }
   function recover(){
-    try{ if(sessionStorage.getItem(KEY)) return false; sessionStorage.setItem(KEY,"1"); }catch(e){ return false; }
+    var n=0;
+    try{ n=Number(sessionStorage.getItem(TRIES)||0); if(n>1) return false; sessionStorage.setItem(TRIES,String(n+1)); }catch(e){ return false; }
+    if(n===0){
+      /* First pass: a plain reload. It keeps the service worker and the cached shell, so a
+         connection that drops on the way still lands on the app instead of on the browser's
+         own "This site can't be reached" page. Wiping both here was what left a phone with
+         nothing behind the navigation — and the wipe itself is what a healthy phone could not
+         undo: with no worker left, the next failed open is a hard error page. */
+      try{ location.reload(); }catch(e){}
+      return true;
+    }
+    /* Second pass in the same session and still dead: now the cached copy itself is suspect,
+       so clear it and bypass the HTTP cache with a fresh URL. */
     (function(){
       var done=function(){
         try{ location.replace(location.pathname+"?recover="+Date.now()); }catch(e){ location.reload(); }
@@ -62,6 +82,26 @@
     setTimeout(function(){ if(!up()) card(); },6000);
   },12000);
 })();
+</script>
+<script>/* One gate for every self-reload in the app: the build check, the worker-activation reload, the
+   stale-app check and the watchdog's second pass all come through here.
+   A top-level navigation is only survivable while a service worker is controlling the page: with
+   the worker behind it, a dropped connection still opens the cached app; without it the phone
+   lands on the browser's own error page ("This site can't be reached"). So this never navigates
+   an uncontrolled page, and it never reloads the same page twice in one session. */
+window.__mfNav=function(url){
+  try{ if(sessionStorage.getItem("mf-nav-once")) return false; }catch(e){}
+  function go(){ try{ sessionStorage.setItem("mf-nav-once","1"); }catch(e){} try{ location.replace(url); }catch(e){ try{ location.reload(); }catch(_){} } }
+  try{
+    if(navigator.serviceWorker&&navigator.serviceWorker.controller){ go(); return true; }
+    if(!navigator.serviceWorker) return false;
+    /* not controlled yet: a worker is installing under this page. Wait for it, then go — the
+       navigation is protected from that moment on. */
+    var fired=false;
+    navigator.serviceWorker.addEventListener("controllerchange",function(){ if(fired) return; fired=true; setTimeout(go,250); },{once:true});
+    return false;
+  }catch(e){ return false; }
+};
 </script>
 <script>/* no network at open: nothing is loading, so the opening screen steps aside at once (offline.js) */
 try{if(navigator.onLine===false)document.documentElement.classList.add("mf-fast")}catch(e){}</script>
@@ -143,10 +183,9 @@ html .inbst .stat.acc .s{color:rgba(255,255,255,.95)!important}</style>
 <link rel="stylesheet" href="/mf-meas.css?v=lightclient1">
 <link rel="stylesheet" href="/mf-light.css?v=lightstates2">
 <link rel="stylesheet" href="/mf-food.css?v=foodsearch2">
-<link rel="stylesheet" href="/motionlab.css?v=motion2">
 </head>
 <body>
-<script src="mf-load.js?v=20261231-motion2" defer></script>
+<script src="mf-load.js?v=20261231-navguard1" defer></script>
 
 <noscript><p style="padding:24px;text-align:center;font-family:sans-serif">Mofit محتاج JavaScript عشان يشتغل.</p></noscript>
 <!-- MO FIT opening screen: CSS only, skippable, clears itself if the script never runs -->
