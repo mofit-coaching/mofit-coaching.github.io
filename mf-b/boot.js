@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: boot (build 20261231-motion7) */
+/* MOFIT screen bundle: boot (build 20261231-motion8) */
 
 /* ---- mf-v11.js ---- */
 ;/* ======================================================================
