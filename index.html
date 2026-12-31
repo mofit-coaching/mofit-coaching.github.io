@@ -58,8 +58,8 @@
       /* First pass: a plain reload. It keeps the service worker and the cached shell, so a
          connection that drops on the way still lands on the app instead of on the browser's
          own "This site can't be reached" page. Wiping both here was what left a phone with
-         nothing behind the navigation — and the wipe itself is what a healthy phone could not
-         undo: with no worker left, the next failed open is a hard error page. */
+         nothing behind the navigation, and with no worker left the next failed open is a hard
+         error page: the wipe is the one thing a healthy phone cannot undo. */
       try{ location.reload(); }catch(e){}
       return true;
     }
@@ -83,20 +83,18 @@
   },12000);
 })();
 </script>
-<script>/* One gate for every self-reload in the app: the build check, the worker-activation reload, the
-   stale-app check and the watchdog's second pass all come through here.
-   A top-level navigation is only survivable while a service worker is controlling the page: with
-   the worker behind it, a dropped connection still opens the cached app; without it the phone
-   lands on the browser's own error page ("This site can't be reached"). So this never navigates
-   an uncontrolled page, and it never reloads the same page twice in one session. */
+<script>/* One gate for a self-reload. A top-level navigation is only survivable while a service worker
+   is controlling the page: with the worker behind it, a dropped connection still opens the cached
+   app; without it the phone lands on the browser's own error page ("This site can't be reached").
+   So this never navigates an uncontrolled page, and never reloads the same page twice in a session.
+   Call sites that still navigate directly are in bundles (selfheal, core); their sources use this
+   gate and will carry it on the next bundle rebuild. */
 window.__mfNav=function(url){
   try{ if(sessionStorage.getItem("mf-nav-once")) return false; }catch(e){}
   function go(){ try{ sessionStorage.setItem("mf-nav-once","1"); }catch(e){} try{ location.replace(url); }catch(e){ try{ location.reload(); }catch(_){} } }
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.controller){ go(); return true; }
     if(!navigator.serviceWorker) return false;
-    /* not controlled yet: a worker is installing under this page. Wait for it, then go — the
-       navigation is protected from that moment on. */
     var fired=false;
     navigator.serviceWorker.addEventListener("controllerchange",function(){ if(fired) return; fired=true; setTimeout(go,250); },{once:true});
     return false;
@@ -183,10 +181,10 @@ html .inbst .stat.acc .s{color:rgba(255,255,255,.95)!important}</style>
 <link rel="stylesheet" href="/mf-meas.css?v=lightclient1">
 <link rel="stylesheet" href="/mf-light.css?v=lightstates2">
 <link rel="stylesheet" href="/mf-food.css?v=foodsearch2">
-<link rel="stylesheet" href="/motionlab.css?v=motion3">
+<link rel="stylesheet" href="/motionlab.css?v=motion2">
 </head>
 <body>
-<script src="mf-load.js?v=20261231-navguard2" defer></script>
+<script src="mf-load.js?v=20261231-motion2" defer></script>
 
 <noscript><p style="padding:24px;text-align:center;font-family:sans-serif">Mofit محتاج JavaScript عشان يشتغل.</p></noscript>
 <!-- MO FIT opening screen: CSS only, skippable, clears itself if the script never runs -->

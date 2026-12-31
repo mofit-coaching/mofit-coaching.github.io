@@ -1,181 +1,53 @@
-/* MOFIT screen bundle: ai (build 20261231-navguard1) */
-
-/* ---- aichat.js ---- */
-;/* ======================================================================
-   Mofit - المساعد الذكي: the client AI assistant as its own tab/screen.
-   - Nav button appears only after the ai-assist edge function answers the
-     status ping as configured (S.aiOn gates the tab).
-   - Answers are instant; risky/unsure questions escalate to the coach.
-   - History: the client's own ai_asks rows (the coach has admin read
-     access from the client card - ai.js aiClientCard).
-   - Privacy: the edge function builds context server-side; no names sent.
-   ====================================================================== */
+/* Coach-only AI helpers (Groq via the ai-assist edge function). Hidden until the function reports configured.
+   Privacy: client names never leave the browser; the digest sends pseudonyms C1..Cn plus stats.
+   Nothing is sent automatically: drafts only fill the chat box, the coach edits and presses send. */
 (function(){
-const AICH={configured:null,checkedAt:0};
-
-async function aichCall(body){
-  const { data, error } = await sb.functions.invoke("ai-assist",{ body });
-  if(error){ let m=""; try{ const j=await error.context.json(); m=j.error||""; }catch(_){} throw new Error(m||"ai"); }
-  return data;
-}
-/* cached for 60s either way: no repeat pings on every render, but a transient
-   error only hides the tab for a minute, not the session */
-window.aichConfigured=async function(){
-  const now=Date.now();
-  if(AICH.configured!==null && now-AICH.checkedAt<60000) return AICH.configured;
-  AICH.checkedAt=now;
-  try{ AICH.configured=!!(await aichCall({action:"status"})).configured; }
-  catch(_){ AICH.configured=false; }
-  return AICH.configured;
-};
-
-const aichErr=e=>/daily_cap/.test(e.message)?"وصلت للحد اليومي للمساعد (١٥ سؤال) – اسأل الكوتش او جرّب بكرة"
-  :/rate/.test(e.message)?"المساعد مشغول دلوقتي، جرّب بعد دقيقة"
-  :"مقدرتش أرد، جرّب تاني او اسأل الكوتش";
-
-ICON.ai='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.7 4.6L18 9.3l-4.3 1.7L12 15.6l-1.7-4.6L6 9.3l4.3-1.7z"/><path d="M18.5 15l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z"/></svg>';
-
-const st=document.createElement("style");
-st.textContent=`
-.aich-l{height:var(--aich-h,min(52vh,480px));overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px 2px;overscroll-behavior:contain}
-.aich-m{max-width:85%;padding:9px 12px;border-radius:16px;line-height:1.6;font-size:14.5px;word-break:break-word}
-.aich-m p{margin:0;white-space:pre-wrap}
-.aich-m.me{align-self:flex-start;background:#F97316;color:#fff;border-bottom-right-radius:4px}
-.aich-m.me small{display:block;margin-top:3px;font-size:10.5px;opacity:.75}
-.aich-m.ai{align-self:flex-end;background:rgba(255,179,71,.14);border:1px solid rgba(255,179,71,.3);border-bottom-left-radius:4px}
-.aich-m.ai small{display:block;margin-top:4px;font-size:10.5px;opacity:.6}
-.aich-m.esc{background:rgba(255,179,71,.22);border-color:#FFB347}
-.aich-m.esc small{color:#B45309;opacity:1;font-weight:700}
-.aich-note{text-align:center;font-size:11px;opacity:.65;margin:2px 0 6px}
-.aich-f{display:flex;gap:8px;padding-top:10px}
-.aich-f input{flex:1}
-.aich-hw{align-self:flex-end}
-.aich-hand{font-size:13px;min-height:44px}
-.aich-dots{display:inline-flex;gap:4px;padding:4px 2px}
-.aich-dots i{width:6px;height:6px;border-radius:50%;background:#F97316;animation:aichd 1s ease-in-out infinite}
-.aich-dots i:nth-child(2){animation-delay:.15s}.aich-dots i:nth-child(3){animation-delay:.3s}
-@keyframes aichd{50%{opacity:.25}}
-body.aich-typing .nav{display:none}
-.aich-m{animation:aichin .3s ease both}
-@keyframes aichin{from{opacity:0;transform:translateY(6px)}}
-@media(prefers-reduced-motion:reduce){.aich-m{animation:none}.aich-dots i{animation:none;opacity:.5}}
+const AI={ok:null,at:0};
+async function call(body){const {data,error}=await sb.functions.invoke("ai-assist",{body});if(error){let m="";try{const j=await error.context.json();m=j.error||""}catch(_){}throw new Error(m||"ai")}return data}
+/* cached for 60s either way: no repeat pings, but a transient error only hides features for a minute */
+window.aiConfigured=async function(){if(S.me?.role!=="coach")return false;const now=Date.now();if(AI.ok!==null&&now-AI.at<60000)return AI.ok;AI.at=now;try{AI.ok=!!(await call({action:"status"})).configured}catch(_){AI.ok=false}return AI.ok};
+const errTxt=e=>/rate/.test(e.message)?"الحد المجاني خلص دلوقتي، جرّب بعد دقيقة":"مقدرتش أجهّز، جرّب تاني";
+const st=document.createElement("style");st.textContent=`
+.aid-b{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.aid-run{border:0;border-radius:14px;padding:11px 16px;font:800 14px/1 inherit;color:#fff;background:linear-gradient(135deg,#FF5A0A,#FF8A3D 60%,#FFB347);box-shadow:0 8px 18px -8px rgba(255,90,10,.7);cursor:pointer}
+.aid-run:disabled{opacity:.6}
+.aid-sum{margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(255,90,10,.08),rgba(255,179,71,.12));font-size:14px;line-height:1.7}
+.aid-it{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--soft)}
+.aid-it .av{flex:none}
+.aid-it b{display:block;font-size:14px}.aid-it p{margin:3px 0 0;font-size:13px;color:var(--slate);line-height:1.6}
+.aid-it .ac{color:var(--navy);font-weight:700}
+.aid-dr{flex:none;border:1px solid var(--acc-line);background:var(--acc-soft);color:var(--acc);border-radius:12px;padding:8px 10px;font:700 12px/1 inherit;cursor:pointer}
+.aid-note{font-size:11px;color:var(--slate);margin-top:8px}
+.aid-chips{display:grid;gap:6px;padding:8px 12px 0}
+.aid-chip{text-align:right;border:1px dashed #F97316;background:rgba(249,115,22,.07);border-radius:14px;padding:9px 12px;font-size:13px;line-height:1.55;color:inherit;cursor:pointer}
+.aid-chip small{display:block;color:#F97316;font-weight:800;font-size:10.5px;margin-bottom:2px}
 `;document.head.appendChild(st);
-
-function aichBubble(kind,text,when){
-  const d=document.createElement("div");
-  d.className="aich-m "+(kind==="me"?"me":"ai")+(kind==="flag"?" esc":"");
-  const p=document.createElement("p"); p.textContent=text; d.append(p);
-  const s=document.createElement("small");
-  if(kind==="me"){ if(when) s.textContent=when; else return d; }
-  else s.textContent=(kind==="flag"?"🔶 اتبعّت للكوتش – هيرد عليك في الشات":"المساعد الذكي · رد فوري، مش بديل عن الكوتش")+(when?" · "+when:"");
-  d.append(s); return d;
-}
-function aichAppend(kind,text){
-  const L=document.getElementById("aichL"); if(!L) return;
-  L.querySelector(".chat-empty")?.remove();
-  L.append(aichBubble(kind,text)); L.scrollTop=L.scrollHeight;
-}
-const aichWhen=t=>{ try{ return new Date(t).toLocaleString("ar-EG",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}); }catch(_){ return ""; } };
-
-async function aichAsk(q){
-  aichAppend("me",q);
-  const L=document.getElementById("aichL");
-  const t=document.createElement("div"); t.className="aich-m ai";
-  t.innerHTML=`<span class="aich-dots"><i></i><i></i><i></i></span>`;
-  L.append(t); L.scrollTop=L.scrollHeight;
-  try{
-    const r=await aichCall({action:"ask",question:q});
-    t.remove();
-    aichAppend(r.escalated?"flag":"ai",r.answer||"…");
-    if(r.escalated) aichHand(q);
-  }catch(e){
-    t.remove();
-    aichAppend("ai",aichErr(e));
-    aichHand(q);
-  }
-}
-/* hand-off: send the question to the coach chat (client's own chat, via messages RLS) */
-function aichHand(q){
-  const L=document.getElementById("aichL"); if(!L) return;
-  const b=document.createElement("button"); b.type="button"; b.className="btn aich-hand";
-  b.textContent="ابعت سؤالك للكوتش في الشات";
-  b.onclick=async()=>{
-    b.disabled=true;
-    try{
-      const { error } = await sb.from("messages").insert({client_id:S.me.id, sender_role:chatMine(), body:"(سؤال من المساعد الذكي) "+q});
-      if(error) throw error;
-      b.textContent="اتبعت للكوتش ✓ هيرد عليك في الشات";
-    }catch(_){ b.disabled=false; b.textContent="مانفعش، جرّب تاني"; }
-  };
-  const w=document.createElement("div"); w.className="aich-hw"; w.append(b); L.append(w); L.scrollTop=L.scrollHeight;
-}
-
-
-/* fit the message list to the visible screen so the input and send button never sit under the floating nav or the Safari bar */
-function aichFit(){
-  const L=document.getElementById("aichL"); if(!L) return;
-  const vv=window.visualViewport, vh=vv?vv.height:window.innerHeight;
-  const nav=document.getElementById("nav"), typing=document.body.classList.contains("aich-typing");
-  const navH=(!typing&&nav&&nav.offsetHeight)?nav.offsetHeight+26:12;
-  let below=0; for(let n=L.nextElementSibling;n;n=n.nextElementSibling) below+=n.offsetHeight+10;
-  const top=L.getBoundingClientRect().top+window.scrollY;
-  const h=Math.max(140,Math.min(640,Math.round(vh-top-below-navH-14)));
-  const atEnd=L.scrollHeight-L.scrollTop-L.clientHeight<80;
-  L.style.setProperty("--aich-h",h+"px");
-  if(atEnd) L.scrollTop=L.scrollHeight;
-}
-if(!window.__aichFit){
-  window.__aichFit=1;
-  const f=()=>requestAnimationFrame(aichFit);
-  window.addEventListener("resize",f); window.addEventListener("orientationchange",f);
-  if(window.visualViewport) window.visualViewport.addEventListener("resize",f);
-  document.addEventListener("focusin",e=>{ if(e.target&&e.target.id==="aichI"){ document.body.classList.add("aich-typing"); f(); } });
-  document.addEventListener("focusout",e=>{ if(e.target&&e.target.id==="aichI"){ document.body.classList.remove("aich-typing"); setTimeout(f,60); } });
-}
-
-/* the tab screen (registered in the render map in views.js) */
-window.viewAiChat=async function(el){
-  el.innerHTML=`<div class="card aich-card"><div class="card-h"><div class="ic acc">🤖</div><h2>المساعد الذكي<small>ردود فورية من برنامجك · متاح ٢٤ ساعة</small></h2></div>
-    <div class="aich-l" id="aichL" aria-live="polite"><div class="chat-empty"><div class="sk-wrap" role="status" aria-label="بيتحمل"><i class="sk sk-b"></i><i class="sk sk-l m"></i><i class="sk sk-l s"></i></div></div></div>
-    <p class="aich-note">المساعد مش بديل للطبيب ومش نصيحة طبية · الأسئلة الطبية أو الإصابات بتتحوّل للكوتش · الكوتش يقدر يشوف المحادثة دي</p>
-    <div class="chat-q" id="aichChips"><button type="button" class="qr" data-q="عايز بديل لأكلة في نظامي">🍽 بديل أكل</button><button type="button" class="qr" data-q="اشرحلي فورم تمرين من برنامجي">🏋️ شرح تمرين</button><button type="button" class="qr" data-q="أنضبط جدول تمريني إزاي؟">🗓 جدول التمرين</button></div>
-    <form class="aich-f" id="aichF" autocomplete="off"><input id="aichI" maxlength="600" placeholder="اسأل المساعد…" aria-label="سؤال للمساعد"><button class="btn primary" type="submit">إرسال</button></form></div>`;
-  const L=document.getElementById("aichL");
-  const { data } = await sb.from("ai_asks").select("question,answer,kind,created_at").order("created_at",{ascending:false}).limit(20);
-  if(!document.getElementById("aichL")) return;
-  const rows=(data||[]).reverse();
-  if(!rows.length){
-    L.innerHTML=`<div class="chat-empty">🤖<br>أهلاً بيك يا بطل! أنا مساعدك الذكي، موجود هنا ٢٤ ساعة 💪<br>اسألني عن أكلك أو تمرينك وهجاوبك على طول من برنامجك.<br><small style="opacity:.7">تنبيه: ده مساعد مش دكتور، وكلامه مش نصيحة طبية. لو سؤال طبي أو إصابة بحوّله للكوتش بنفسه.</small></div>`;
-  } else {
-    L.innerHTML=""; L.classList.add("bulk");
-    rows.forEach(r=>{
-      L.append(aichBubble("me",r.question,aichWhen(r.created_at)));
-      L.append(aichBubble(r.kind==="flag"?"flag":"ai",r.answer));
-    });
-    L.classList.remove("bulk");
-    /* entrance cascade: only the newest 10 bubbles animate, with a short stagger; the rest pop in instantly */
-    const bb=[...L.querySelectorAll(".aich-m")], K=Math.max(0,bb.length-10);
-    bb.forEach((b,i)=>{ if(i<K) b.classList.add("no-in"); else b.style.animationDelay=((i-K)*45)+"ms"; });
-    L.scrollTop=L.scrollHeight;
-  }
-  requestAnimationFrame(aichFit); setTimeout(aichFit,350);
-  document.getElementById("aichChips").querySelectorAll(".qr").forEach(c=>c.onclick=()=>{ const i=document.getElementById("aichI"); if(i){ i.value=c.dataset.q||c.textContent.trim(); i.focus(); } });
-  document.getElementById("aichF").onsubmit=async e=>{
-    e.preventDefault();
-    const i=document.getElementById("aichI"), q=i.value.trim(); if(!q) return;
-    const b=e.target.querySelector("button[type=submit]");
-    i.value=""; i.disabled=true; b.disabled=true;
-    await aichAsk(q);
-    i.disabled=false; b.disabled=false; i.focus();
-  };
-};
-
-/* reveal the nav tab once the function reports configured (checked after each render, 60s cache) */
-const _renderAich=render;
-render=function(){ _renderAich.apply(this,arguments);
-  if(S.me && S.me.role!=="coach" && !S.aiOn && document.getElementById("nav")){
-    aichConfigured().then(ok=>{ if(ok && !S.aiOn){ S.aiOn=true; render(); } });
-  }
-};
+/* flags with the 🤖 icon are ai_flag alerts and contain client question text - never send them to Groq */
+function payload(C,AL){const out=[],map={};C.filter(c=>c.active).slice(0,40).forEach((c,i)=>{const o=S.overview?.[c.id]||{},id="C"+(i+1);map[id]=c;
+ out.push({id,week:currentWeek(c),goal:c.goal||"",level:c.level||"",adherence7:o.adherence7==null?null:+(+o.adherence7).toFixed(2),weights:(o.weights||[]).slice(-4).map(w=>+(+w[1]).toFixed(1)),days_since_start:c.start_date?daysBetween(c.start_date,today()):null,flags:(AL[c.id]||[]).filter(a=>a.icon!=="🤖").map(a=>a.text)})});return {out,map}}
+window.aiDigestCard=async function(C,AL){const el=document.getElementById("aidg");if(!el)return;if(!(await aiConfigured()))return;
+ if(!el.isConnected)return;   /* the dashboard was re-rendered while the AI status was being checked: this card is gone */
+ el.hidden=false;el.innerHTML=`<div class="card-h"><div class="ic acc">🤖</div><h2>ملخص الأسبوع بالذكاء الاصطناعي<small>للكوتش بس، مفيش حاجة بتتبعت للعملاء</small></h2></div><div class="aid-b"><span class="hint" style="margin:0">اضغط يجهّز لك ملخص بوضع العملاء وإيه تعمله.</span><button type="button" class="aid-run" id="aidGo">جهّز الملخص</button></div><div id="aidOut"></div>`;
+ el.querySelector("#aidGo").onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent="بيجهّز…";const {out,map}=payload(C,AL);
+  try{const r=await call({action:"digest",clients:out});const rows=(r.items||[]).filter(i=>map[i.id]);
+   el.querySelector("#aidOut").innerHTML=`<div class="aid-sum">${esc(r.summary||"")}</div>`+rows.map(i=>{const c=map[i.id];return `<div class="aid-it"><div class="av">${initials(c)}</div><div style="flex:1;min-width:0"><b>${esc(c.full_name||c.email)}</b><p>${esc(i.note)}</p>${i.action?`<p class="ac">← ${esc(i.action)}</p>`:""}</div><button type="button" class="aid-dr" data-c="${c.id}" data-n="${esc((i.note||"")+" "+(i.action||""))}">✉ مسودة</button></div>`}).join("")+`<p class="aid-note">ملخص مولّد بالذكاء الاصطناعي من أرقام العملاء بدون أسمائهم. راجعه قبل ما تتصرف.</p>`;
+   document.querySelectorAll("#aidOut .aid-dr").forEach(x=>x.onclick=()=>aiDraftFor(C.find(c=>c.id===x.dataset.c),x.dataset.n));
+  }catch(er){el.querySelector("#aidOut").innerHTML=`<p class="hint">${esc(errTxt(er))}</p>`}b.disabled=false;b.textContent="جهّز من جديد"}};
+async function aiDraftFor(c,ctx){await openChat(c.id,c.full_name||"العميل");aiSuggest(c.id,ctx)}
+async function aiSuggest(cid,ctx,btn){const Q=document.getElementById("chatQ");if(!Q)return;btn&&(btn.disabled=true);Q.innerHTML=`<div class="aid-chips"><div class="hint" style="margin:0">⏳ بيكتب مسودات…</div></div>`;
+ try{const {data}=await sb.from("messages").select("sender_role,body,created_at").eq("client_id",cid).order("created_at",{ascending:false}).limit(8);
+  const msgs=(data||[]).reverse().filter(m=>m.body&&!/^\[(img|voice|image)/i.test(m.body)).map(m=>({from:m.sender_role==="coach"?"coach":"client",text:m.body}));
+  const r=await call({action:"reply",messages:msgs,context:ctx||""});const ds=r.drafts||[];
+  Q.innerHTML=ds.length?`<div class="aid-chips">${ds.map((d,i)=>`<button type="button" class="aid-chip" data-i="${i}"><small>مسودة ${i+1} · اضغط عشان تحطها في الشات</small>${esc(d)}</button>`).join("")}</div>`:`<div class="aid-chips"><div class="hint" style="margin:0">مفيش مسودات، جرّب تاني</div></div>`;
+  Q.querySelectorAll(".aid-chip").forEach(x=>x.onclick=()=>{const i=document.getElementById("chatI");if(i){i.value=ds[+x.dataset.i];i.focus();i.dispatchEvent(new Event("input",{bubbles:true}))}Q.innerHTML=""});
+ }catch(er){Q.innerHTML=`<div class="aid-chips"><div class="hint" style="margin:0">${esc(errTxt(er))}</div></div>`}btn&&(btn.disabled=false)}
+window.aiChatHook=async function(cid){if(!(await aiConfigured()))return;const f=document.getElementById("chatF"),i=document.getElementById("chatI");if(!f||!i||document.getElementById("chatAi"))return;
+ const b=document.createElement("button");b.type="button";b.className="cb";b.id="chatAi";b.title="اقترح رد";b.setAttribute("aria-label","اقترح رد بالذكاء الاصطناعي");b.textContent="✨";f.insertBefore(b,i);b.onclick=()=>aiSuggest(cid,"",b)};
+/* coach admin view: read a client's AI conversation from the client card (RLS: coach select on ai_asks) */
+window.aiClientCard=async function(p){const el=document.getElementById("aicH");if(!el)return;if(!(await aiConfigured()))return;
+ const {data}=await sb.from("ai_asks").select("question,answer,kind,created_at").eq("user_id",p.id).order("created_at",{ascending:false}).limit(30);
+ if(!data||!data.length)return;el.hidden=false;
+ const when=t=>{try{return window.dDay&&window.dTime?dDay(t)+" "+dTime(t):new Date(t).toLocaleString("ar-EG",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}catch(_){return""}};
+ el.innerHTML=`<div class="card-h"><div class="ic acc">🤖</div><h2>محادثة العميل مع المساعد<small>آخر ${data.length} سؤال · قراءة للكوتش بس</small></h2></div><div class="aich-l" style="height:auto;max-height:380px">`+
+  data.reverse().map(r=>`<div class="aich-m me"><p>${esc(r.question)}</p><small>${when(r.created_at)}</small></div><div class="aich-m ai${r.kind==="flag"?" esc":""}"><p>${esc(r.answer)}</p>${r.kind==="flag"?`<small>🔶 اتحوّل ليك</small>`:""}</div>`).join("")+`</div>`};
 })();
-
