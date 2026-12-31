@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: ai (build 20261231-motion10) */
+/* MOFIT screen bundle: ai (build 20261231-foodrows1) */
 
 /* ---- aichat.js ---- */
 ;/* ======================================================================

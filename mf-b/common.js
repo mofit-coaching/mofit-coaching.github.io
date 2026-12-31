@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: common (build 20261231-motion10) */
+/* MOFIT screen bundle: common (build 20261231-foodrows1) */
 
 /* ---- alive.js ---- */
 ;(()=>{function ready(){document.querySelectorAll('.login-art .logo-big').forEach(e=>{function mount(){if(e.querySelector(':scope > .mf-m'))return;['aura','m','f','t'].forEach(n=>{let s=document.createElement('span');s.className='mf-'+n;s.setAttribute('aria-hidden','true');e.append(s)});e.classList.add('mf-alive')}new MutationObserver(mount).observe(e,{childList:true});mount()})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);else ready()})();
@@ -13,7 +13,7 @@
    shell is worse than showing a stale page, and a blank screen after a theme
    change is the worst possible moment for it. */
 (function(){
-  var BUILD="20261231-motion10";
+  var BUILD="20261231-foodrows1";
   window.MOFIT_BUILD=BUILD;
   function stamp(){
     if(document.getElementById("mfBuild")||!document.body) return;
@@ -3499,7 +3499,7 @@ document.addEventListener("beforeinput",e=>{
   .cc-tier .cc-kc{flex:0 0 auto;font-size:.8rem;opacity:.9;font-variant-numeric:tabular-nums}
   .cc-sum{margin-top:12px;padding:10px 14px;border-radius:14px;background:rgba(255,107,26,.10);
     border:1px solid rgba(255,107,26,.38);font-size:.9rem;line-height:1.7}
-  .cc-today{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0;padding:8px 12px;border-radius:12px;
+  .cc-today{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;margin:10px 0 0;padding:9px 12px;border-radius:12px;
     background:rgba(255,107,26,.12);border:1px solid rgba(255,107,26,.40);color:inherit;font-size:.86rem;font-weight:700}
   .cc-today .cc-pill{font-size:.74rem;padding:2px 9px;border-radius:99px;background:rgba(255,107,26,.22);border:1px solid rgba(255,107,26,.5)}
   .cc-today .cc-plan{font-weight:600;opacity:.85}
@@ -3747,12 +3747,22 @@ document.addEventListener("beforeinput",e=>{
     const planKc=(t&&t.kcal)?Math.round(+t.kcal):null;
     const bits=[`هدف النهاردة <b class="num">${fmt(dayKcal||info.g)}</b> ${dayKcal?"kcal":"جم كارب"}`];
     if(dayKcal) bits.push(`كارب ${fmt(info.g)} جم`);
-    if(planKc) bits.push(`<span class="cc-plan">هدف الخطة ${fmt(planKc)} kcal</span>`);
     const line=document.createElement("div");
     line.className="cc-today";
     line.innerHTML=`<span class="cc-pill">كارب ${esc(info.label)}</span><span>${bits.join(" · ")}</span>`;
     const h=host.querySelector(".card-h");
     if(h&&h.nextSibling) h.insertAdjacentElement("afterend",line); else host.appendChild(line);
+    /* The plan's own target goes on its own line, and only when it really differs.
+       Squeezed into the same line it wrapped onto a second row that overlapped the
+       macro bars under it, and two calorie numbers side by side read as a
+       contradiction rather than a comparison. */
+    const oldVs=host.querySelector(".cc-vs-plan"); if(oldVs) oldVs.remove();
+    if(planKc&&dayKcal&&Math.abs(planKc-dayKcal)>=25){
+      const vs=document.createElement("div");
+      vs.className="cc-vs cc-vs-plan";
+      vs.innerHTML=`هدف الخطة ${fmt(planKc)} kcal <span class="cc-off">· الفرق ${planKc>dayKcal?"+":"−"}${fmt(Math.abs(planKc-dayKcal))} kcal عن هدف النهاردة</span>`;
+      line.insertAdjacentElement("afterend",vs);
+    }
   }
 
   function hookViews(){
