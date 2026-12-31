@@ -275,6 +275,9 @@ async function reloadPlan(){
   else { const b=document.querySelector("#pwRetry"); if(b){ b.disabled=false; b.textContent="جرّب تاني"; } }
 }
 async function refreshClient(){ const { data } = await sb.from("profiles").select("*").eq("id",S.client.id).single(); const tab=S.tab, day=S.day, wk=S.week; await openClient(data); S.tab=tab; S.day=day; S.week=wk; }
+/* every tab key in the app, so a nav button can never print the word "undefined"
+   when a module adds a tab whose label (or icon) did not arrive with it. */
+const NAV_LABEL={home:"الرئيسية",train:"التمرين",food:"التغذية",habits:"العادات",body:"التقدم",form:"الفورم",motion:"الحركة",supps:"المكملات",ai:"المساعد",setup:"التحكم",clients:"العملاء",refs:"المراجع",videos:"التمارين",foods:"الأطعمة",inbox:"الوارد",chats:"الرسايل",cockpit:"الرادار",desk:"مكتب المدرب",nutools:"أدوات التغذية",subs:"الاشتراكات",cal:"التقويم",intake:"الاستمارات",followup:"المتابعة",hub:"الملف",league:"الليج"};
 function tabs(){
   if(S.me.role==="coach" && !S.client) return [["clients","العملاء"],["refs","المراجع"],["videos","التمارين"],["foods","الأطعمة"]];
   const t=[["home","الرئيسية"],["train","التمرين"],["food","التغذية"],["habits","العادات"],["body","التقدم"],["form","الفورم"],["motion","الحركة"]];
@@ -309,7 +312,8 @@ function render(){
     }
   }catch(e){}
   renderTop();
-  $("#nav").innerHTML=tabs().map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?"on":""}">${ICON[k]}<span>${l}</span></button>`).join("");
+  document.body.classList.toggle("tab-motion",S.tab==="motion");
+  $("#nav").innerHTML=tabs().map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?"on":""}">${ICON[k]||ICON.home||""}<span>${l||NAV_LABEL[k]||k}</span></button>`).join("");
   $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>{ S.tab=b.dataset.tab; if(S.tab==="motion") S.motionEx=null; render(); window.scrollTo(0,0); });
   const m=$("#main"); m.innerHTML="";
   if(S.me.role==="coach" && S.client){

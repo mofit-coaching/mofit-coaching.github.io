@@ -1927,6 +1927,7 @@ function mount(host,opts){
   if(opts.state) for(k in opts.state){ if(opts.state[k]!=null&&k in S) S[k]=+opts.state[k]; }
   var P="back_squat", variant={}, cls={pose:"back_squat",modelled:true,name:"BACK SQUAT"}, p=null, diag=[], ui={};
   var mus={p:[],s:[]};
+  var TXTSC=1;
   var barTouched=false;
   var FAMILIES=[["back_squat","SQUAT"],["deadlift","HINGE"],["hip_thrust","HIP THRUST"],["split_squat","LUNGE"],
     ["bench_press","BENCH"],["overhead_press","OVERHEAD"],["pushup","PUSH-UP"],["row_bent","ROW"],
@@ -1939,6 +1940,27 @@ function mount(host,opts){
   buildSvg();
   wire();
   render();
+  /* opened from an exercise row: the app hands the name over so the tool opens on that
+     movement instead of on the default squat. */
+  if(opts.exercise){
+    try{
+      var _ex=String(opts.exercise), _c=classify(_ex), _inp=host.querySelector("#mlEx"), _out=host.querySelector("#mlExOut");
+      if(_inp) _inp.value=_ex;
+      if(_c&&_c.modelled){
+        if(_out) _out.innerHTML='<span class="ml-ok">✓ '+esc(poseEngine(_c.pose).label||_c.pose)+'</span> <span class="ml-hint">اتعرف من «'+esc(_c.hint||"")+'»'+(_c.machine?' · ماكينة':'')+'</span>';
+        switchTo(_c.pose,_c.variant||{},_c);
+      }else if(_c){
+        if(_out) _out.innerHTML='<span class="ml-no">مش متغطّى</span> <span class="ml-hint">'+esc(_c.why||"")+'</span>';
+        cls=_c; P=null; render();
+      }
+    }catch(e){}
+  }
+  if(!host.__mlFit){ host.__mlFit=1;
+    var _mlFit=function(){ try{ fitStage(); }catch(e){} };
+    window.addEventListener("resize",_mlFit);
+    window.addEventListener("orientationchange",_mlFit);
+    if(window.visualViewport) window.visualViewport.addEventListener("resize",_mlFit);
+  }
   /* no saved height: ask for it before anything else, because the height is what
      sets the femur, tibia and torso lengths every number downstream depends on */
   if(!(opts.measured&&opts.measured.heightCm)){
@@ -1952,7 +1974,10 @@ function mount(host,opts){
     return '<div class="ml-wrap">'+
       '<div class="ml-top">'+
         '<div class="ml-brand"><span class="ml-eyebrow">MOTION LAB · مختبر الحركة</span>'+
-          '<h1>جسمك إيه اللي بيعمله في التمرين</h1></div>'+
+          /* a div, not an h1: the app's typography pass promotes the biggest h1 on the
+             screen to its display size, and it was blowing this title up to three lines
+             on a phone and a giant heading in the desktop column. */
+          '<div class="ml-title" role="heading" aria-level="2">جسمك إيه اللي بيعمله في التمرين</div></div>'+
         '<div class="ml-pick">'+
           '<input id="mlEx" class="ml-exinp" type="search" autocomplete="off" spellcheck="false" list="mlExList" placeholder="EXERCISE NAME — BACK SQUAT">'+
           '<datalist id="mlExList">'+LIB_NAMES.map(function(n){return '<option value="'+n+'"></option>';}).join("")+'</datalist>'+
@@ -1967,7 +1992,7 @@ function mount(host,opts){
           '<div id="mlInputs" class="ml-inputs"></div>'+
           '<div id="mlNote" class="ml-note"></div>'+
         '</aside>'+
-        '<main class="ml-pane ml-stage">'+
+        '<section class="ml-pane ml-stage">'+
           '<div class="ml-phead"><span id="mlView">منظر جانبي</span><span id="mlPat" dir="ltr"></span></div>'+
           '<div class="ml-svgbox"><svg id="mlSvg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet"></svg></div>'+
           '<div class="ml-scrub"><button id="mlPlay" class="ml-play" type="button">▶</button>'+
@@ -1975,7 +2000,7 @@ function mount(host,opts){
             '<output id="mlParamOut">60</output></div>'+
           '<div class="ml-legend"><span><i class="d1"></i>مركز الثقل</span><span><i class="d2"></i>ذراع العزم</span><span><i class="d3"></i>نقطة السند</span></div>'+
           '<div id="mlMusl" class="ml-musl"></div>'+
-        '</main>'+
+        '</section>'+
         '<aside class="ml-pane ml-num">'+
           '<div class="ml-phead">الزوايا</div>'+
           '<div id="mlAngles" class="ml-angle"></div>'+
@@ -2068,6 +2093,56 @@ function mount(host,opts){
   }
 
   /* ---------- render ---------- */
+  /* the stage gets the height the screen actually has. Inside the app the tool sits under
+     the app header and above a fixed tab bar, so a stage taller than that room showed the
+     head and cut the feet off under the bar. It shrinks to fit the room, never past its own
+     natural size, and the moment labels grow back a little so the numbers stay readable. */
+  function fitStage(){
+    var box=host.querySelector(".ml-svgbox"); if(!box||!ui.svg) return;
+    var vb=(ui.svg.getAttribute("viewBox")||"").split(/\s+/);
+    var vbW=+vb[2], vbH=+vb[3];
+    if(!(vbW>0&&vbH>0)) return;
+    var w=box.clientWidth||0; if(!w) return;
+    var natural=w*(vbH/vbW);
+    var vh=(window.visualViewport&&window.visualViewport.height)||window.innerHeight||0;
+    if(!vh) return;
+    var navH=0;
+    try{
+      var nav=document.querySelector("#nav.nav, nav.nav");
+      if(nav){ var cs=getComputedStyle(nav);
+        if(cs.position==="fixed") navH=nav.getBoundingClientRect().height+(parseFloat(cs.bottom)||0); }
+    }catch(e){}
+    var below=0;
+    [".ml-scrub",".ml-legend"].forEach(function(sel){
+      var e=host.querySelector(sel); if(e){ var b=e.getBoundingClientRect(); if(b.height) below+=b.height+9; }
+    });
+    var wrap=host.querySelector(".ml-wrap");
+    if(wrap){
+      var ww=wrap.clientWidth||0;
+      wrap.classList.toggle("ml-w2",ww>=700);
+      wrap.classList.toggle("ml-w3",ww>=1080);
+      wrap.classList.toggle("ml-w4",ww>=1400);
+    }
+    var wt=wrap?wrap.getBoundingClientRect().top:0;
+    var above=box.getBoundingClientRect().top-wt;
+    var room=vh-Math.max(0,wt)-navH-8;
+    if(window.innerWidth>=700) room=Math.min(room,vh*0.56+above+below);
+    var cap=room-above-below-14;
+    var h=Math.max(150,Math.min(natural,cap));
+    box.style.height=h.toFixed(0)+"px";
+    ui.svg.style.height="100%"; ui.svg.style.width="100%";
+    TXTSC=(h<natural-1)?Math.min(1.7,Math.pow(natural/h,0.6)):1;
+    /* a stage this small cannot carry readable moment labels: the numbers stay in the
+       panel beside them, so the drawing keeps only the arms and the joints. */
+    /* how big a moment label really lands on screen: its own font size is in model
+       units, so it scales with the box against the viewBox, not with the box alone. */
+    ui.svg.querySelectorAll("text").forEach(function(t){
+      if(!/N·m/.test(t.textContent)) return;
+      var fs=+(t.getAttribute("font-size")||0);
+      var px=fs>0?(fs/vbH*h):0;
+      t.style.display=(px<8)?"none":"";
+    });
+  }
   function render(){
     buildPatterns(); buildInputs();
     var P_=poseEngine(P);
@@ -2107,6 +2182,7 @@ function mount(host,opts){
     else { buildSvg(); paintSvg(); }
     paintMuscles();
     paintAngles(); paintMoments(); paintDiag(); paintVals();
+    fitStage();
   }
   function paintVals(){
     host.querySelectorAll("[data-v]").forEach(function(o){
@@ -2225,7 +2301,7 @@ function mount(host,opts){
     p.moments.slice(0,2).forEach(function(m,i){
       var J=(i===0)?((sk.legs&&sk.legs[1])?sk.legs[1].knee:sk.hip):sk.hip;
       h+='<line x1="'+X(J.x).toFixed(2)+'" y1="'+Y(J.y).toFixed(2)+'" x2="'+X(p.cm.x).toFixed(2)+'" y2="'+Y(J.y).toFixed(2)+'" stroke="#FFB347" stroke-width="0.26" stroke-dasharray="0.6 0.5"/>';
-      h+='<text x="'+X((J.x+p.cm.x)/2).toFixed(2)+'" y="'+(Y(J.y)-0.8).toFixed(2)+'" text-anchor="middle" direction="ltr" unicode-bidi="isolate" font-family="Outfit,sans-serif" font-weight="700" font-size="'+(0.019*g.H).toFixed(2)+'" fill="#FFB347" stroke="#0A121F" stroke-width="0.85" paint-order="stroke">'+n0(Math.abs(m.M))+' N·m</text>';
+      h+='<text x="'+X((J.x+p.cm.x)/2).toFixed(2)+'" y="'+(Y(J.y)-0.8).toFixed(2)+'" text-anchor="middle" direction="ltr" unicode-bidi="isolate" font-family="Outfit,sans-serif" font-weight="700" font-size="'+(0.019*g.H*TXTSC).toFixed(2)+'" fill="#FFB347" stroke="#0A121F" stroke-width="0.85" paint-order="stroke">'+n0(Math.abs(m.M))+' N·m</text>';
     });
     ui.svg.setAttribute("viewBox","0 0 "+vbW.toFixed(1)+" "+vbH.toFixed(1));
     g.__x0=x0; g.__yTop=yTop; g.__xo=(vbW-(x1-x0))/2;
@@ -2475,7 +2551,7 @@ function mount(host,opts){
       }
       tx.setAttribute("paint-order","stroke"); tx.setAttribute("stroke","#0A121F"); tx.setAttribute("stroke-width",0.85);
       tx.setAttribute("direction","ltr"); tx.setAttribute("unicode-bidi","isolate");
-      tx.setAttribute("font-size",(0.019*g.H).toFixed(2));
+      tx.setAttribute("font-size",(0.019*g.H*TXTSC).toFixed(2));
       tx.textContent=n0(Math.abs(m.M))+" N·m";
     }
   }

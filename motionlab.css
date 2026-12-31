@@ -9,14 +9,15 @@
   min-height:100%;padding:12px 10px 28px;box-sizing:border-box;-webkit-text-size-adjust:100%;
 }
 .ml-wrap *{box-sizing:border-box}
-.ml-wrap h1,.ml-wrap p,.ml-wrap ul{margin:0}
-.ml-eyebrow{font-family:'Saira Extra Condensed',sans-serif;font-weight:700;font-size:11px;
-  letter-spacing:.16em;color:rgba(125,211,252,.72);text-transform:uppercase}
-.ml-brand h1{font-family:'Alexandria','IBM Plex Sans Arabic',sans-serif;font-weight:400;
-  font-size:19px;line-height:1.35;margin:5px 0 10px;letter-spacing:-.2px}
-.ml-pick{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
-.ml-exinp{width:100%;background:#0C1421;border:1px solid var(--c-line);border-radius:13px;
-  padding:11px 13px;color:var(--c-ink);font:600 13px/1.2 'Outfit','IBM Plex Sans Arabic',sans-serif;
+.ml-wrap h1,.ml-wrap .ml-title,.ml-wrap p,.ml-wrap ul{margin:0}
+.ml-eyebrow{display:block;font-family:'Saira Extra Condensed',sans-serif;font-weight:700;font-size:11px;
+  line-height:1.4;margin:0 0 3px;letter-spacing:.16em;color:rgba(125,211,252,.72);text-transform:uppercase}
+.ml-brand .ml-title{font-family:'Alexandria','IBM Plex Sans Arabic',sans-serif;font-weight:400;
+  font-size:clamp(14.5px,3.9vw,19px)!important;line-height:1.4!important;margin:2px 0 7px!important;
+  letter-spacing:-.2px;text-wrap:balance;overflow-wrap:normal}
+.ml-pick{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.ml-exinp{width:100%;background:#0C1421;border:1px solid var(--c-line);border-radius:12px;
+  padding:9px 12px;color:var(--c-ink);font:600 13px/1.2 'Outfit','IBM Plex Sans Arabic',sans-serif;
   letter-spacing:.02em;direction:ltr;text-align:left}
 .ml-exinp::placeholder{color:#5A6880;font-weight:600}
 .ml-exout{font-size:11px;line-height:1.6;min-height:14px}
@@ -91,30 +92,25 @@
 .ml-fine{font-size:10px;line-height:1.8;color:#5F6C82;margin-top:12px!important;text-align:center}
 /* Tablet: the stage keeps the full width, the two cards sit under it side by side.
    The three columns only come in when there is really room for a body between them. */
-@media (min-width:700px){
-  .ml-wrap{max-width:760px;margin:0 auto;padding:16px 16px 36px}
-  .ml-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:11px;align-items:start}
-  .ml-stage{grid-column:1/-1;order:-1;align-self:start;position:static}
-  .ml-ctl,.ml-num{grid-column:auto;position:static}
-  .ml-inputs{grid-template-columns:1fr 1fr}
-  #mlSvg{aspect-ratio:auto;width:100%;max-height:52vh}
-  .ml-svgbox{min-height:240px;display:flex;align-items:center;justify-content:center}
-}
-@media (min-width:1080px){
-  .ml-wrap{max-width:1160px;padding:20px 22px 44px}
-  .ml-grid{grid-template-columns:264px minmax(0,1fr) 288px;gap:13px}
-  .ml-stage{grid-column:auto;order:0}
-  .ml-inputs{grid-template-columns:1fr}
-  #mlSvg{width:100%;height:auto;max-height:56vh}
-  .ml-svgbox{min-height:0}
-  .ml-brand h1{font-size:21px}
-  .ml-angle{grid-template-columns:1fr 1fr}
-}
-@media (min-width:1400px){
-  .ml-wrap{max-width:1320px}
-  .ml-grid{grid-template-columns:290px minmax(0,1fr) 310px}
-  .ml-svgbox{min-height:0}
-}
+/* the tiers key off the width the tool is actually given, not the window: inside the app a
+   1280 desktop hands the tool a 740px column, and viewport media queries gave it the three
+   column desktop layout in that column and collapsed the stage to a sliver. */
+.ml-wrap.ml-w2{max-width:760px;margin:0 auto;padding:16px 16px 36px}
+.ml-wrap.ml-w2 .ml-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:11px;align-items:start}
+.ml-wrap.ml-w2 .ml-stage{grid-column:1/-1!important;order:-1!important;align-self:start;position:static}
+.ml-wrap.ml-w2 .ml-ctl,.ml-wrap.ml-w2 .ml-num{grid-column:auto;position:static}
+.ml-wrap.ml-w2 .ml-inputs{grid-template-columns:1fr 1fr}
+.ml-wrap.ml-w2 .ml-svgbox{min-height:240px;display:flex;align-items:center;justify-content:center}
+.ml-wrap.ml-w3{max-width:1160px;padding:20px 22px 44px}
+.ml-wrap.ml-w3 .ml-grid{grid-template-columns:264px minmax(0,1fr) 288px;gap:13px}
+.ml-wrap.ml-w3 .ml-stage{grid-column:auto!important;order:0!important}
+.ml-wrap.ml-w3 .ml-inputs{grid-template-columns:1fr}
+.ml-wrap.ml-w3 .ml-svgbox{min-height:0}
+.ml-wrap.ml-w3 .ml-brand .ml-title{font-size:21px!important}
+.ml-wrap.ml-w3 .ml-angle{grid-template-columns:1fr 1fr}
+.ml-wrap.ml-w4{max-width:1320px}
+.ml-wrap.ml-w4 .ml-grid{grid-template-columns:290px minmax(0,1fr) 310px}
+.ml-wrap.ml-w4 .ml-svgbox{min-height:0}
 /* the height prompt: shown only when no height is saved */
 .ml-need{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px;
   padding:11px 13px;border-radius:14px;background:rgba(255,179,71,.09);

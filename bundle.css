@@ -4383,3 +4383,9 @@ html.ii.ii-dark body:not(.coach-shell) #nav:not(:has(#l11disc)) button.on svg{
 html.ii.ii-dark body:not(.coach-shell) #nav:not(:has(#l11disc)) button.on span{top:38px!important}
 /* the rim light is a heartbeat effect, not a tab marker: keep it under the disc */
 body:not(.coach-shell) #nav::after{opacity:.55}
+
+/* compact header on the الحركة (motion) tab only - other tabs keep the tall header */
+body.tab-motion .top{padding:8px 17px 10px!important}
+body.tab-motion .top-row{min-height:0!important}
+body.tab-motion .top-row .pill,body.tab-motion .top-row .ibtn{min-height:34px!important;height:34px!important;line-height:1!important;padding-top:0!important;padding-bottom:0!important}
+body.tab-motion .top-row .logo img{height:22px!important;width:auto!important}
