@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: train (build 20261231-motion4) */
+/* MOFIT screen bundle: train (build 20261231-stable1) */
 
 /* ---- anims.js ---- */
 ;/* ======================================================================

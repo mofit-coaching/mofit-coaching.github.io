@@ -6,7 +6,7 @@
    shell is worse than showing a stale page, and a blank screen after a theme
    change is the worst possible moment for it. */
 (function(){
-  var BUILD="20261231-motion4";
+  var BUILD="20261231-stable1";
   window.MOFIT_BUILD=BUILD;
   function stamp(){
     if(document.getElementById("mfBuild")||!document.body) return;
@@ -55,7 +55,8 @@
       }
       /* one reload into the newer build. The offline shell stays where it is,
          so a slow or dropped connection still lands on the last good page. */
-      location.replace(location.pathname+"?b="+latest);
+      var went=window.__mfNav?window.__mfNav(location.pathname+"?b="+latest):(location.replace(location.pathname+"?b="+latest),true);
+      if(!went){ try{ sessionStorage.removeItem("mfHealTried"); }catch(_){} }
     }catch(_){}
   }
   setTimeout(check,1200);

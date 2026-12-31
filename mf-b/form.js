@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: form (build 20261231-motion4) */
+/* MOFIT screen bundle: form (build 20261231-stable1) */
 
 /* ---- formlab.js ---- */
 ;/* ======================================================================

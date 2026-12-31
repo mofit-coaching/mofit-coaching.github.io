@@ -476,7 +476,7 @@ document.addEventListener("scroll",s,{passive:true,capture:true});document.addEv
     const mine=cur(); if(!mine) { busy=false; return; }
     const r=await fetch(location.pathname+"?t="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/design\.css\?v=([0-9a-f]{8})/);
     if(m&&m[1]!==mine&&sessionStorage.getItem("mofit_reloaded")!==m[1]){
-      const go=()=>{ if(safe()){ sessionStorage.setItem("mofit_reloaded",m[1]); location.reload(); return true; } return false; };
+      const go=()=>{ if(safe()){ sessionStorage.setItem("mofit_reloaded",m[1]); if(window.__mfNav) window.__mfNav(location.pathname+"?b="+m[1]); else location.reload(); return true; } return false; };
       if(!go()){ let n=0; const iv=setInterval(()=>{ if(go()||++n>30) clearInterval(iv); },10000); }
     }
   }catch(e){} busy=false; }
@@ -504,8 +504,9 @@ document.addEventListener("scroll",s,{passive:true,capture:true});document.addEv
   const reloadWhenSafe=()=>{
     if(!wasControlled) return;
     const ok=()=>{ if(typeof S==="undefined"||!S.me){ const ae=document.activeElement; return !(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)); } return typeof window.__mofitSafe==="function"?window.__mofitSafe():false; };
-    if(ok()){ location.reload(); return; }
-    let n=0; const iv=setInterval(()=>{ if(ok()){ clearInterval(iv); location.reload(); } else if(++n>720) clearInterval(iv); },10000);
+    const nav=()=>{ if(window.__mfNav) window.__mfNav(location.href); else location.reload(); };
+    if(ok()){ nav(); return; }
+    let n=0; const iv=setInterval(()=>{ if(ok()){ clearInterval(iv); nav(); } else if(++n>720) clearInterval(iv); },10000);
   };
   navigator.serviceWorker.addEventListener("message",e=>{
     const d=e.data||{}; if(d.type!=="mofit-sw-activated"||!d.V) return;
