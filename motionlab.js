@@ -370,6 +370,32 @@ PATTERNS.pull={
     ["كوع",{d:["arms"],c:"none"}],["كتف",{d:["arms"],c:"none"}]]; }
 };
 
+/* ---------------- CALF RAISE ---------------- */
+PATTERNS.calf={
+  id:"calf", label:"رفع السمانة", family:"calf",
+  param:{key:"depth", label:"الرفع", min:0, max:100, def:0},
+  uses:["bar"],
+  loadWhere:"shoulder",
+  solve:function(g,o){
+    var a=clamp(o.depth/100,0,1)*38*D;
+    var ball={x:0.75*g.footLen, y:0};
+    var ankle={x:0.25*g.footLen, y:g.ankleH+0.5*g.footLen*Math.sin(a)};
+    var heel={x:0, y:g.footLen*Math.sin(a)};
+    var knee={x:ankle.x, y:ankle.y+g.tibia};
+    var hip={x:ball.x, y:ankle.y+g.standHip-g.ankleH};
+    var sh={x:hip.x, y:hip.y+g.torso};
+    var hand={x:sh.x, y:sh.y-0.35*g.arm};
+    var sk={ankle:ankle,knee:knee,hip:hip,shoulder:sh,elbow:mid(sh,hand),hand:hand,
+            head:{x:sh.x,y:sh.y+g.headH*0.55},heel:heel,toe:ball};
+    return {sk:sk,contacts:[{pt:ball}],loadKg:o.bar||0,loadPt:sh,barPt:sh,
+      meta:{ok:true,heelRaise:a/D}};
+  },
+  angles:function(p){ return [
+    ["كاحل",n0(p.dorsi)+"°"],["رفع الكعب",n0(p.meta.heelRaise||0)+"°"],
+    ["ذراع العزم",n0(Math.abs(p.sk.toe.x-p.sk.ankle.x))+" سم"],["الجذع",n0(p.lean)+"°"]]; },
+  joints:function(){ return [["كاحل",{d:["foot"],c:"foot"}]]; }
+};
+
 /* ---------------- ISOLATION (open chain, one joint) ---------------- */
 PATTERNS.isolation={
   id:"isolation", label:"مفصل واحد", family:"isolation",
@@ -549,9 +575,9 @@ function diagnose(p,o){
    Keyword rules, so a new exercise works without new code.
    ====================================================================== */
 var NOT_MODELLED=[
-  {re:/PLANK|DEAD BUG|HOLLOW|BIRD DOG|SUPERMAN|LEG RAISE|KNEE RAISE|CRUNCH|SIT-?UP|SHRUG|CALF RAISE|NORDIC|MOUNTAIN CLIMBER/,
+  {re:/PLANK|DEAD BUG|HOLLOW|BIRD DOG|SUPERMAN|LEG RAISE|KNEE RAISE|CRUNCH|SIT-?UP|NORDIC|MOUNTAIN CLIMBER/,
    why:"مفيش حمل خارجي على مفصل واحد: الحمل هو وزن الجسم موزّع، وحساب العزم على العمود الفقري محتاج نموذج فقرات مش ذراعين ورجلين."},
-  {re:/LATERAL RAISE|SIDE RAISE|ABDUCTION|ADDUCTION|PALLOF|WOODCHOP|SIDE PLANK|LATERAL LUNGE|SKATER|GLUTE KICKBACK|REAR DELT FLY|FACE PULL/,
+  {re:/LATERAL RAISE|SIDE RAISE|ABDUCTION|ADDUCTION|PALLOF|WOODCHOP|SIDE PLANK|LATERAL LUNGE|SKATER|GLUTE KICKBACK|REAR DELT FLY|FACE PULL|FARMER|CARRY|SUITCASE HOLD|SHRUG/,
    why:"الحركة في المستوى الأمامي أو المستعرض، والنموذج الجانبي مش شايفها أصلًا."},
   {re:/CLEAN|SNATCH|JERK|THRUSTER|SWING|BOX JUMP|BURPEE|MED BALL|PLYO|JUMP SQUAT|SPRINT/,
    why:"الحركات الانفجارية مسار البار فيها هو الحكاية، والنموذج الثابت مش بيمسك السرعة ولا القصور الذاتي."},
@@ -561,14 +587,15 @@ var NOT_MODELLED=[
 var MACHINE=/LEG PRESS|HACK SQUAT|SMITH|PEC DECK|LEG EXTENSION|LEG CURL|MACHINE|PULLDOWN|CABLE|ISO LAT|HYPEREXTENSION/;
 var PATTERN_RULES=[
   {re:/SPLIT SQUAT|LUNGE|STEP-?UP/, p:"lunge", v:{}},
-  {re:/DEADLIFT|RDL|ROMANIAN|GOOD MORNING|HIP HINGE|TRAP BAR/, p:"hinge", v:{}},
+  {re:/DEADLIFT|RDL|ROMANIAN|GOOD MORNING|HIP HINGE|TRAP BAR|PULL-?THROUGH/, p:"hinge", v:{}},
   {re:/SQUAT|GOBLET|PISTOL/, p:"squat", v:{}},
   {re:/PUSH-?UP|DIP/, p:"push", v:{pushKind:"pushup"}},
   {re:/BENCH|FLOOR PRESS|CHEST PRESS|INCLINE .*PRESS|FLAT .*PRESS/, p:"push", v:{pushKind:"bench"}},
-  {re:/OVERHEAD PRESS|SHOULDER PRESS|MILITARY|OHP|PUSH PRESS|ARNOLD/, p:"push", v:{pushKind:"overhead"}},
+  {re:/OVERHEAD PRESS|SHOULDER PRESS|MILITARY|OHP|PUSH PRESS|ARNOLD|LANDMINE/, p:"push", v:{pushKind:"overhead"}},
   {re:/PULL-?UP|CHIN-?UP/, p:"pull", v:{pullKind:"hang"}},
   {re:/ROW|PULLDOWN|PULL-?OVER/, p:"pull", v:{pullKind:"row"}},
-  {re:/CURL|EXTENSION|SKULL|PRESSDOWN|KICKBACK/, p:"isolation", v:{}},
+  {re:/CALF RAISE/, p:"calf", v:{}},
+  {re:/CURL|EXTENSION|SKULL|PRESSDOWN|PUSHDOWN|KICKBACK/, p:"isolation", v:{}},
   {re:/RAISE|FLY|FLYES/, p:"isolation", v:{}}
 ];
 function classify(name){
