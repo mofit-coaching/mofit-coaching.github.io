@@ -89,13 +89,31 @@
 .ml-d.bad{border-inline-start-color:var(--c-bad)}.ml-d.warn{border-inline-start-color:var(--c-warn)}
 .ml-d.ok{border-inline-start-color:var(--c-good)}.ml-d.info{border-inline-start-color:var(--c-cyan)}
 .ml-fine{font-size:10px;line-height:1.8;color:#5F6C82;margin-top:12px!important;text-align:center}
-@media (min-width:760px){
-  .ml-wrap{max-width:1080px;margin:0 auto;padding:18px 18px 40px}
-  .ml-grid{display:grid;grid-template-columns:250px minmax(0,1fr) 280px;gap:12px;align-items:start}
-  .ml-stage{order:0}
-  #mlSvg{aspect-ratio:1/.92}
+/* Tablet: the stage keeps the full width, the two cards sit under it side by side.
+   The three columns only come in when there is really room for a body between them. */
+@media (min-width:700px){
+  .ml-wrap{max-width:760px;margin:0 auto;padding:16px 16px 36px}
+  .ml-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:11px;align-items:start}
+  .ml-stage{grid-column:1/-1;order:-1;align-self:start;position:static}
+  .ml-ctl,.ml-num{grid-column:auto;position:static}
+  .ml-inputs{grid-template-columns:1fr 1fr}
+  #mlSvg{aspect-ratio:auto;width:100%;max-height:52vh}
+  .ml-svgbox{min-height:240px;display:flex;align-items:center;justify-content:center}
+}
+@media (min-width:1080px){
+  .ml-wrap{max-width:1160px;padding:20px 22px 44px}
+  .ml-grid{grid-template-columns:264px minmax(0,1fr) 288px;gap:13px}
+  .ml-stage{grid-column:auto;order:0}
   .ml-inputs{grid-template-columns:1fr}
+  #mlSvg{width:100%;height:auto;max-height:56vh}
+  .ml-svgbox{min-height:0}
+  .ml-brand h1{font-size:21px}
   .ml-angle{grid-template-columns:1fr 1fr}
+}
+@media (min-width:1400px){
+  .ml-wrap{max-width:1320px}
+  .ml-grid{grid-template-columns:290px minmax(0,1fr) 310px}
+  .ml-svgbox{min-height:0}
 }
 /* the height prompt: shown only when no height is saved */
 .ml-need{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px;
@@ -107,43 +125,15 @@
 .ml-need input{width:74px;background:#0C1421;border:1px solid rgba(255,179,71,.45);border-radius:10px;
   padding:7px 9px;color:#EAF0FA;font:800 14px/1 'Outfit',sans-serif;text-align:center;direction:ltr}
 
-/* ---------------------------------------------------------------------
-   Inside the app. The typo pass repaints #main h1 with hero sizing and a
-   background-clip gradient built for the dark hero card, so inside the tool
-   the heading overflowed and read as a ghost on the cream sheet. Scoped back
-   to card scale and plain ink; the tool keeps its own colours everywhere else.
-   --------------------------------------------------------------------- */
-#main .ml-wrap .ml-brand h1{
-  font-size:19.5px!important; line-height:1.45!important; letter-spacing:-.2px!important;
-  background:none!important; background-image:none!important;
-  -webkit-background-clip:border-box!important; background-clip:border-box!important;
-  -webkit-text-fill-color:currentColor!important; color:inherit!important;
-  padding:0!important; margin:4px 0 8px!important; white-space:normal!important; overflow:visible!important;
-}
-
-/* ---------------------------------------------------------------------
-   Light theme, in the app. The tool was drawn for its own dark page, so the
-   small labels in the top block were coloured for that page and land on the
-   app's cream sheet instead. Light values here, the original dark values kept
-   under the app's own dark theme, which is how the rest of the app switches.
-   --------------------------------------------------------------------- */
-#main .ml-wrap{background:none}
-#main .ml-wrap .ml-eyebrow{color:#7A6A54!important;opacity:1!important}
-#main .ml-wrap .ml-exinp{background:#fff;border-color:rgba(20,17,13,.18);color:#14110D}
-#main .ml-wrap .ml-exinp::placeholder{color:#8A8071}
-#main .ml-wrap .ml-ok{color:#1B6B3A}
-#main .ml-wrap .ml-no{color:#A8231B}
-#main .ml-wrap .ml-hint{color:#6E6353}
-#main .ml-wrap .ml-need b,#main .ml-wrap .ml-need label{color:#8A5A12}
-#main .ml-wrap .ml-need span{color:#6E6353}
-@media (prefers-color-scheme: dark){
-  #main .ml-wrap{background:radial-gradient(120% 70% at 50% 0,#0D1626 0,#080D18 60%,#05080F 100%)}
-  #main .ml-wrap .ml-eyebrow{color:rgba(125,211,252,.72)!important;opacity:1!important}
-  #main .ml-wrap .ml-exinp{background:#0C1421;border-color:rgba(140,160,190,.16);color:#EAF0FA}
-  #main .ml-wrap .ml-exinp::placeholder{color:#5A6880}
-  #main .ml-wrap .ml-ok{color:#B7F7CB}
-  #main .ml-wrap .ml-no{color:#FFB4B4}
-  #main .ml-wrap .ml-hint{color:#7E8CA4}
-  #main .ml-wrap .ml-need b,#main .ml-wrap .ml-need label{color:#FFD9A3}
-  #main .ml-wrap .ml-need span{color:#C9B08A}
-}
+/* the muscles worked: the list under the figure, and the totals line */
+.ml-musl{margin-top:9px;display:flex;flex-direction:column;gap:5px}
+.ml-mrow2{display:flex;gap:7px;align-items:baseline;font-size:10.5px;line-height:1.6}
+.ml-mrow2 b{flex:none;font-family:'Saira Extra Condensed',sans-serif;font-weight:700;font-size:9.5px;
+  letter-spacing:.1em;color:#FFB9C4;background:rgba(255,77,109,.13);border:1px solid rgba(255,77,109,.3);
+  border-radius:6px;padding:2px 6px;direction:rtl}
+.ml-mrow2 span{color:#DCE6F4;font-family:'Outfit',sans-serif;font-weight:600;font-size:10px;
+  letter-spacing:.04em;direction:ltr;text-align:left;flex:1}
+.ml-mrow2.sec b{color:#B7E4FB;background:rgba(125,211,252,.10);border-color:rgba(125,211,252,.26)}
+.ml-mrow2.sec span{color:#9FB2C9}
+.ml-tot bdi{font-family:'Outfit',sans-serif;font-weight:700;color:#C9D6E6;font-variant-numeric:tabular-nums}
+.ml-mrow{grid-template-columns:66px 1fr 62px}

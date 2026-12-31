@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: motion (build 20261231-navlabel3) */
+/* MOFIT screen bundle: motion (build 20261231-motion11) */
 
 /* ---- motionlab.js ---- */
 ;/* ======================================================================
@@ -25,6 +25,10 @@
 if(window.MOFITMotion) return;
 
 var D=Math.PI/180, G=9.80665;
+var MUS_NAME={quads:"QUADS",hams:"HAMSTRINGS",glutes:"GLUTES",calves:"CALVES",chest:"CHEST (PECS)",
+  delts:"DELTS",lats:"LATS",biceps:"BICEPS",triceps:"TRICEPS",erectors:"LOWER BACK",abs:"ABS",
+  obliques:"OBLIQUES",abductors:"ABDUCTORS",adductors:"ADDUCTORS",traps:"TRAPS",
+  rhomboids:"RHOMBOIDS","rear delts":"REAR DELTS",forearms:"FOREARMS"};
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 function n0(v){ return Math.round(v); }
 function n1(v){ return Math.round(v*10)/10; }
@@ -119,6 +123,16 @@ function momentAt(g,cm,J,distal,contacts,loadN,loadX){
    shared, so a new pattern needs no new maths and a new exercise needs no
    new pattern.
    ====================================================================== */
+/* a seated body: hip on the seat, thigh forward and level, shin down, foot flat */
+function seatBase(g,seatH){
+  var seatY=(seatH==null?0.265:seatH)*g.H;
+  var hip={x:0,y:seatY};
+  var knee={x:hip.x+g.femur,y:seatY};
+  var ankle={x:knee.x,y:g.ankleH};
+  return {hip:hip,knee:knee,ankle:ankle,seatY:seatY,
+    seat:{x:hip.x-0.03*g.H,y:seatY},
+    heel:{x:knee.x-0.035*g.H,y:0},toe:{x:knee.x+0.105*g.H,y:0}};
+}
 function footBase(g,w,heelX){
   var hx=heelX||0;
   var heelLift=g.footLen*Math.sin(w);
@@ -450,7 +464,7 @@ function angDeg(a,b,c){
 function dist(a,b){ return Math.hypot(a.x-b.x,a.y-b.y); }
 
 function solve(patternKey,o){
-  var P=PATTERNS[patternKey]||PATTERNS.squat;
+  var P=poseEngine(patternKey);
   if(P.plane==="frontal") return solveFrontal(P,o);
   var g=geom(o);
   var raw=P.solve(g,o);
@@ -472,7 +486,7 @@ function solve(patternKey,o){
     var fa=W*(b.x-x)/span, fb=W*(x-a.x)/span;
     forces[i]=clamp(fa,-W*2,W*2); forces[i+1]=clamp(fb,-W*2,W*2);
   }
-  var contacts=pts.map(function(p,idx){ return {x:p.x, F:forces[idx], hand:!!p.c.hand, pt:p.c.pt}; });
+  var contacts=pts.map(function(p,idx){ return {x:p.x, F:forces[idx], hand:!!p.c.hand, bench:!!p.c.bench, pt:p.c.pt}; });
   var handF=contacts.filter(function(c){ return c.hand; }).reduce(function(a,c){ return a+c.F; },0);
   var footF=contacts.filter(function(c){ return !c.hand; }).reduce(function(a,c){ return a+c.F; },0);
 
@@ -732,7 +746,7 @@ PATTERNS.abduct={
   angles:function(p){ return [
     ["زاوية الإبعاد",n0(p.meta.armAngle)+"°"],
     ["الرجل الحرة عن المحور",n0(Math.abs(p.loadPt.x-p.sk.hip.x))+" سم"],
-    ["ميل الحوض",n0(Math.abs(p.sk.hip.x-p.sk.shoulder.x))+" سم"],
+    ["إزاحة الحوض عن الكتف",n0(Math.abs(p.sk.hip.x-p.sk.shoulder.x))+" سم"],
     ["الجذع",n0(p.lean)+"°"]]; },
   moments:function(g,sk,loadKg){
     var W=g.weightKg;
@@ -802,7 +816,7 @@ PATTERNS.laterallunge={
   },
   angles:function(p){ return [
     ["عرض الوقفة",n0(p.meta.stanceW)+" سم"],
-    ["ميل الحوض",n0(Math.abs(p.sk.hip.x-p.sk.shoulder.x))+" سم"],
+    ["إزاحة الحوض عن الكتف",n0(Math.abs(p.sk.hip.x-p.sk.shoulder.x))+" سم"],
     ["الرجل المحمّلة عن الحوض",n0(Math.abs(p.sk.legs[1].ankle.x-p.sk.hip.x))+" سم"],
     ["الرجل الحرة عن الحوض",n0(Math.abs(p.sk.legs[0].ankle.x-p.sk.hip.x))+" سم"]]; },
   moments:function(g,sk,loadKg){
@@ -1040,6 +1054,758 @@ function classify(name){
 }
 
 /* ======================================================================
+   6f. POSES — one per movement, not one per family.
+   A family is the maths (which joint leads, what supports the body); a pose
+   is the movement itself. Two exercises share a pose only when they really
+   move the same way. Every pose here returns the same shape the families do
+   ({sk, contacts, loadKg, loadPt, meta}), so the solver, the readouts and
+   the diagnosis never need to know which pose is on screen.
+   ====================================================================== */
+function hipAt(g,fb,yh,s){
+  var K={x:fb.ankle.x+g.tibia*Math.sin(s), y:fb.ankle.y+g.tibia*Math.cos(s)};
+  var tf=Math.acos(clamp((yh-K.y)/g.femur,-1,1));
+  return {K:K, hip:{x:K.x-g.femur*Math.sin(tf), y:K.y+g.femur*Math.cos(tf)}, tf:tf};
+}
+/* solve the torso lean that puts a reference point on the balance target */
+function leanTo(g,fb,yh,s,target,ref,barKg,barFwd){
+  var h=hipAt(g,fb,yh,s), hip=h.hip, K=h.K;
+  function build(t){
+    var sh={x:hip.x+g.torso*Math.sin(t), y:hip.y+g.torso*Math.cos(t)};
+    var bp={x:sh.x+(barFwd||0)*g.H*Math.sin(t+Math.PI/2), y:sh.y};
+    if(barFwd){ bp={x:sh.x+barFwd*g.H, y:sh.y-0.02*g.H}; }
+    var hand={x:sh.x,y:sh.y-0.2*g.H};
+    var sk={ankle:fb.ankle,knee:K,hip:hip,shoulder:sh,elbow:{x:sh.x,y:sh.y-0.1*g.H},hand:hand,
+            head:{x:sh.x+g.headH*0.5*Math.sin(t),y:sh.y+g.headH*0.5*Math.cos(t)},
+            heel:fb.heel,toe:fb.toe, barPt:bp};
+    return {sk:sk,tf:h.tf,t:t};
+  }
+  var lo=-20*D, hi=70*D, best=build(0), ok=true;
+  function refX(b){ return ref==="bar" ? b.sk.barPt.x : comOf(g,b.sk,barKg,b.sk.barPt).x; }
+  var bLo=build(lo), bHi=build(hi);
+  if(refX(bHi)<target){ best=bHi; ok=false; }
+  else if(refX(bLo)>target){ best=bLo; ok=false; }
+  else{
+    for(var i=0;i<20;i++){ var t=(lo+hi)/2, b=build(t); if(refX(b)<target) lo=t; else hi=t; }
+    best=build(t);
+  }
+  best.ok=ok;
+  return best;
+}
+
+/* ---------------- squat family ---------------- */
+function mkSquat(cfg){
+  cfg=cfg||{};
+  return {
+    id:"squat", family:"squat", plane:"side", label:cfg.label,
+    angles:function(p){ return (cfg.angles||function(q){ return [
+      ["كاحل",n0(q.dorsi)+"°"],["ركبة",n0(q.kneeFlex)+"°"],["ورك",n0(q.hipFlex)+"°"],
+      ["ميل الجذع",n0(q.lean)+"°"],["الساق عن العمودي",n0(q.shin)+"°"],
+      ["الورك عن الأرض",n0(q.hipHeight)+" سم"]]; })(p); },
+    joints:function(){ return (cfg.joints||[
+      ["كاحل",{d:["foot"],c:"foot"}],["ركبة",{d:["foot","shank"],c:"foot"}],
+      ["ورك",{d:["foot","shank","thigh"],c:"foot"}]]); },
+    param:{key:"depth", label:"العمق", min:0, max:100, def:cfg.def||60},
+    uses:["bar","wedge","ankleLimit","stance","loadDist","kneePastToe"],
+    defBar:cfg.defBar==null?40:cfg.defBar,
+    solve:function(g,o){
+      var fb=footBase(g,(o.wedge||0)*D);
+      var target=balancePoint(g,fb);
+      var depth=clamp(o.depth/100,0,1);
+      var yh=g.standHip-(g.standHip-SEG.kneeH*g.H)*depth;
+      var sAnkle=(o.ankleLimit||40)*D+fb.w;
+      var sKin=Math.acos(clamp((yh-fb.ankle.y-g.femur)/g.tibia,-1,1));
+      var sMax=Math.min(sAnkle,sKin)*(cfg.kneeLead||1);
+      var clamped=false;
+      if(o.kneePastToe){
+        var sToe=Math.asin(clamp((fb.toe.x-fb.ankle.x)/g.tibia,-1,1));
+        if(sToe<sMax){ sMax=Math.max(sToe,0); clamped=true; }
+      }
+      var barFwd=cfg.bar==="front"?0.05:(cfg.bar==="chest"?0.10:0);
+      var best=null;
+      for(var i=0;i<=14;i++){
+        var ss=sMax*i/14, b=leanTo(g,fb,yh,ss,target,"com",o.bar||0,barFwd);
+        if(!b.ok) continue;
+        var cm=comOf(g,b.sk,o.bar||0,b.sk.barPt);
+        var knee=momentAt(g,cm,b.sk.knee,["foot","shank"],[{x:cm.x,F:cm.tot*G}],0,0);
+        var hip=momentAt(g,cm,b.sk.hip,["foot","shank","thigh"],[{x:cm.x,F:cm.tot*G}],0,0);
+        var cost=knee*knee+hip*hip;
+        if(!best||cost<best.cost) best={s:ss,cost:cost};
+      }
+      var sOpt=best?best.s:sMax*0.6;
+      var bias=clamp(o.loadDist||0,-100,100)/100;
+      var s=bias>=0?sOpt+(sMax-sOpt)*bias:sOpt*(1+bias);
+      var b=leanTo(g,fb,yh,clamp(s,0,sMax),target,"com",o.bar||0,barFwd);
+      if(cfg.torso){ b=leanTo(g,fb,yh,clamp(s,0,sMax),target,"bar",o.bar||0,barFwd); }
+      var loadPt=cfg.bar==="back"?b.sk.shoulder:b.sk.barPt;
+      return {sk:b.sk, contacts:[{pt:fb.heel},{pt:fb.toe}], loadKg:o.bar||0, loadPt:loadPt, barPt:loadPt,
+        meta:{ok:b.ok,sOpt:sOpt/D,sAnkle:sAnkle/D,clamped:clamped,depth:depth,target:target,
+              foot:fb,s:s/D,tf:b.tf/D,lean:b.t/D,bar:cfg.bar||"back"}};
+    }
+  };
+}
+
+/* ---------------- hinge family ---------------- */
+function mkHinge(cfg){
+  cfg=cfg||{};
+  return {
+    id:"hinge", family:"hinge", plane:"side", label:cfg.label,
+    angles:function(p){ return (cfg.angles||function(q){ return [
+      ["ورك",n0(q.hipFlex)+"°"],["ركبة",n0(q.kneeFlex)+"°"],["ميل الجذع",n0(q.lean)+"°"],
+      ["الساق عن العمودي",n0(q.shin)+"°"],["البار عن الأرض",n0(q.barH)+" سم"]]; })(p); },
+    joints:function(){ return (cfg.joints||[
+      ["كاحل",{d:["foot"],c:"foot"}],["ركبة",{d:["foot","shank"],c:"foot"}],
+      ["ورك",{d:["foot","shank","thigh"],c:"foot"}]]); },
+    param:{key:"lean", label:"الهينج (ميل الجذع)", min:0, max:85, def:cfg.def||55},
+    uses:["bar","wedge","ankleLimit","stance","loadDist"],
+    defBar:cfg.defBar==null?60:cfg.defBar,
+    solve:function(g,o){
+      var fb=footBase(g,(o.wedge||0)*D);
+      var target=balancePoint(g,fb);
+      var t=clamp(o.lean,0,85)*D;
+      var kneeF=(cfg.kneeFlex||55)*D;              /* how much the knee is bent */
+      /* shin angle from the knee flexion and the thigh angle, kept small */
+      var s=Math.max(0,Math.min(kneeF*0.45,0.75));
+      var h=hipAt(g,fb,g.standHip-0.0,s);
+      var K=h.K;
+      var hipX=target-g.torso*Math.sin(t)-(cfg.barFwd||0)*g.H;
+      var tf=Math.asin(clamp((K.x-hipX)/g.femur,-1,1));
+      var hip={x:K.x-g.femur*Math.sin(tf), y:K.y+g.femur*Math.cos(tf)};
+      var sh={x:hip.x+g.torso*Math.sin(t), y:hip.y+g.torso*Math.cos(t)};
+      var barX=cfg.handsAtHip?hip.x:sh.x+0.01*g.H;
+      var barY=cfg.handsAtHip?hip.y-0.02*g.H:(cfg.barHigh?sh.y-g.arm*0.45:sh.y-g.arm*0.92);
+      var hand={x:barX,y:barY};
+      var sk={ankle:fb.ankle,knee:K,hip:hip,shoulder:sh,elbow:mid(sh,hand),hand:hand,
+              head:{x:sh.x+g.headH*0.55*Math.sin(t),y:sh.y+g.headH*0.55*Math.cos(t)},
+              heel:fb.heel,toe:fb.toe};
+      var contacts=[{pt:fb.heel},{pt:fb.toe}];
+      if(cfg.pad) contacts=[{pt:{x:hip.x-0.05*g.H,y:hip.y},share:0.5,bench:true},{pt:fb.heel},{pt:fb.toe}];
+      return {sk:sk, contacts:contacts, loadKg:o.bar||0, loadPt:hand, barPt:hand,
+        meta:{ok:true,target:target,foot:fb,s:s/D,tf:tf/D,lean:t/D,barH:hand.y}};
+    }
+  };
+}
+
+/* ---------------- push family ---------------- */
+function mkPush(cfg){
+  cfg=cfg||{};
+  return {
+    id:"push", family:"push", plane:"side", label:cfg.label,
+    angles:function(p){ return (cfg.angles||function(q){ return [
+      ["كوع",n0(q.elbowAngle)+"°"],["كتف",n0(q.shoulderAngle)+"°"],
+      ["البار عن الكتف",n0(q.barArm)+" سم"],["ميل الجذع",n0(q.lean)+"°"],
+      ["ركبة",n0(q.kneeFlex)+"°"],["ورك",n0(q.hipFlex)+"°"]]; })(p); },
+    joints:function(){ return (cfg.joints||[
+      ["كوع",{d:["arms"],c:"none"}],["كتف",{d:["arms"],c:"none"}]]); },
+    param:{key:"press", label:"مسار الدفع", min:0, max:100, def:cfg.def||20},
+    uses:["bar","tuck"],
+    defBar:cfg.defBar==null?40:cfg.defBar,
+    solve:function(g,o){
+      var t=clamp(o.press/100,0,1), tuck=clamp(o.tuck==null?35:+o.tuck,5,80)*D;
+      var kind=cfg.kind||"bench", meta={ok:true,kind:kind};
+      var sk,contacts,hand,sh;
+      if(kind==="pushup"){
+        var fb=footBase(g,0,0);
+        var toe={x:fb.toe.x,y:0};
+        var hipH=(cfg.feetUp?0.42:0.30)*g.H;
+        var hip={x:toe.x-0.52*g.H,y:hipH};
+        sh={x:hip.x-0.30*g.H,y:hipH+0.02*g.H};
+        hand={x:sh.x+0.28*g.H,y:0.06*g.H};
+        sk={ankle:fb.ankle,knee:mid(hip,toe),hip:hip,shoulder:sh,elbow:lerpPt(sh,hand,0.5),hand:hand,
+            head:{x:sh.x-0.06*g.H,y:sh.y+0.05*g.H},heel:fb.heel,toe:toe};
+        contacts=[{pt:toe,share:0.30},{pt:hand,share:0.70,hand:true}];
+        return {sk:sk,contacts:contacts,loadKg:0,loadPt:hand,barPt:hand,meta:meta};
+      }
+      if(kind==="dip"){
+        /* hands on the bars at hip height, shoulders driven down toward them,
+           the body hangs between the bars and the shins swing back */
+        var barH=0.58*g.H;
+        hand={x:0.04*g.H,y:barH};
+        var armLen=g.upperArm+g.foreArm;
+        sh={x:0.0,y:barH+armLen*(0.62+0.34*t)};
+        var el={x:sh.x-0.02*g.H,y:barH+armLen*0.34};
+        var hip2={x:sh.x-0.02*g.H,y:sh.y-g.torso};
+        var knee2={x:hip2.x-0.10*g.H,y:hip2.y-g.femur*0.42};
+        var ank2={x:knee2.x-0.12*g.H,y:knee2.y-g.tibia*0.72};
+        sk={ankle:ank2,knee:knee2,hip:hip2,shoulder:sh,elbow:el,hand:hand,
+            head:{x:sh.x+0.02*g.H,y:sh.y+g.headH*0.5},
+            heel:{x:ank2.x-0.05*g.H,y:ank2.y},toe:{x:ank2.x+0.02*g.H,y:ank2.y-0.04*g.H}};
+        contacts=[{pt:hand,share:1,hand:true}];
+        return {sk:sk,contacts:contacts,loadKg:o.bar||0,loadPt:hand,barPt:hand,meta:meta};
+      }
+      if(kind==="overhead"||kind==="seated"){
+        var seated=kind==="seated";
+        if(seated){
+          var sb=seatBase(g);
+          sh={x:sb.hip.x+0.02*g.H,y:sb.hip.y+g.torso};
+          hand={x:sh.x+0.01*g.H,y:sh.y+g.arm*(0.35+0.62*t)};
+          sk={ankle:sb.ankle,knee:sb.knee,hip:sb.hip,shoulder:sh,
+              elbow:{x:sh.x-0.04*g.H,y:(sh.y+hand.y)/2},hand:hand,
+              head:{x:sh.x+0.02*g.H,y:sh.y+g.headH*0.5},heel:sb.heel,toe:sb.toe};
+          contacts=[{pt:sb.seat,share:0.55,bench:true},{pt:sb.toe,share:0.45}];
+          return {sk:sk,contacts:contacts,loadKg:o.bar||0,loadPt:hand,barPt:hand,meta:meta};
+        }
+        var fb3=footBase(g,0,-0.06*g.H);
+        var hip3={x:0,y:0.53*g.H};
+        sh={x:0.02*g.H,y:hip3.y+g.torso};
+        hand={x:sh.x+0.01*g.H,y:sh.y+g.arm*(0.35+0.62*t)};
+        sk={ankle:fb3.ankle,knee:{x:fb3.ankle.x+0.04*g.H,y:0.28*g.H},hip:hip3,shoulder:sh,
+            elbow:{x:sh.x-0.05*g.H,y:(sh.y+hand.y)/2},hand:hand,
+            head:{x:sh.x+0.02*g.H,y:sh.y+g.headH*0.5},heel:fb3.heel,toe:fb3.toe};
+        contacts=[{pt:fb3.heel},{pt:fb3.toe}];
+        return {sk:sk,contacts:contacts,loadKg:o.bar||0,loadPt:hand,barPt:hand,meta:meta};
+      }
+      if(kind==="landmine"){
+        var fb4=footBase(g,0,-0.05*g.H);
+        var hip4={x:0,y:0.52*g.H};
+        sh={x:0.04*g.H,y:0.80*g.H};
+        var ang=(cfg.angle||40)*D;
+        hand={x:sh.x+g.arm*0.55*Math.sin(ang), y:sh.y-g.arm*0.25*Math.cos(ang)+0.10*g.H*t};
+        sk={ankle:fb4.ankle,knee:{x:fb4.ankle.x+0.05*g.H,y:0.28*g.H},hip:hip4,shoulder:sh,
+            elbow:{x:sh.x-0.06*g.H,y:sh.y-0.16*g.H},hand:hand,
+            head:{x:sh.x+0.02*g.H,y:sh.y+g.headH*0.5},heel:fb4.heel,toe:fb4.toe};
+        return {sk:sk,contacts:[{pt:fb4.heel},{pt:fb4.toe}],loadKg:o.bar||0,loadPt:hand,barPt:hand,meta:meta};
+      }
+      /* bench / incline: lying on a bench at 0 or `angle` degrees */
+      var inc=(cfg.angle||0)*D;
+      var shY=0.33*g.H;
+      sh={x:0.06*g.H,y:shY};
+      var hipB={x:sh.x-g.torso*Math.cos(inc), y:shY-g.torso*Math.sin(inc)*0.9};
+      var kneeB={x:hipB.x-g.femur*0.94, y:Math.max(g.ankleH+0.02*g.H,hipB.y-0.01*g.H)};
+      var ankB={x:kneeB.x-0.09*g.H,y:g.ankleH};
+      hand={x:sh.x+0.015*g.H+Math.sin(inc)*0.05*g.H, y:sh.y+g.arm*(0.30+0.55*t)};
+      sk={ankle:ankB,knee:kneeB,hip:hipB,shoulder:sh,
+          elbow:{x:sh.x-0.03*g.H,y:(sh.y+hand.y)/2},hand:hand,
+          head:{x:sh.x+0.07*g.H*Math.cos(inc),y:shY+0.02*g.H+0.05*g.H*Math.sin(inc)},
+          heel:{x:ankB.x-0.25*g.footLen,y:0},toe:{x:ankB.x+0.75*g.footLen,y:0}};
+      contacts=[{pt:{x:hipB.x+0.06*g.H,y:hipB.y},share:0.62,bench:true},
+                {pt:sh,share:0.10,bench:true},
+                {pt:{x:ankB.x+0.75*g.footLen,y:0},share:0.28}];
+      return {sk:sk,contacts:contacts,loadKg:o.bar||0,loadPt:hand,barPt:hand,meta:meta};
+    }
+  };
+}
+
+/* ---------------- pull family ---------------- */
+function mkPull(cfg){
+  cfg=cfg||{};
+  return {
+    id:"pull", family:"pull", plane:"side", label:cfg.label,
+    angles:function(p){ return (cfg.angles||function(q){ return [
+      ["كوع",n0(q.elbowAngle)+"°"],["كتف",n0(q.shoulderAngle)+"°"],
+      ["البار عن الكتف",n0(q.barArm)+" سم"],["ميل الجذع",n0(q.lean)+"°"],
+      ["ورك",n0(q.hipFlex)+"°"],["ركبة",n0(q.kneeFlex)+"°"]]; })(p); },
+    joints:function(){ return (cfg.joints||[
+      ["كوع",{d:["arms"],c:"none"}],["كتف",{d:["arms"],c:"none"}]]); },
+    param:{key:"pull", label:"السحب", min:0, max:100, def:cfg.def||30},
+    uses:["bar","tuck"],
+    defBar:cfg.defBar==null?50:cfg.defBar,
+    solve:function(g,o){
+      var t=clamp(o.pull/100,0,1), kind=cfg.kind||"row_bent", meta={ok:true,kind:kind};
+      var sk,contacts,hand;
+      if(kind==="pullup"){
+        /* the bar is the fixed point: the body hangs under it, the knees tuck back */
+        var armLen=g.upperArm+g.foreArm;
+        var barY=g.standHip+g.torso+0.34*g.H;
+        hand={x:0.06*g.H,y:barY};
+        var sh={x:0.02*g.H,y:barY-armLen*(0.98-0.52*t)};
+        var hip={x:sh.x-0.03*g.H,y:sh.y-g.torso};
+        var knee={x:hip.x+0.07*g.H,y:hip.y-g.femur*0.86};
+        var ank={x:knee.x-0.14*g.H,y:knee.y-g.tibia*0.62};
+        sk={ankle:ank,knee:knee,hip:hip,shoulder:sh,
+            elbow:{x:sh.x-0.05*g.H,y:(sh.y+barY)/2},hand:hand,
+            head:{x:sh.x+0.01*g.H,y:sh.y+g.headH*0.5},
+            heel:{x:ank.x-0.04*g.H,y:ank.y-0.03*g.H},toe:{x:ank.x+0.09*g.H,y:ank.y-0.05*g.H}};
+        return {sk:sk,contacts:[{pt:hand,share:1,hand:true}],loadKg:0,loadPt:hand,barPt:hand,
+          meta:{ok:true,kind:kind,barY:barY}};
+      }
+      if(kind==="inverted"){
+        var fb=footBase(g,0,-0.05*g.H);
+        var hipI={x:0,y:0.42*g.H};
+        var shI={x:hipI.x+0.30*g.H,y:0.46*g.H};
+        hand={x:shI.x+0.12*g.H,y:0.50*g.H-0.12*g.H*t};
+        sk={ankle:{x:hipI.x-0.34*g.H,y:0.10*g.H},knee:{x:hipI.x-0.18*g.H,y:0.24*g.H},hip:hipI,
+            shoulder:shI,elbow:{x:shI.x+0.06*g.H,y:0.40*g.H},hand:hand,
+            head:{x:shI.x-0.02*g.H,y:0.48*g.H},heel:{x:hipI.x-0.40*g.H,y:0},toe:{x:hipI.x-0.30*g.H,y:0}};
+        contacts=[{pt:{x:hipI.x-0.40*g.H,y:0},share:0.35},{pt:{x:hipI.x-0.30*g.H,y:0},share:0.15},
+                  {pt:hand,share:0.5,hand:true}];
+        return {sk:sk,contacts:contacts,loadKg:0,loadPt:hand,barPt:hand,meta:meta};
+      }
+      if(kind==="pulldown"){
+        var sb=seatBase(g);
+        var shP={x:sb.hip.x+0.03*g.H,y:sb.hip.y+g.torso};
+        var barY2=shP.y+g.arm*0.99;
+        hand={x:shP.x+0.04*g.H,y:barY2-0.52*g.arm*t};
+        sk={ankle:sb.ankle,knee:sb.knee,hip:sb.hip,shoulder:shP,
+            elbow:{x:shP.x-0.03*g.H,y:(shP.y+hand.y)/2+0.03*g.H},hand:hand,
+            head:{x:shP.x+0.01*g.H,y:shP.y+g.headH*0.5},heel:sb.heel,toe:sb.toe};
+        contacts=[{pt:sb.seat,share:0.55,bench:true},{pt:sb.toe,share:0.45}];
+        return {sk:sk,contacts:contacts,loadKg:o.bar||0,loadPt:hand,barPt:hand,meta:meta};
+      }
+      if(kind==="straight_arm"){
+        var fb3=footBase(g,0,-0.05*g.H);
+        var hipS={x:0,y:0.52*g.H};
+        var shS={x:0.05*g.H,y:0.80*g.H};
+        hand={x:shS.x+0.34*g.H,y:shS.y-0.10*g.H-0.30*g.H*t};
+        sk={ankle:fb3.ankle,knee:{x:fb3.ankle.x+0.04*g.H,y:0.28*g.H},hip:hipS,shoulder:shS,
+            elbow:{x:(shS.x+hand.x)/2,y:(shS.y+hand.y)/2},hand:hand,
+            head:{x:shS.x,y:shS.y+g.headH*0.5},heel:fb3.heel,toe:fb3.toe};
+        return {sk:sk,contacts:[{pt:fb3.heel},{pt:fb3.toe}],loadKg:o.bar||0,loadPt:hand,barPt:hand,meta:meta};
+      }
+      if(kind==="row_supported"){
+        var fb4=footBase(g,0,-0.20*g.H);
+        var inc=30*D;
+        var hipR={x:-0.10*g.H,y:0.30*g.H};
+        var shR={x:hipR.x+g.torso*Math.cos(inc),y:hipR.y+g.torso*Math.sin(inc)*0.55};
+        hand={x:shR.x+0.02*g.H,y:shR.y-g.arm*(0.62-0.34*t)};
+        sk={ankle:fb4.ankle,knee:{x:fb4.ankle.x+0.03*g.H,y:0.26*g.H},hip:hipR,shoulder:shR,
+            elbow:{x:shR.x-0.05*g.H,y:shR.y-0.10*g.H},hand:hand,
+            head:{x:shR.x+0.06*g.H,y:shR.y+0.04*g.H},heel:fb4.heel,toe:fb4.toe};
+        contacts=[{pt:{x:hipR.x,y:hipR.y},share:0.5,bench:true},{pt:fb4.toe,share:0.5}];
+        return {sk:sk,contacts:contacts,loadKg:o.bar||0,loadPt:hand,barPt:hand,meta:meta};
+      }
+      /* bent-over row: torso hinged, load at the hands, bar to the belly */
+      if(kind==="row_seated"){
+        /* seated on the bench, shins braced, handle pulled to the belly */
+        var sb2=seatBase(g);
+        var shR={x:sb2.hip.x+0.02*g.H,y:sb2.hip.y+g.torso};
+        hand={x:shR.x+g.foreArm*0.62+0.11*g.H*t,y:shR.y-0.17*g.H-0.06*g.H*t};
+        sk={ankle:sb2.ankle,knee:sb2.knee,hip:sb2.hip,shoulder:shR,
+            elbow:{x:shR.x-0.02*g.H,y:shR.y-0.15*g.H},hand:hand,
+            head:{x:shR.x+0.01*g.H,y:shR.y+g.headH*0.5},heel:sb2.heel,toe:sb2.toe};
+        contacts=[{pt:sb2.seat,share:0.5,bench:true},{pt:sb2.toe,share:0.5}];
+        return {sk:sk,contacts:contacts,loadKg:o.bar||0,loadPt:hand,barPt:hand,meta:meta};
+      }
+      var fb5=footBase(g,0,0);
+      var lean=52*D;
+      var K5={x:fb5.ankle.x+0.09*g.tibia,y:fb5.ankle.y+g.tibia*0.99};
+      var hip5={x:K5.x-g.femur*Math.sin(0.5),y:K5.y+g.femur*Math.cos(0.5)};
+      var sh5={x:hip5.x+g.torso*Math.sin(lean),y:hip5.y+g.torso*Math.cos(lean)};
+      hand={x:sh5.x+0.05*g.H+0.09*g.H*t,y:sh5.y-g.arm*(0.72-0.42*t)};
+      sk={ankle:fb5.ankle,knee:K5,hip:hip5,shoulder:sh5,
+          elbow:{x:sh5.x-0.04*g.H,y:sh5.y-0.16*g.H},hand:hand,
+          head:{x:sh5.x+g.headH*0.5*Math.sin(lean),y:sh5.y+g.headH*0.5*Math.cos(lean)},
+          heel:fb5.heel,toe:fb5.toe};
+      contacts=[{pt:fb5.heel},{pt:fb5.toe}];
+      return {sk:sk,contacts:contacts,loadKg:o.bar||0,loadPt:hand,barPt:hand,meta:meta};
+    }
+  };
+}
+
+/* ---------------- isolation family ---------------- */
+function mkIso(cfg){
+  cfg=cfg||{};
+  return {
+    id:"isolation", family:"isolation", plane:"side", label:cfg.label,
+    angles:function(p){ return (cfg.angles||function(q){ return [
+      ["زاوية المفصل",n0(q.jointAngle)+"°"],["ذراع العزم",n0(q.armArm)+" سم"],
+      ["عزم المفصل",n0(q.isoM)+" N·m"],["ميل الجذع",n0(q.lean)+"°"]]; })(p); },
+    joints:function(){ return (cfg.joints||[
+      [cfg.jointName||"كوع",{d:cfg.jointD||["arms"],c:"none",load:(cfg.jointName||"")==="ركبة"}]]); },
+    param:{key:"joint", label:"زاوية المفصل", min:0, max:160, def:cfg.def||90},
+    uses:["bar"],
+    defBar:cfg.defBar==null?15:cfg.defBar,
+    solve:function(g,o){
+      var a=clamp(o.joint,0,160)*D, kind=cfg.kind||"curl";
+      var sk,hand,contacts,meta={ok:true,kind:kind};
+      if(kind==="knee_ext"){
+        /* seated on the machine: thigh level, shin from hanging down to straight out */
+        var sb3=seatBase(g);
+        var flex=clamp(o.joint,0,150)*D;
+        var ankle={x:sb3.knee.x+g.tibia*Math.sin(flex), y:sb3.knee.y-g.tibia*Math.cos(flex)};
+        var shE3={x:sb3.hip.x-0.02*g.H,y:sb3.hip.y+g.torso*0.94};
+        hand={x:sb3.hip.x+0.10*g.H,y:sb3.hip.y+0.02*g.H};
+        sk={ankle:ankle,knee:sb3.knee,hip:sb3.hip,shoulder:shE3,
+            elbow:{x:sb3.hip.x,y:sb3.hip.y+0.06*g.H},hand:hand,
+            head:{x:shE3.x+0.01*g.H,y:shE3.y+g.headH*0.5},
+            heel:{x:ankle.x-0.03*g.H,y:ankle.y-0.02*g.H},toe:{x:ankle.x+0.10*g.H,y:ankle.y-0.04*g.H}};
+        contacts=[{pt:sb3.seat,share:0.7,bench:true},{pt:{x:sb3.toe.x,y:0},share:0.3}];
+        return {sk:sk,contacts:contacts,loadKg:o.bar||0,loadPt:ankle,barPt:ankle,meta:meta};
+      }
+      if(kind==="knee_curl"){
+        /* lying prone on the machine: hips and chest on the bench, the shin curls up behind */
+        var bY=0.30*g.H;
+        var hip={x:0,y:bY};
+        var shC={x:hip.x+g.torso*0.96,y:bY+0.01*g.H};
+        var knee={x:hip.x-g.femur*0.92,y:bY-0.01*g.H};
+        var fl=clamp(o.joint,0,150)*D;
+        var ankC={x:knee.x-g.tibia*Math.cos(fl), y:knee.y+g.tibia*Math.sin(fl)};
+        hand={x:shC.x-0.16*g.H,y:bY-0.02*g.H};
+        sk={ankle:ankC,knee:knee,hip:hip,shoulder:shC,
+            elbow:{x:shC.x-0.04*g.H,y:bY-0.02*g.H},hand:hand,
+            head:{x:shC.x+0.09*g.H,y:bY+0.02*g.H},
+            heel:{x:ankC.x-0.03*g.H,y:ankC.y},toe:{x:ankC.x+0.04*g.H,y:ankC.y-0.04*g.H}};
+        contacts=[{pt:{x:hip.x-0.02*g.H,y:bY},share:0.55,bench:true},
+                  {pt:{x:shC.x-0.10*g.H,y:bY},share:0.45,bench:true}];
+        return {sk:sk,contacts:contacts,loadKg:o.bar||0,loadPt:ankC,barPt:ankC,meta:meta};
+      }
+      if(kind==="fly"){
+        var hipF={x:0,y:0.32*g.H};
+        var shF={x:0.30*g.H,y:0.34*g.H};
+        hand={x:shF.x-0.02*g.H,y:shF.y+g.arm*(0.30+0.55*Math.sin(a))};
+        sk={ankle:{x:-0.35*g.H,y:g.ankleH},knee:{x:-0.20*g.H,y:0.30*g.H},hip:hipF,shoulder:shF,
+            elbow:{x:shF.x-0.02*g.H,y:shF.y+0.12*g.H},hand:hand,
+            head:{x:shF.x+0.08*g.H,y:0.34*g.H},heel:{x:-0.40*g.H,y:0},toe:{x:-0.30*g.H,y:0}};
+        return {sk:sk,contacts:[{pt:{x:-0.20*g.H,y:0.30*g.H},share:0.7,bench:true},
+                                {pt:{x:-0.30*g.H,y:0},share:0.3}],loadKg:o.bar||0,loadPt:hand,barPt:hand,meta:meta};
+      }
+      /* elbow work: standing curl, preacher, pushdown, skull, overhead extension */
+      var standing=(kind==="curl"||kind==="pushdown");
+      var hipE={x:0,y:standing?0.52*g.H:0.34*g.H};
+      var shE={x:0.02*g.H,y:standing?0.80*g.H:(kind==="skull"?0.38*g.H:0.62*g.H)};
+      var el={x:shE.x+0.02*g.H,y:shE.y-g.upperArm};
+      if(kind==="pushdown") el={x:shE.x,y:shE.y-g.upperArm*0.9};
+      if(kind==="skull") el={x:shE.x+0.02*g.H,y:shE.y-0.02*g.H};
+      if(kind==="overhead") el={x:shE.x,y:shE.y+g.upperArm*0.8};
+      var dir=(kind==="pushdown"||kind==="skull")?-1:1;
+      hand={x:el.x+g.foreArm*Math.sin(dir*a), y:el.y+g.foreArm*Math.cos(dir*a)};
+      var legA={x:standing?0:-0.40*g.H,y:standing?g.ankleH:0.10*g.H};
+      sk={ankle:{x:legA.x,y:g.ankleH},knee:{x:legA.x,y:standing?0.28*g.H:0.22*g.H},hip:hipE,
+          shoulder:shE,elbow:el,hand:hand,
+          head:{x:shE.x,y:shE.y+0.10*g.H},
+          heel:{x:legA.x-0.06*g.H,y:0},toe:{x:legA.x+0.02*g.H,y:0}};
+      contacts=standing?[{pt:sk.heel},{pt:sk.toe}]:[{pt:{x:hipE.x,y:hipE.y},share:0.7,bench:true},
+                                                     {pt:sk.toe,share:0.3}];
+      return {sk:sk,contacts:contacts,loadKg:o.bar||0,loadPt:hand,barPt:hand,meta:meta};
+    }
+  };
+}
+
+/* ---------------- lunge family ---------------- */
+function mkLunge(cfg){
+  cfg=cfg||{};
+  return {
+    id:"lunge", family:"lunge", plane:"side", label:cfg.label,
+    angles:function(p){ return (cfg.angles||function(q){ return [
+      ["ركبة أمامية",n0(q.kneeFlex)+"°"],["ورك أمامي",n0(q.hipFlex)+"°"],
+      ["ميل الجذع",n0(q.lean)+"°"],["كاحل أمامي",n0(q.dorsi)+"°"],
+      ["الساق الأمامية",n0(q.shin)+"°"],["ورك خلفي",n0(q.hipHeight)+" سم"]]; })(p); },
+    joints:function(){ return (cfg.joints||[
+      ["ركبة أمامية",{d:["foot","shank"],c:"front"}],
+      ["ورك أمامي",{d:["foot","shank","thigh"],c:"front"}]]); },
+    param:{key:"depth", label:"النزول", min:0, max:100, def:cfg.def||60},
+    uses:["bar","ankleLimit","stance"],
+    defBar:cfg.defBar==null?20:cfg.defBar,
+    solve:function(g,o){
+      var fb=footBase(g,0,0);
+      var target=balancePoint(g,fb);
+      var d=clamp(o.depth/100,0,1);
+      var yh=g.standHip-(g.standHip-SEG.kneeH*g.H*1.02)*d;
+      var sAnkle=(o.ankleLimit||40)*D;
+      var sKin=Math.acos(clamp((yh-fb.ankle.y-g.femur)/g.tibia,-1,1));
+      var sMax=Math.min(sAnkle,sKin)*0.72;
+      var b=leanTo(g,fb,yh,sMax*0.8,target,"com",o.bar||0,0);
+      var bk,btoe,contacts;
+      if(cfg.back==="elevated"){
+        var boxY=0.16*g.H;
+        bk={x:b.sk.hip.x-g.femur*0.85,y:boxY+0.05*g.H};
+        btoe={x:bk.x-g.tibia*0.55,y:boxY};
+        contacts=[{pt:fb.heel},{pt:fb.toe},{pt:btoe,share:0.22}];
+      }else if(cfg.back==="box"){
+        var bY=0.22*g.H;
+        bk={x:b.sk.hip.x-0.10*g.H,y:bY};
+        btoe={x:bk.x-0.02*g.H,y:bY};
+        contacts=[{pt:fb.heel},{pt:fb.toe},{pt:btoe,share:0.15}];
+      }else{
+        bk={x:b.sk.hip.x-g.femur*0.82,y:Math.max(0.04*g.H,b.sk.hip.y-g.femur*0.55)};
+        btoe={x:bk.x-g.tibia*0.80,y:0};
+        contacts=[{pt:fb.heel},{pt:fb.toe},{pt:btoe,share:0.28}];
+      }
+      b.sk.backKnee=bk; b.sk.backToe=btoe;
+      return {sk:b.sk,contacts:contacts,loadKg:o.bar||0,loadPt:b.sk.shoulder,barPt:b.sk.shoulder,
+        meta:{ok:b.ok,target:target,foot:fb,s:sMax/D,tf:b.tf/D,lean:b.t/D,depth:d}};
+    }
+  };
+}
+
+/* ---------------- calf family ---------------- */
+function mkCalf(cfg){
+  cfg=cfg||{};
+  return {
+    id:"calf", family:"calf", plane:"side", label:cfg.label,
+    angles:function(p){ return (cfg.angles||function(q){ return [
+      ["كاحل",n0(q.dorsi)+"°"],["رفع الكعب",n0((q.meta&&q.meta.heelRaise)||0)+"°"],
+      ["ذراع العزم",n0(Math.abs(q.sk.toe.x-q.sk.ankle.x))+" سم"],["الجذع",n0(q.lean)+"°"]]; })(p); },
+    joints:function(){ return (cfg.joints||[["كاحل",{d:["foot"],c:"foot"}]]); },
+    param:{key:"depth", label:"الرفع", min:0, max:100, def:0},
+    uses:["bar"],
+    defBar:cfg.defBar==null?40:cfg.defBar,
+    solve:function(g,o){
+      var a=clamp(o.depth/100,0,1)*38*D;
+      var ball={x:0.75*g.footLen,y:0};
+      var ankle={x:0.25*g.footLen,y:g.ankleH+0.5*g.footLen*Math.sin(a)};
+      var heel={x:0,y:g.footLen*Math.sin(a)};
+      var knee={x:ankle.x,y:ankle.y+g.tibia};
+      var hip={x:ball.x,y:ankle.y+g.standHip-g.ankleH};
+      if(cfg.knee==="bent"){
+        /* seated: the pad sits on the knees, the heel lifts under the ball of the foot */
+        var sb4=seatBase(g,0.30);
+        var ballS={x:sb4.knee.x+0.075*g.H,y:0};
+        var ankS={x:ballS.x-0.055*g.H,y:g.ankleH+0.5*g.footLen*Math.sin(a)};
+        var heelS={x:ankS.x-0.09*g.H,y:g.footLen*Math.sin(a)};
+        var kneeS={x:ankS.x,y:sb4.knee.y};
+        var shS={x:sb4.hip.x-0.02*g.H,y:sb4.hip.y+g.torso*0.94};
+        var handS={x:shS.x+g.foreArm*0.5,y:shS.y-0.16*g.H};
+        var skS={ankle:ankS,knee:kneeS,hip:sb4.hip,shoulder:shS,
+                 elbow:{x:shS.x,y:shS.y-0.14*g.H},hand:handS,
+                 head:{x:shS.x+0.01*g.H,y:shS.y+g.headH*0.5},heel:heelS,toe:ballS};
+        return {sk:skS,contacts:[{pt:sb4.seat,share:0.45,bench:true},{pt:ballS,share:0.55}],
+          loadKg:o.bar||0,loadPt:kneeS,barPt:kneeS,meta:{ok:true,heelRaise:a/D}};
+      }
+      var sh={x:hip.x,y:hip.y+g.torso};
+      var hand={x:sh.x,y:sh.y-0.35*g.arm};
+      var sk={ankle:ankle,knee:knee,hip:hip,shoulder:sh,elbow:mid(sh,hand),hand:hand,
+              head:{x:sh.x,y:sh.y+g.headH*0.55},heel:heel,toe:ball};
+      return {sk:sk,contacts:[{pt:ball}],loadKg:o.bar||0,loadPt:sh,barPt:sh,
+        meta:{ok:true,heelRaise:a/D}};
+    }
+  };
+}
+
+/* ======================================================================
+   6g. THE POSES, and the muscles each one trains.
+   muscles.p = primary movers (lit bright), muscles.s = assisting (lit dim).
+   Muscle names are English, like the exercise names.
+   ====================================================================== */
+var POSE_LIST={
+  back_squat:{mk:function(){return mkSquat({label:"BACK SQUAT",bar:"back",defBar:60});},
+    muscles:{p:["quads","glutes"],s:["hams","erectors","abs","adductors"]}},
+  front_squat:{mk:function(){return mkSquat({label:"FRONT SQUAT",bar:"front",kneeLead:1.15,defBar:50});},
+    muscles:{p:["quads"],s:["glutes","erectors","abs"]}},
+  goblet_squat:{mk:function(){return mkSquat({label:"GOBLET SQUAT",bar:"chest",kneeLead:1.1,defBar:24});},
+    muscles:{p:["quads","glutes"],s:["abs","erectors"]}},
+  hack_squat:{mk:function(){return mkSquat({label:"HACK SQUAT",bar:"back",kneeLead:1.2,defBar:80});},
+    muscles:{p:["quads"],s:["glutes"]}},
+  pistol:{mk:function(){return mkSquat({label:"PISTOL SQUAT",bar:"chest",kneeLead:1.1,defBar:0});},
+    muscles:{p:["quads","glutes"],s:["hams","abs","abductors"]}},
+
+  deadlift:{mk:function(){return mkHinge({label:"DEADLIFT",kneeFlex:62,defBar:100});},
+    muscles:{p:["glutes","hams","erectors"],s:["quads","lats","forearms","traps"]}},
+  sumo_deadlift:{mk:function(){return mkHinge({label:"SUMO DEADLIFT",kneeFlex:72,defBar:100});},
+    muscles:{p:["glutes","adductors","quads"],s:["erectors","hams"]}},
+  rdl:{mk:function(){return mkHinge({label:"ROMANIAN DEADLIFT",kneeFlex:16,defBar:80});},
+    muscles:{p:["hams","glutes"],s:["erectors","lats","forearms"]}},
+  trapbar:{mk:function(){return mkHinge({label:"TRAP BAR DEADLIFT",kneeFlex:58,handsAtHip:true,defBar:110});},
+    muscles:{p:["quads","glutes"],s:["erectors","traps","forearms"]}},
+  pullthrough:{mk:function(){return mkHinge({label:"CABLE PULL-THROUGH",kneeFlex:40,handsAtHip:true,defBar:40});},
+    muscles:{p:["glutes","hams"],s:["erectors"]}},
+  hyper45:{mk:function(){return mkHinge({label:"45-DEGREE HIP EXTENSION",kneeFlex:12,pad:true,defBar:0});},
+    muscles:{p:["erectors","glutes"],s:["hams"]}},
+
+  hip_thrust:{mk:function(){return PATTERNS.bridge;},
+    muscles:{p:["glutes"],s:["hams","quads"]}},
+
+  split_squat:{mk:function(){return mkLunge({label:"SPLIT SQUAT",defBar:20});},
+    muscles:{p:["quads","glutes"],s:["hams","abs"]}},
+  bulgarian:{mk:function(){return mkLunge({label:"BULGARIAN SPLIT SQUAT",back:"elevated",defBar:16});},
+    muscles:{p:["quads","glutes"],s:["hams","abs"]}},
+  step_up:{mk:function(){return mkLunge({label:"STEP-UP",back:"box",defBar:16});},
+    muscles:{p:["quads","glutes"],s:["hams","calves"]}},
+
+  bench_press:{mk:function(){return mkPush({label:"BENCH PRESS",kind:"bench",defBar:70});},
+    muscles:{p:["chest","triceps"],s:["delts"]}},
+  incline_press:{mk:function(){return mkPush({label:"INCLINE PRESS",kind:"bench",angle:30,defBar:60});},
+    muscles:{p:["chest","delts"],s:["triceps"]}},
+  overhead_press:{mk:function(){return mkPush({label:"OVERHEAD PRESS",kind:"overhead",defBar:45});},
+    muscles:{p:["delts","triceps"],s:["traps","abs"]}},
+  overhead_seated:{mk:function(){return mkPush({label:"SEATED SHOULDER PRESS",kind:"seated",defBar:30});},
+    muscles:{p:["delts","triceps"],s:["traps"]}},
+  pushup:{mk:function(){return mkPush({label:"PUSH-UP",kind:"pushup",defBar:0});},
+    muscles:{p:["chest","triceps"],s:["delts","abs"]}},
+  dip:{mk:function(){return mkPush({label:"DIP",kind:"dip",defBar:0});},
+    muscles:{p:["chest","triceps"],s:["delts"]}},
+  landmine:{mk:function(){return mkPush({label:"LANDMINE PRESS",kind:"landmine",defBar:25});},
+    muscles:{p:["delts","chest"],s:["triceps","abs"]}},
+
+  row_bent:{mk:function(){return mkPull({label:"BENT-OVER ROW",kind:"row_bent",defBar:60});},
+    muscles:{p:["lats","rhomboids"],s:["biceps","rear delts","erectors"]}},
+  row_seated:{mk:function(){return mkPull({label:"SEATED ROW",kind:"row_seated",defBar:50});},
+    muscles:{p:["lats","rhomboids"],s:["biceps","rear delts"]}},
+  row_supported:{mk:function(){return mkPull({label:"CHEST-SUPPORTED ROW",kind:"row_supported",defBar:40});},
+    muscles:{p:["lats","rhomboids"],s:["biceps"]}},
+  pulldown:{mk:function(){return mkPull({label:"LAT PULLDOWN",kind:"pulldown",defBar:50});},
+    muscles:{p:["lats"],s:["biceps","rear delts"]}},
+  pullup:{mk:function(){return mkPull({label:"PULL-UP",kind:"pullup",defBar:0});},
+    muscles:{p:["lats"],s:["biceps","forearms","abs"]}},
+  inverted_row:{mk:function(){return mkPull({label:"INVERTED ROW",kind:"inverted",defBar:0});},
+    muscles:{p:["lats","rhomboids"],s:["biceps","abs"]}},
+  straight_arm:{mk:function(){return mkPull({label:"STRAIGHT-ARM PULLDOWN",kind:"straight_arm",defBar:25});},
+    muscles:{p:["lats"],s:["triceps"]}},
+
+  curl:{mk:function(){return mkIso({label:"CURL",kind:"curl",defBar:12});},
+    muscles:{p:["biceps"],s:["forearms"]}},
+  preacher:{mk:function(){return mkIso({label:"PREACHER CURL",kind:"preacher",defBar:12});},
+    muscles:{p:["biceps"],s:["forearms"]}},
+  pushdown:{mk:function(){return mkIso({label:"TRICEPS PUSHDOWN",kind:"pushdown",defBar:25});},
+    muscles:{p:["triceps"],s:["forearms"]}},
+  skull:{mk:function(){return mkIso({label:"SKULL CRUSHER",kind:"skull",defBar:20});},
+    muscles:{p:["triceps"],s:["forearms"]}},
+  overhead_ext:{mk:function(){return mkIso({label:"OVERHEAD TRICEPS EXTENSION",kind:"overhead",defBar:18});},
+    muscles:{p:["triceps"],s:["forearms"]}},
+  leg_ext:{mk:function(){return mkIso({label:"LEG EXTENSION",kind:"knee_ext",defBar:40});},
+    muscles:{p:["quads"],s:[]}},
+  leg_curl:{mk:function(){return mkIso({label:"LEG CURL",kind:"knee_curl",defBar:35});},
+    muscles:{p:["hams"],s:["calves"]}},
+  fly:{mk:function(){return mkIso({label:"FLY",kind:"fly",defBar:12});},
+    muscles:{p:["chest"],s:["delts"]}},
+
+  calf_standing:{mk:function(){return mkCalf({label:"STANDING CALF RAISE",knee:"straight",defBar:60});},
+    muscles:{p:["calves"],s:[]}},
+  calf_seated:{mk:function(){return mkCalf({label:"SEATED CALF RAISE",knee:"bent",defBar:40});},
+    muscles:{p:["calves"],s:[]}},
+
+  lateral_raise:{mk:function(){return PATTERNS.raise;},
+    muscles:{p:["delts"],s:["traps"]}},
+  shrug:{mk:function(){return PATTERNS.raise;},
+    muscles:{p:["traps"],s:["rear delts"]}},
+  hip_abduction:{mk:function(){return PATTERNS.abduct;},
+    muscles:{p:["abductors"],s:["glutes"]}},
+  side_plank:{mk:function(){return PATTERNS.sideplank;},
+    muscles:{p:["obliques","abductors"],s:["abs","delts"]}},
+  lateral_lunge:{mk:function(){return PATTERNS.laterallunge;},
+    muscles:{p:["quads","glutes","adductors"],s:["hams"]}},
+  single_leg:{mk:function(){return PATTERNS.stance;},
+    muscles:{p:["abductors","glutes"],s:["quads"]}},
+  leg_press:{mk:function(){return PATTERNS.sled;},
+    muscles:{p:["quads","glutes"],s:["hams","calves"]}}
+};
+
+/* which pose each exercise in the library gets */
+var EX_POSE={
+  back_squat:["BACK SQUAT","BACK SQUAT – BBB"],
+  front_squat:["FRONT SQUAT"],
+  goblet_squat:["GOBLET SQUAT","DB GOBLET SQUAT"],
+  hack_squat:["HACK SQUAT MACHINE","HACK SQUAT MACHINE (QUADS)"],
+  pistol:["PISTOL SQUAT (TO CHAIR)"],
+  deadlift:["CONVENTIONAL DEADLIFT","CONVENTIONAL DEADLIFT – BBB"],
+  sumo_deadlift:["DB SUMO DEADLIFT"],
+  rdl:["ROMANIAN DEADLIFT","DB ROMANIAN DEADLIFT","STIFF-LEG DEADLIFT","SINGLE-LEG ROMANIAN DEADLIFT (BODYWEIGHT)"],
+  trapbar:["TRAP BAR DEADLIFT"],
+  pullthrough:["CABLE PULL-THROUGH"],
+  hyper45:["45-DEGREE HIP EXTENSION","45-DEGREE HIP EXTENSION (HAMS)"],
+  hip_thrust:["HIP THRUST","DB HIP THRUST (BACK ON SOFA)","SINGLE-LEG HIP THRUST","SINGLE-LEG GLUTE BRIDGE"],
+  split_squat:["BODYWEIGHT SPLIT SQUAT","DB SPLIT SQUAT","CONTRALATERAL LOADED SPLIT SQUAT","DB REVERSE LUNGE","WALKING LUNGE"],
+  bulgarian:["BULGARIAN SPLIT SQUAT","BULGARIAN SPLIT SQUAT (CHAIR)","DB BULGARIAN SPLIT SQUAT"],
+  step_up:["DB STEP-UP"],
+  bench_press:["FLAT BB BENCH PRESS","FLAT BB BENCH PRESS – BBB","DB BENCH PRESS","FLAT DB PRESS","DB FLOOR PRESS","CLOSE-GRIP BENCH PRESS","MACHINE CHEST PRESS","CHEST PRESS MACHINE"],
+  incline_press:["INCLINE BB BENCH PRESS","INCLINE DB PRESS","INCLINE PRESS MACHINE","30-DEGREE INCLINE SMITH MACHINE"],
+  overhead_press:["STANDING OVERHEAD PRESS","STANDING OVERHEAD PRESS – BBB","PUSH PRESS","DB SHOULDER PRESS"],
+  overhead_seated:["SEATED DB SHOULDER PRESS","MACHINE SHOULDER PRESS","NG SHOULDER PRESS MACHINE","DB ARNOLD SHOULDER PRESS"],
+  pushup:["PUSH-UP","PUSH-UP (DEFICIT ON DBS)","PUSH-UP (PROGRESSION)","CLOSE-GRIP (DIAMOND) PUSH-UP","DECLINE PUSH-UP","FEET-ELEVATED PUSH-UP","PIKE PUSH-UP"],
+  dip:["DIPS (CHEST)","WEIGHTED DIP","CHAIR DIP"],
+  landmine:["LANDMINE PRESS"],
+  row_bent:["BENT-OVER BB ROW","DB ROW","ONE-ARM DB ROW","SA DB ROW","PRONE DB REAR DELT ROW"],
+  row_seated:["SEATED CABLE ROW","REAR DELT ROW MACHINE","UPPER BACK ROW MACHINE","SA ISO LAT ROW MACHINE"],
+  row_supported:["CHEST-SUPPORTED ROW","DB CHEST-SUPPORTED ROW (ON CHAIR)"],
+  pulldown:["LAT PULLDOWN","NEUTRAL-GRIP PULLDOWN","UPPER BACK PULLDOWN","SA REVERSE LAT PULLDOWN MACHINE"],
+  pullup:["PULL-UP (OR ASSISTED)","CHIN-UP (OR ASSISTED)","WEIGHTED PULL-UP","DOOR TOWEL ROW","CHIN-UP (IF BAR) OR TOWEL ROW"],
+  inverted_row:["INVERTED ROW (TABLE / BAR)","TRX / INVERTED ROW"],
+  straight_arm:["STRAIGHT-ARM PULLDOWN"],
+  curl:["CABLE CURL","DB CURL","EZ BAR CURL","HAMMER CURL","DB HAMMER CURL","FACE-IN CABLE CURL","FACE-AWAY CABLE CURL","TOWEL CURL (SELF-RESISTANCE)"],
+  preacher:["PREACHER CURL","INCLINE DB CURL"],
+  pushdown:["CABLE TRICEPS PUSHDOWN","SA CABLE TRICEPS EXTENSION","SA CROSS-BODY TRICEPS EXTENSION"],
+  skull:["SKULL CRUSHER","DB SKULL CRUSHER","DB SKULL CRUSHER (FLOOR)"],
+  overhead_ext:["DB OVERHEAD TRICEPS EXTENSION","OVERHEAD CABLE TRICEPS EXTENSION"],
+  leg_ext:["LEG EXTENSION MACHINE","LEG EXTENSION MACHINE (QUADS)"],
+  leg_curl:["LEG CURL MACHINE","LYING LEG CURL","SEATED LEG CURL"],
+  fly:["CABLE FLY","COSTAL CABLE FLY","PEC DECK FLY MACHINE"],
+  calf_standing:["STANDING CALF RAISE","DB CALF RAISE","SINGLE-LEG CALF RAISE (STEP)","HORIZONTAL CALF RAISE"],
+  calf_seated:["SEATED CALF RAISE MACHINE"],
+  lateral_raise:["CABLE LATERAL RAISE","CS DB LATERAL RAISE","DB LATERAL RAISE","DUAL CABLE LATERAL RAISE H-WRIST","SA CABLE LATERAL RAISE H-KNEE"],
+  shrug:["DB SHRUG","DUAL CABLE SHRUGS"],
+  hip_abduction:["HIP ABDUCTION MACHINE"],
+  side_plank:["SIDE PLANK"],
+  lateral_lunge:["LATERAL LUNGE","SKATER LUNGE"],
+  single_leg:[],
+  leg_press:["LEG PRESS","LEG PRESS (HIGH FEET)"]
+};
+/* name -> pose, built once */
+var NAME2POSE={};
+Object.keys(EX_POSE).forEach(function(pose){
+  EX_POSE[pose].forEach(function(n){ NAME2POSE[n]=pose; });
+});
+/* everything the tool refuses, with the reason it gives */
+var REFUSED={
+  "PLANK":"مفيش حمل خارجي على مفصل واحد: الحمل هو وزن الجسم موزّع، وعزم العمود الفقري محتاج نموذج فقرات.",
+  "SIDE PLANK2":"", "DEAD BUG":"الوضع ثابت على الأرض ومفيش حمل خارجي على مفصل — مش نافع كنموذج عزوم.",
+  "BIRD DOG":"الوضع ثابت على الأرض ومفيش حمل خارجي على مفصل.",
+  "HOLLOW BODY HOLD":"ثبات بوزن الجسم، مفيش حمل خارجي على مفصل.",
+  "SUPERMAN HOLD":"ثبات بوزن الجسم، مفيش حمل خارجي على مفصل.",
+  "HANGING KNEE RAISE":"سحب بطن على عقلة: الحمل على الوسط مش عزوم مفاصل.",
+  "HANGING LEG RAISE":"سحب بطن على عقلة: الحمل على الوسط مش عزوم مفاصل.",
+  "CABLE ROPE CRUNCH":"ثني جذع بمقاومة: عزم على العمود الفقري محتاج نموذج فقرات.",
+  "MCGILL CURL-UP":"ثبات/ثني جذع بوزن الجسم.",
+  "MOUNTAIN CLIMBER":"حركة ديناميكية سريعة، مفيش لحظة ثابتة.",
+  "NORDIC CURL (ASSISTED)":"فرد ركبة لا مركزي بحمل وزن الجسم على وتر الركبة — محتاج نموذج لا مركزي.",
+  "KETTLEBELL SWING":"انفجاري: مسار الكيتل بيل والسرعة هما الحكاية.",
+  "JUMP SQUAT":"انفجاري: مفيش لحظة ثابتة تحسب.",
+  "BOX JUMP":"انفجاري: قفز وامتصاص، مش وضع ثابت.",
+  "BURPEE FINISHER":"حركة مركبة سريعة، مش وضع ثابت.",
+  "MED BALL CHEST PASS":"رمي انفجاري.",
+  "BIKE SPRINT":"كارديو ديناميكي.",
+  "BIKE INTERVALS":"كارديو ديناميكي.",
+  "INCLINE TREADMILL WALK":"مشي ديناميكي بسند واحد متبدّل.",
+  "PALLOF PRESS":"مقاومة دوران في المستوى المستعرض — العزم حول محور رأسي.",
+  "FACE PULL":"سحب مع دوران خارجي للكتف، مستوى مستعرض.",
+  "DB REAR DELT FLY (BENT-OVER)":"فتح ذراع للخلف في المستوى المستعرض.",
+  "REAR DELT FLY MACHINE":"فتح ذراع للخلف في المستوى المستعرض.",
+  "FARMER'S WALK":"الحمل في الإيد على الجانبين: القبضة والاتزان الجانبي، مش عزم مفصل.",
+  "CABLE GLUTE KICKBACK":"فرد ورك مفتوح السلسلة بكابل — الحمل على الورك بدون ذراع عزم مفيد."
+};
+function classify(name){
+  var n=String(name||"").toUpperCase().trim();
+  if(!n) return {pose:null, modelled:false, why:"مفيش اسم تمرين."};
+  if(NAME2POSE[n]){
+    var pose=NAME2POSE[n];
+    return {pose:pose, family:POSE_LIST[pose].mk().family, modelled:true, name:n, hint:"قايمة التمارين"};
+  }
+  if(REFUSED[n]) return {pose:null, modelled:false, why:REFUSED[n], name:n};
+  for(var i=0;i<NOT_MODELLED.length;i++){
+    if(NOT_MODELLED[i].re.test(n)) return {pose:null, modelled:false, why:NOT_MODELLED[i].why, name:n};
+  }
+  for(var f=0;f<FRONTAL_RULES.length;f++){
+    if(FRONTAL_RULES[f].re.test(n)){
+      var fm=n.match(FRONTAL_RULES[f].re);
+      return {pose:FRONTAL_RULES[f].p, family:"frontal", modelled:true, name:n, hint:fm?fm[0]:"", machine:MACHINE.test(n)};
+    }
+  }
+  for(var j=0;j<PATTERN_RULES.length;j++){
+    var r=PATTERN_RULES[j];
+    if(r.re.test(n)){
+      var mm=n.match(r.re);
+      return {pose:r.p, family:r.p, modelled:true, name:n, hint:mm?mm[0]:"", machine:MACHINE.test(n)};
+    }
+  }
+  return {pose:null, modelled:false, name:n,
+    why:"مش عارف أوصّف الاسم ده لنمط حركة. الأسماء اللي فيها SQUAT أو DEADLIFT أو PRESS أو ROW أو CURL أو LUNGE بتتصنّف لوحدها."};
+}
+/* resolve a pose id to the engine that draws it */
+function poseEngine(id){
+  if(POSE_LIST[id]){
+    if(!POSE_LIST[id].eng) POSE_LIST[id].eng=POSE_LIST[id].mk();
+    return POSE_LIST[id].eng;
+  }
+  return PATTERNS[id]||PATTERNS.squat;
+}
+function poseMuscles(id){
+  if(POSE_LIST[id]&&POSE_LIST[id].muscles) return POSE_LIST[id].muscles;
+  var d={squat:{p:["quads","glutes"],s:["hams","erectors"]},
+         hinge:{p:["glutes","hams"],s:["erectors"]},
+         push:{p:["chest","triceps"],s:["delts"]},
+         pull:{p:["lats"],s:["biceps"]},
+         lunge:{p:["quads","glutes"],s:["hams"]},
+         isolation:{p:["biceps"],s:["forearms"]},
+         calf:{p:["calves"],s:[]},
+         raise:{p:["delts"],s:["traps"]},
+         abduct:{p:["abductors"],s:[]},
+         sideplank:{p:["obliques"],s:["abductors"]},
+         laterallunge:{p:["quads","adductors"],s:["glutes"]},
+         stance:{p:["abductors","glutes"],s:["quads"]},
+         bridge:{p:["glutes"],s:["hams"]},
+         sled:{p:["quads"],s:["glutes"]}};
+  return d[id]||{p:[],s:[]};
+}
+
+/* ======================================================================
    7. UI — the reel's shape: controls on one side, the body in the middle,
       the numbers on the other. On a phone the body comes first and the
       other two stack under it.
@@ -1060,39 +1826,27 @@ function mount(host,opts){
     if(opts.measured.weightKg) S.weightKg=+opts.measured.weightKg;
   }
   if(opts.state) for(k in opts.state){ if(opts.state[k]!=null&&k in S) S[k]=+opts.state[k]; }
-  var P="squat", variant={}, cls={pattern:"squat",modelled:true,name:"BACK SQUAT"}, p=null, diag=[], ui={};
+  var P="back_squat", variant={}, cls={pose:"back_squat",modelled:true,name:"BACK SQUAT"}, p=null, diag=[], ui={};
+  var mus={p:[],s:[]};
   var barTouched=false;
+  var FAMILIES=[["back_squat","SQUAT"],["deadlift","HINGE"],["hip_thrust","HIP THRUST"],["split_squat","LUNGE"],
+    ["bench_press","BENCH"],["overhead_press","OVERHEAD"],["pushup","PUSH-UP"],["row_bent","ROW"],
+    ["pulldown","PULLDOWN"],["pullup","PULL-UP"],["curl","CURL"],["pushdown","TRICEPS"],
+    ["calf_standing","CALF"],["lateral_raise","LATERAL RAISE"],["hip_abduction","HIP ABDUCTION"],
+    ["side_plank","SIDE PLANK"],["lateral_lunge","LATERAL LUNGE"],["leg_press","LEG PRESS"]];
 
   host.innerHTML=shell();
   ui.svg=host.querySelector("#mlSvg");
   buildSvg();
   wire();
   render();
-  /* opened from an exercise in the app: classify that name and switch to its pattern,
-     so the picker and the figure land on the movement the person tapped */
-  if(opts.exercise){
-    var exn=String(opts.exercise);
-    var exinp=host.querySelector("#mlEx"), exout=host.querySelector("#mlExOut");
-    if(exinp) exinp.value=exn;
-    var exc=classify(exn);
-    if(exc.modelled){
-      if(exout) exout.innerHTML='<span class="ml-ok">✓ '+esc(exc.pattern)+'</span> <span class="ml-hint">اتعرف من «'+esc(exc.hint||"")+'»'+(exc.machine?' · ماكينة':'')+'</span>';
-      switchTo(exc.pattern,exc.variant||{},exc);
-    }else{
-      if(exout) exout.innerHTML='<span class="ml-no">مش متغطّى</span> <span class="ml-hint">'+esc(exc.why)+'</span>';
-      cls=exc; P=null; render();
-    }
-  }
   /* no saved height: ask for it before anything else, because the height is what
      sets the femur, tibia and torso lengths every number downstream depends on */
   if(!(opts.measured&&opts.measured.heightCm)){
     var nd=host.querySelector("#mlNeed");
-    nd.innerHTML='<div class="ml-need"><b>محتاج طولك الأول</b>'+
-      '<span>مفيش طول محفوظ في مخطط جسمك، والطول هو اللي بيحدد أطوال الفخذ والساق والجذع.</span>'+
-      '<label>الطول <input id="mlNeedH" type="number" inputmode="numeric" min="140" max="215" step="1" value="'+S.heightCm+'"> سم</label></div>';
-    nd.querySelector("#mlNeedH").addEventListener("input",function(e){
-      var v=+e.target.value; if(v>=140&&v<=215){ S.heightCm=v; render(); }
-    });
+    nd.innerHTML='<div class="ml-need"><b>الطول '+S.heightCm+' سم</b>'+
+      '<span>مش مسجّل في مخطط جسمك، فبنبدأ بـ '+S.heightCm+' سم — حرّك سلايدر الطول لو طولك غير كده.</span></div>';
+    nd.querySelector(".ml-need").addEventListener("click",function(){ nd.innerHTML=""; });
   }
 
   function shell(){
@@ -1115,12 +1869,13 @@ function mount(host,opts){
           '<div id="mlNote" class="ml-note"></div>'+
         '</aside>'+
         '<main class="ml-pane ml-stage">'+
-          '<div class="ml-phead"><span>منظر جانبي</span><span id="mlPat"></span></div>'+
+          '<div class="ml-phead"><span id="mlView">منظر جانبي</span><span id="mlPat" dir="ltr"></span></div>'+
           '<div class="ml-svgbox"><svg id="mlSvg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet"></svg></div>'+
           '<div class="ml-scrub"><button id="mlPlay" class="ml-play" type="button">▶</button>'+
             '<input id="mlParam" class="ml-range" type="range" min="0" max="100" step="1" value="60">'+
             '<output id="mlParamOut">60</output></div>'+
           '<div class="ml-legend"><span><i class="d1"></i>مركز الثقل</span><span><i class="d2"></i>ذراع العزم</span><span><i class="d3"></i>نقطة السند</span></div>'+
+          '<div id="mlMusl" class="ml-musl"></div>'+
         '</main>'+
         '<aside class="ml-pane ml-num">'+
           '<div class="ml-phead">الزوايا</div>'+
@@ -1141,7 +1896,7 @@ function mount(host,opts){
       '<output data-v="'+k+'">'+val+'</output></label>';
   }
   function buildInputs(){
-    var P_=PATTERNS[P], box=host.querySelector("#mlInputs"), h="";
+    var P_=poseEngine(P), box=host.querySelector("#mlInputs"), h="";
     var uses=P_.uses||[];
     function has(x){ return uses.indexOf(x)>=0; }
     h+=field("weightKg","وزن الجسم","كجم",40,170,1,S.weightKg);
@@ -1171,17 +1926,19 @@ function mount(host,opts){
   }
   function switchTo(id,v,clsIn){
     P=id; variant=v||{};
-    cls=clsIn||{pattern:id,modelled:true,name:PATTERNS[id].label};
-    S.depth=PATTERNS[id].param.def;
-    if(!barTouched&&PATTERNS[id].defBar!=null) S.bar=PATTERNS[id].defBar;
+    cls=clsIn||{pose:id,modelled:true,name:(poseEngine(id).label||id)};
+    var eng=poseEngine(id);
+    S.depth=eng.param.def;
+    if(!barTouched&&eng.defBar!=null) S.bar=eng.defBar;
+    LAST={pose:id,name:(clsIn&&clsIn.name)||"",variant:variant};
     render();
   }
   function buildPatterns(){
-    host.querySelector("#mlPatterns").innerHTML=Object.keys(PATTERNS).map(function(id){
-      return '<button type="button" class="ml-chip '+(id===P?"on":"")+'" data-p="'+id+'">'+PATTERNS[id].label+'</button>';
+    host.querySelector("#mlPatterns").innerHTML=FAMILIES.map(function(f){
+      return '<button type="button" class="ml-chip '+(f[0]===P?"on":"")+'" data-p="'+f[0]+'">'+f[1]+'</button>';
     }).join("");
     host.querySelectorAll("[data-p]").forEach(function(b){
-      b.onclick=function(){ switchTo(PATTERNS[b.dataset.p].id,{},null); };
+      b.onclick=function(){ switchTo(b.dataset.p,{},null); };
     });
   }
   function wire(){
@@ -1192,15 +1949,15 @@ function mount(host,opts){
       var out=host.querySelector("#mlExOut");
       if(!v.trim()){ out.innerHTML=""; return; }
       if(c.modelled){
-        out.innerHTML='<span class="ml-ok">✓ '+esc(c.pattern)+'</span> <span class="ml-hint">اتعرف من «'+esc(c.hint||"")+'»'+(c.machine?' · ماكينة':'')+'</span>';
-        switchTo(c.pattern,c.variant||{},c);
+        out.innerHTML='<span class="ml-ok">✓ '+esc(poseEngine(c.pose).label||c.pose)+'</span> <span class="ml-hint">اتعرف من «'+esc(c.hint||"")+'»'+(c.machine?' · ماكينة':'')+'</span>';
+        switchTo(c.pose,c.variant||{},c);
       }else{
         out.innerHTML='<span class="ml-no">مش متغطّى</span> <span class="ml-hint">'+esc(c.why)+'</span>';
         cls=c; P=null; render();
       }
     });
     host.querySelector("#mlParam").addEventListener("input",function(e){
-      var P_=PATTERNS[P]; if(!P_) return;
+      var P_=poseEngine(P); if(!P_) return;
       if(P_.param.key==="lean") S.lean=+e.target.value;
       else if(P_.param.key==="press") S.press=+e.target.value;
       else if(P_.param.key==="pull") S.pull=+e.target.value;
@@ -1214,8 +1971,9 @@ function mount(host,opts){
   /* ---------- render ---------- */
   function render(){
     buildPatterns(); buildInputs();
-    var P_=PATTERNS[P];
+    var P_=poseEngine(P);
     host.querySelector("#mlPat").textContent=P_?P_.label:"—";
+    host.querySelector("#mlView").textContent=(P_&&P_.plane==="frontal")?"منظر أمامي":"منظر جانبي";
     if(!P_){
       p=null; diag=[];
       ui.svg.innerHTML="";
@@ -1228,6 +1986,7 @@ function mount(host,opts){
     var o={}; for(k in S) o[k]=S[k];
     for(k in variant) o[k]=variant[k];
     p=solve(P,o);
+    mus=poseMuscles(P);
     try{
       var prm0=P_.param, o0={}, o1={};
       for(k in o){ o0[k]=o[k]; o1[k]=o[k]; }
@@ -1247,6 +2006,7 @@ function mount(host,opts){
       (cls.hint?('اتصنّف من «'+esc(cls.hint)+'». '):'');
     if(p.plane==="frontal"){ ui.svg.innerHTML=frontalSvg(); }
     else { buildSvg(); paintSvg(); }
+    paintMuscles();
     paintAngles(); paintMoments(); paintDiag(); paintVals();
   }
   function paintVals(){
@@ -1261,7 +2021,7 @@ function mount(host,opts){
     });
   }
   function paintAngles(){
-    var rows=PATTERNS[P].angles(p);
+    var rows=poseEngine(P).angles(p);
     host.querySelector("#mlAngles").innerHTML=rows.map(function(r){
       return '<div class="ml-a"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>';
     }).join("");
@@ -1272,7 +2032,7 @@ function mount(host,opts){
     host.querySelector("#mlMom").innerHTML=rows.map(function(r){
       return '<div class="ml-mrow"><span>'+r[0]+'</span><span class="ml-bar"><i style="width:'+
         (clamp(r[1]/max,0,1)*100).toFixed(0)+'%"></i></span><b>'+n0(r[1])+'<i>N·m</i></b></div>';
-    }).join("")+'<div class="ml-tot">وزن كلي '+n0(p.cm.tot)+' كجم · رد الأرض '+n0(Math.abs(p.footF)+Math.abs(p.handF))+' N</div>';
+    }).join("")+'<div class="ml-tot">وزن كلي <bdi dir="ltr">'+n0(p.cm.tot)+'</bdi> كجم · رد الأرض <bdi dir="ltr">'+n0(Math.abs(p.footF)+Math.abs(p.handF))+'</bdi> N</div>';
   }
   function paintDiag(){
     host.querySelector("#mlDiag").innerHTML=diag.map(function(d){
@@ -1287,15 +2047,20 @@ function mount(host,opts){
       '<linearGradient id="mlBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35425A"/><stop offset="1" stop-color="#1D2534"/></linearGradient>'+
       '<radialGradient id="mlPlate" cx="0.4" cy="0.35" r="0.8"><stop offset="0" stop-color="#3C4859"/><stop offset="1" stop-color="#161C27"/></radialGradient>'+
       '<filter id="mlGlow" x="-70%" y="-70%" width="240%" height="240%"><feGaussianBlur stdDeviation="0.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'+
+      '<rect id="mlProp" fill="#1B2536" stroke="#2E3B52" stroke-width="0.25" rx="0.6" opacity="0"/>'+
+      '<line id="mlBarX" stroke="#54627A" stroke-width="1.1" stroke-linecap="round" opacity="0"/>'+
       '<line id="mlGround" stroke="#2B3548" stroke-width="0.45"/>'+
       '<line id="mlSpan" stroke="rgba(125,211,252,.5)" stroke-width="1.6" stroke-linecap="round"/>'+
       '<ellipse id="mlShadow" fill="rgba(0,0,0,.4)"/>'+
+      '<polygon id="mlShank2" fill="#1C2735" stroke="#2A3648" stroke-width="0.2" opacity="0"/>'+
+      '<polygon id="mlThigh2" fill="#1C2735" stroke="#2A3648" stroke-width="0.2" opacity="0"/>'+
       '<polygon id="mlShank" fill="url(#mlLimb)"/>'+
       '<polygon id="mlThigh" fill="url(#mlLimb)"/>'+
       '<polygon id="mlTorso" fill="url(#mlBody)"/>'+
       '<polygon id="mlFoot" fill="#243044" stroke="#3A4860" stroke-width="0.25"/>'+
       '<polyline id="mlArm" fill="none" stroke="#22303F" stroke-linejoin="round" stroke-linecap="round"/>'+
       '<circle id="mlHead" fill="#26313F" stroke="#3A4860" stroke-width="0.25"/>'+
+      '<g id="mlMusG" filter="url(#mlGlow)"></g>'+
       '<circle id="mlPlate" fill="url(#mlPlate)" stroke="#4A5768" stroke-width="0.3"/>'+
       '<circle id="mlHub" fill="#FF6B1A"/>'+
       '<line id="mlPlumb" stroke="#7DD3FC" stroke-width="0.3" stroke-dasharray="1 1" opacity=".85"/>'+
@@ -1340,7 +2105,7 @@ function mount(host,opts){
     function ln(a,b,st,w){ return '<line x1="'+X(a.x).toFixed(2)+'" y1="'+Y(a.y).toFixed(2)+'" x2="'+X(b.x).toFixed(2)+'" y2="'+Y(b.y).toFixed(2)+'" stroke="'+st+'" stroke-width="'+w+'" stroke-linecap="round"/>'; }
     function dot(pt,r,st,w){ return '<circle cx="'+X(pt.x).toFixed(2)+'" cy="'+Y(pt.y).toFixed(2)+'" r="'+r+'" fill="#0A1020" stroke="'+st+'" stroke-width="'+w+'"/>'; }
     var h="";
-    h+='<defs><linearGradient id="mlLimb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2C384C"/><stop offset="1" stop-color="#1A2231"/></linearGradient><linearGradient id="mlBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35425A"/><stop offset="1" stop-color="#1D2534"/></linearGradient></defs>';
+    h+='<defs><linearGradient id="mlLimb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2C384C"/><stop offset="1" stop-color="#1A2231"/></linearGradient><linearGradient id="mlBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35425A"/><stop offset="1" stop-color="#1D2534"/></linearGradient><filter id="mlGlow" x="-70%" y="-70%" width="240%" height="240%"><feGaussianBlur stdDeviation="0.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
     h+='<line x1="'+X(x0)+'" y1="'+Y(0)+'" x2="'+X(x1)+'" y2="'+Y(0)+'" stroke="#2B3548" stroke-width="0.45"/>';
     h+='<line x1="'+X(p.support[0])+'" y1="'+Y(0.5)+'" x2="'+X(p.support[1])+'" y2="'+Y(0.5)+'" stroke="rgba(125,211,252,.5)" stroke-width="1.6" stroke-linecap="round"/>';
     (sk.legs||[]).forEach(function(l){
@@ -1350,6 +2115,7 @@ function mount(host,opts){
     h+='<polygon points="'+q(sk.hip,sk.shoulder,0.20*g.H,0.21*g.H)+'" fill="url(#mlBody)"/>';
     (sk.arms||[]).forEach(function(a){ h+=ln(a.sh,a.hand,"#22303F",0.05*g.H); });
     h+='<circle cx="'+X(sk.head.x).toFixed(2)+'" cy="'+Y(sk.head.y).toFixed(2)+'" r="'+(g.headH*0.42).toFixed(2)+'" fill="#26313F" stroke="#3A4860" stroke-width="0.25"/>';
+    h+='<g id="mlMusG" filter="url(#mlGlow)"></g>';
     h+='<line x1="'+X(p.cm.x).toFixed(2)+'" y1="'+Y(p.cm.y).toFixed(2)+'" x2="'+X(p.cm.x).toFixed(2)+'" y2="'+Y(0)+'" stroke="#7DD3FC" stroke-width="0.3" stroke-dasharray="1 1" opacity=".85"/>';
     h+='<circle cx="'+X(p.cm.x).toFixed(2)+'" cy="'+Y(p.cm.y).toFixed(2)+'" r="'+(0.026*g.H).toFixed(2)+'" fill="#FF6B1A"/>';
     h+=dot(sk.hip,0.026*g.H,"#7DD3FC",0.4);
@@ -1360,8 +2126,107 @@ function mount(host,opts){
       h+='<text x="'+X((J.x+p.cm.x)/2).toFixed(2)+'" y="'+(Y(J.y)-0.8).toFixed(2)+'" text-anchor="middle" direction="ltr" unicode-bidi="isolate" font-family="Outfit,sans-serif" font-weight="700" font-size="'+(0.019*g.H).toFixed(2)+'" fill="#FFB347" stroke="#0A121F" stroke-width="0.85" paint-order="stroke">'+n0(Math.abs(m.M))+' N·m</text>';
     });
     ui.svg.setAttribute("viewBox","0 0 "+vbW.toFixed(1)+" "+vbH.toFixed(1));
+    g.__x0=x0; g.__yTop=yTop; g.__xo=(vbW-(x1-x0))/2;
     ui.svg.style.aspectRatio=(vbW/vbH).toFixed(3);
     return h;
+  }
+
+
+  /* ---------- muscles worked, drawn on the body they work on ---------- */
+  function musName(k){ return MUS_NAME[k]||String(k).toUpperCase(); }
+  function midOf(a,b,t){ return {x:a.x+(b.x-a.x)*t, y:a.y+(b.y-a.y)*t}; }
+  /* every muscle is a band along a bone, or a blob over a joint */
+  function musBands(sk,g){
+    var H=g.H, out=[], sh=sk.shoulder, hp=sk.hip, kn=sk.knee, an=sk.ankle, el=sk.elbow, hd=sk.hand;
+    function seg(name,a,b,off,w){ if(a&&b){
+      var A={x:a.x+(b.x-a.x)*0.14,y:a.y+(b.y-a.y)*0.14}, B={x:a.x+(b.x-a.x)*0.86,y:a.y+(b.y-a.y)*0.86};
+      out.push({n:name,t:"s",a:A,b:B,off:off*H,w:w*H}); } }
+    function dot(name,x,y,r){ out.push({n:name,t:"d",x:x,y:y,r:r*H}); }
+    seg("quads",hp,kn,0.050,0.034);
+    seg("hams",hp,kn,-0.046,0.030);
+    dot("glutes",hp.x-0.042*H,hp.y+0.02*H,0.040);
+    seg("calves",kn,an,-0.032,0.028);
+    seg("abs",hp,midOf(hp,sh,0.55),0.058,0.034);
+    seg("obliques",hp,midOf(hp,sh,0.5),0.076,0.020);
+    seg("erectors",hp,midOf(hp,sh,0.55),-0.048,0.026);
+    seg("lats",midOf(hp,sh,0.45),midOf(hp,sh,0.85),-0.056,0.030);
+    seg("chest",midOf(hp,sh,0.72),midOf(hp,sh,0.96),0.060,0.038);
+    dot("delts",sh.x+0.02*H,sh.y,0.036);
+    dot("rear delts",sh.x-0.04*H,sh.y+0.01*H,0.028);
+    seg("biceps",sh,el,0.030,0.024);
+    seg("triceps",sh,el,-0.030,0.024);
+    seg("forearms",el,hd,0,0.020);
+    dot("traps",sh.x-0.01*H,sh.y-0.045*H,0.032);
+    dot("rhomboids",midOf(hp,sh,0.86).x-0.045*H,midOf(hp,sh,0.86).y,0.030);
+    dot("abductors",hp.x+0.025*H,hp.y+0.015*H,0.028);
+    seg("adductors",hp,kn,0,0.018);
+    return out;
+  }
+  function musBandsFrontal(sk,g){
+    var H=g.H, out=[];
+    var legs=(sk.legs||[]).slice(0,2);
+    legs.forEach(function(L){
+      if(!L) return;
+      out.push({n:"quads",t:"s",a:L.hip,b:L.knee,off:0,w:0.052*H});
+      out.push({n:"calves",t:"s",a:L.knee,b:L.ankle,off:0,w:0.04*H});
+      out.push({n:"abductors",t:"d",x:(L.hip.x+L.ankle.x)/2+0.01*H,y:L.hip.y+0.02*H,r:0.045*H});
+      out.push({n:"adductors",t:"s",a:L.hip,b:L.knee,off:(L.hip.x<sk.hip.x?0.03*H:-0.03*H),w:0.026*H});
+      out.push({n:"glutes",t:"d",x:L.hip.x,y:L.hip.y+0.03*H,r:0.04*H});
+    });
+    (sk.arms||[]).forEach(function(A){
+      if(!A) return;
+      var ash=A.sh||A.shoulder;
+      if(ash) out.push({n:"delts",t:"d",x:ash.x,y:ash.y,r:0.048*H});
+      if(ash&&A.elbow) out.push({n:"triceps",t:"s",a:ash,b:A.elbow,off:0,w:0.034*H});
+      if(A.elbow&&A.hand) out.push({n:"forearms",t:"s",a:A.elbow,b:A.hand,off:0,w:0.028*H});
+    });
+    var hp=sk.hip, sh=sk.shoulder;
+    out.push({n:"abs",t:"s",a:hp,b:midOf(hp,sh,0.6),off:0,w:0.055*H});
+    out.push({n:"obliques",t:"d",x:(hp.x+sh.x)/2,y:(hp.y+sh.y)/2,r:0.07*H});
+    out.push({n:"erectors",t:"d",x:hp.x,y:hp.y-0.02*H,r:0.05*H});
+    return out;
+  }
+  function paintMuscles(){
+    var layer=ui.svg.querySelector("#mlMusG"); if(!layer) return;
+    layer.innerHTML="";
+    if(!p||!mus) return;
+    var g=p.g, sk=p.sk;
+    var bands=(p.plane==="frontal")?musBandsFrontal(sk,g):musBands(sk,g);
+    function X(x){ return +(x-g.__x0+(g.__xo||0)).toFixed(2); }
+    function Y(y){ return +(g.__yTop-y).toFixed(2); }
+    function draw(b,primary){
+      var col=primary?"#FF4D6D":"#7DD3FC", op=primary?0.62:0.20;
+      if(b.t==="s"){
+        var dx=b.b.x-b.a.x, dy=b.b.y-b.a.y, L=Math.sqrt(dx*dx+dy*dy)||1;
+        var nx=-dy/L*b.off, ny=dx/L*b.off;
+        var e=document.createElementNS("http://www.w3.org/2000/svg","line");
+        e.setAttribute("x1",X(b.a.x+nx)); e.setAttribute("y1",Y(b.a.y+ny));
+        e.setAttribute("x2",X(b.b.x+nx)); e.setAttribute("y2",Y(b.b.y+ny));
+        e.setAttribute("stroke",col); e.setAttribute("stroke-opacity",op);
+        e.setAttribute("stroke-width",b.w.toFixed(2)); e.setAttribute("stroke-linecap","round");
+        layer.appendChild(e);
+      }else{
+        var c=document.createElementNS("http://www.w3.org/2000/svg","circle");
+        c.setAttribute("cx",X(b.x)); c.setAttribute("cy",Y(b.y));
+        c.setAttribute("r",b.r.toFixed(2)); c.setAttribute("fill",col);
+        c.setAttribute("fill-opacity",op);
+        layer.appendChild(c);
+      }
+    }
+    var pri={}, sec={};
+    (mus.p||[]).forEach(function(k){ pri[k]=1; });
+    (mus.s||[]).forEach(function(k){ if(!pri[k]) sec[k]=1; });
+    bands.forEach(function(b){ if(sec[b.n]) draw(b,false); });
+    bands.forEach(function(b){ if(pri[b.n]) draw(b,true); });
+    paintMusList();
+  }
+  function paintMusList(){
+    var box=host.querySelector("#mlMusl"); if(!box) return;
+    var pr=(mus.p||[]).map(musName), se=(mus.s||[]).map(musName);
+    if(!pr.length&&!se.length){ box.innerHTML=""; return; }
+    box.innerHTML=
+      (pr.length?'<div class="ml-mrow2"><b>أساسية</b><span>'+pr.join(" · ")+'</span></div>':"")+
+      (se.length?'<div class="ml-mrow2 sec"><b>مساعدة</b><span>'+se.join(" · ")+'</span></div>':"");
   }
 
   function paintSvg(){
@@ -1379,17 +2244,45 @@ function mount(host,opts){
     function X(x){ return x-x0; }
     function Y(y){ return yTop-y; }
     ui.svg.setAttribute("viewBox","0 0 "+vbW.toFixed(1)+" "+vbH.toFixed(1));
+    g.__x0=x0; g.__yTop=yTop; g.__xo=0;
     ui.svg.style.aspectRatio=(vbW/vbH).toFixed(3);
     function set(id,a){ var e=ui.svg.querySelector("#"+id); if(e) for(var kk in a) e.setAttribute(kk,a[kk]); }
     set("mlGround",{x1:X(x0),y1:Y(0),x2:X(x1),y2:Y(0)});
     set("mlSpan",{x1:X(p.support[0]),y1:Y(0.5),x2:X(p.support[1]),y2:Y(0.5)});
     set("mlShadow",{cx:X((p.support[0]+p.support[1])/2),cy:Y(0.06),rx:(p.support[1]-p.support[0])/2+2,ry:0.8});
+    /* the equipment the body is on: a bench under the bench contacts, a bar where the
+       hands are the only support. Without it a seated body looks like it is sitting in the air. */
+    var bcs=(p.contacts||[]).filter(function(c){ return c.bench; });
+    var hcs=(p.contacts||[]).filter(function(c){ return c.hand; });
+    var prop=ui.svg.querySelector("#mlProp"), barX=ui.svg.querySelector("#mlBarX");
+    if(bcs.length){
+      var bx0=Math.min.apply(null,bcs.map(function(c){return c.x;}))-0.14*g.H;
+      var bx1=Math.max.apply(null,bcs.map(function(c){return c.x;}))+0.20*g.H;
+      var by=bcs[0].pt.y;
+      prop.setAttribute("x",X(bx0).toFixed(2)); prop.setAttribute("y",Y(by).toFixed(2));
+      prop.setAttribute("width",(bx1-bx0).toFixed(2)); prop.setAttribute("height",(0.045*g.H).toFixed(2));
+      prop.setAttribute("opacity",1); barX.setAttribute("opacity",0);
+    }else if(hcs.length&&!bcs.length){
+      prop.setAttribute("opacity",0);
+      barX.setAttribute("x1",X(hcs[0].x-0.40*g.H).toFixed(2)); barX.setAttribute("x2",X(hcs[0].x+0.34*g.H).toFixed(2));
+      barX.setAttribute("y1",Y(hcs[0].pt.y).toFixed(2)); barX.setAttribute("y2",Y(hcs[0].pt.y).toFixed(2));
+      barX.setAttribute("opacity",1);
+    }else{ prop.setAttribute("opacity",0); barX.setAttribute("opacity",0); }
+    if(sk.backKnee&&sk.backToe){
+      var th2=ui.svg.querySelector("#mlThigh2"), sh2=ui.svg.querySelector("#mlShank2");
+      th2.setAttribute("points",quad(sk.hip,sk.backKnee,0.115*g.H,0.075*g.H,X,Y)); th2.setAttribute("opacity",1);
+      sh2.setAttribute("points",quad(sk.backKnee,sk.backToe,0.075*g.H,0.05*g.H,X,Y)); sh2.setAttribute("opacity",1);
+    }else{
+      ui.svg.querySelector("#mlThigh2").setAttribute("opacity",0);
+      ui.svg.querySelector("#mlShank2").setAttribute("opacity",0);
+    }
     set("mlShank",{points:quad(sk.knee,sk.ankle,0.085*g.H,0.055*g.H,X,Y)});
     set("mlThigh",{points:quad(sk.hip,sk.knee,0.125*g.H,0.088*g.H,X,Y)});
     set("mlTorso",{points:quad(sk.hip,sk.shoulder,0.15*g.H,0.165*g.H,X,Y)});
     /* foot: heel -> toe, with the shoe profile */
     var hb=sk.heel, tb=sk.toe, up=0.05*g.H;
-    var fp=[[hb.x,hb.y],[hb.x+0.01*g.H,hb.y+up],[tb.x-0.09*g.footLen,0.035*g.H],[tb.x,tb.y]];
+    var fp=[[hb.x,hb.y],[hb.x+0.012*g.H,hb.y+up*0.55],
+            [tb.x-0.06*g.footLen,tb.y+up*0.30],[tb.x,tb.y]];
     set("mlFoot",{points:fp.map(function(q){ return X(q[0]).toFixed(2)+","+Y(q[1]).toFixed(2); }).join(" ")});
     set("mlArm",{points:X(sk.shoulder.x).toFixed(2)+","+Y(sk.shoulder.y).toFixed(2)+" "+X(sk.elbow.x).toFixed(2)+","+Y(sk.elbow.y).toFixed(2)+" "+X(sk.hand.x).toFixed(2)+","+Y(sk.hand.y).toFixed(2),"stroke-width":0.045*g.H});
     var bp=p.loadPt||sk.shoulder;
@@ -1417,15 +2310,20 @@ function mount(host,opts){
          label goes to the far side of it, so it never lands on the plate */
       var lp=p.loadPt||null;
       var shortArm=Math.abs(p.cm.x-m.J.x)<0.06*g.H;
+      var slot=(i-1)*0.075*g.H;
       if(shortArm){
         /* a short arm leaves no room beside the joint: drop the label under it instead */
+        var yy=m.J.y-0.115*g.H;
+        if(yy<0.04*g.H) yy=m.J.y+0.105*g.H;      /* keep it off the floor */
         tx.setAttribute("x",X(m.J.x));
-        tx.setAttribute("y",Y(m.J.y-0.115*g.H));
+        tx.setAttribute("y",Y(yy)+slot*0.6);
         tx.setAttribute("text-anchor","middle");
       }else{
         if(lp&&Math.abs(lp.x-p.cm.x)<0.12*g.H) side=(lp.x>=p.cm.x)?-1:1;
         tx.setAttribute("x",X(p.cm.x+side*1.3));
-        tx.setAttribute("y",Y(m.J.y)+0.7);
+        var ly=Y(m.J.y)+0.7+slot;
+        if(m.J.y<0.14*g.H) ly=Y(m.J.y)-0.055*g.H-slot*0.5;   /* near the floor: put it above */
+        tx.setAttribute("y",ly);
         tx.setAttribute("text-anchor",side>0?"start":"end");
       }
       tx.setAttribute("paint-order","stroke"); tx.setAttribute("stroke","#0A121F"); tx.setAttribute("stroke-width",0.85);
@@ -1437,9 +2335,9 @@ function mount(host,opts){
   /* ---------- one rep ---------- */
   var playing=false;
   function play(){
-    if(playing||!PATTERNS[P]) return; playing=true;
+    if(playing||!poseEngine(P)) return; playing=true;
     var btn=host.querySelector("#mlPlay"); btn.textContent="❚❚";
-    var prm=PATTERNS[P].param, from=+host.querySelector("#mlParam").value;
+    var prm=poseEngine(P).param, from=+host.querySelector("#mlParam").value;
     var mid=prm.key==="lean"?Math.max(from,70):(prm.key==="joint"?90:Math.min(100,Math.max(from,70)));
     var seq=[prm.min,mid,from], dur=[800,900,600], idx=0, t0=null, cur=from;
     function step(ts){
@@ -1459,5 +2357,5 @@ function mount(host,opts){
   return {get state(){return S;},get pose(){return p;},setPattern:function(id,v){ P=id; variant=v||{}; render(); }};
 }
 
-window.MOFITMotion={PATTERNS:PATTERNS,classify:classify,geom:geom,solve:solve,diagnose:diagnose,mount:mount,SEG:SEG};
+window.MOFITMotion={PATTERNS:PATTERNS,POSES:POSE_LIST,EX_POSE:EX_POSE,classify:classify,geom:geom,solve:solve,diagnose:diagnose,mount:mount,SEG:SEG,poseMuscles:poseMuscles};
 })();
