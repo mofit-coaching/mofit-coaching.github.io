@@ -1,7 +1,7 @@
-/* MOFIT screen bundle: motion (build 20261231-planrow4) */
+/* MOFIT screen bundle: motion (build 20261231-planrow5) */
 
 /* ---- motionlab.js ---- */
-;/* ======================================================================
+/* ======================================================================
    MOFIT MOTION LAB (ml-*) — a still, 2D model of any barbell movement.
 
    One engine, many movement patterns. A pattern is a way of posing the same
@@ -66,7 +66,7 @@ var MUS_NAME={quads:"QUADS",hams:"HAMSTRINGS",glutes:"GLUTES",calves:"CALVES",ch
   delts:"DELTS",lats:"LATS",biceps:"BICEPS",triceps:"TRICEPS",erectors:"LOWER BACK",abs:"ABS",
   obliques:"OBLIQUES",abductors:"ABDUCTORS",adductors:"ADDUCTORS",traps:"TRAPS",
   rhomboids:"RHOMBOIDS","rear delts":"REAR DELTS",forearms:"FOREARMS"};
-function musName(k){ return MUS_NAME[k]||String(k).toUpperCase(); }
+function musName(k){ return MUS_NAME[k]||MUS_NAME[String(k).toLowerCase()]||String(k).toUpperCase(); }
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 function n0(v){ return Math.round(v); }
 function n1(v){ return Math.round(v*10)/10; }
@@ -1998,7 +1998,7 @@ function mount(host,opts){
         '<section class="ml-pane ml-stage">'+
           '<div class="ml-phead"><span id="mlView">منظر جانبي</span><span id="mlPat" dir="ltr"></span></div>'+
           '<div class="ml-svgbox"><svg id="mlSvg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet"></svg></div>'+
-          '<div class="ml-scrub"><button id="mlPlay" class="ml-play" type="button">▶</button>'+
+          '<div class="ml-scrub"><button id="mlPlay" class="ml-play" type="button" aria-label="تشغيل"><svg class="pp" viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8.2 5.4v13.2L19 12z"/><g class="i-pause"><rect x="7.6" y="5.6" width="3.5" height="12.8" rx="1.3"/><rect x="12.9" y="5.6" width="3.5" height="12.8" rx="1.3"/></g></svg></button>'+
             '<input id="mlParam" class="ml-range" type="range" min="0" max="100" step="1" value="60">'+
             '<output id="mlParamOut">60</output></div>'+
           '<div class="ml-legend"><span><i class="d1"></i>مركز الثقل</span><span><i class="d2"></i>ذراع العزم</span><span><i class="d3"></i>نقطة السند</span></div>'+
@@ -2115,13 +2115,18 @@ function mount(host,opts){
       if(nav){ var cs=getComputedStyle(nav);
         if(cs.position==="fixed") navH=nav.getBoundingClientRect().height+(parseFloat(cs.bottom)||0); }
     }catch(e){}
+    var wr0=host.querySelector(".ml-wrap");
+    if(wr0) wr0.classList.toggle("ml-app",navH>0);
+    var ex0=host.querySelector("#mlEx");
+    if(ex0) ex0.placeholder=(navH>0&&window.innerWidth<700)?"EXERCISE NAME":"EXERCISE NAME — BACK SQUAT";
     var below=0;
-    [".ml-scrub",".ml-legend"].forEach(function(sel){
+    [".ml-scrub",".ml-legend","#mlMusl"].forEach(function(sel){
       var e=host.querySelector(sel); if(e){ var b=e.getBoundingClientRect(); if(b.height) below+=b.height+9; }
     });
     var wrap=host.querySelector(".ml-wrap");
     if(wrap){
-      var ww=wrap.clientWidth||0;
+      var par=wrap.parentElement;
+      var ww=(par&&par.clientWidth?par.clientWidth:0)||wrap.clientWidth||0;
       wrap.classList.toggle("ml-w2",ww>=700);
       wrap.classList.toggle("ml-w3",ww>=1080);
       wrap.classList.toggle("ml-w4",ww>=1400);
@@ -2133,6 +2138,15 @@ function mount(host,opts){
     var cap=room-above-below-14;
     var h=Math.max(150,Math.min(natural,cap));
     box.style.height=h.toFixed(0)+"px";
+    /* one growth pass: whatever the tool's own bottom leaves unused above the tab bar goes
+       back into the stage, so a short list of muscles does not leave the figure small. */
+    if(h<natural-1){
+      try{
+        var btm=wrap?wrap.getBoundingClientRect().bottom:0;
+        var slack=vh-navH-8-btm;
+        if(slack>4&&btm>0){ h=Math.min(natural,h+slack-2); box.style.height=h.toFixed(0)+"px"; }
+      }catch(e){}
+    }
     ui.svg.style.height="100%"; ui.svg.style.width="100%";
     TXTSC=(h<natural-1)?Math.min(1.7,Math.pow(natural/h,0.6)):1;
     /* a stage this small cannot carry readable moment labels: the numbers stay in the
@@ -2432,8 +2446,8 @@ function mount(host,opts){
     var pr=(mus.p||[]).map(musName), se=(mus.s||[]).map(musName);
     if(!pr.length&&!se.length){ box.innerHTML=""; return; }
     box.innerHTML=
-      (pr.length?'<div class="ml-mrow2"><b>أساسية</b><span>'+pr.join(" · ")+'</span></div>':"")+
-      (se.length?'<div class="ml-mrow2 sec"><b>مساعدة</b><span>'+se.join(" · ")+'</span></div>':"");
+      (pr.length?'<div class="ml-mrow2"><b>أساسية</b><span>'+pr.join(" · ").toUpperCase()+'</span></div>':"")+
+      (se.length?'<div class="ml-mrow2 sec"><b>مساعدة</b><span>'+se.join(" · ").toUpperCase()+'</span></div>':"");
   }
 
   function paintSvg(){
@@ -2562,7 +2576,7 @@ function mount(host,opts){
   var playing=false;
   function play(){
     if(playing||!poseEngine(P)) return; playing=true;
-    var btn=host.querySelector("#mlPlay"); btn.textContent="❚❚";
+    var btn=host.querySelector("#mlPlay"); btn.classList.add("is-playing");
     var prm=poseEngine(P).param, from=+host.querySelector("#mlParam").value;
     var mid=prm.key==="lean"?Math.max(from,70):(prm.key==="joint"?90:Math.min(100,Math.max(from,70)));
     var seq=[prm.min,mid,from], dur=[800,900,600], idx=0, t0=null, cur=from;
@@ -2574,7 +2588,7 @@ function mount(host,opts){
       else if(prm.key==="pull") S.pull=v; else if(prm.key==="joint") S.joint=v; else S.depth=v;
       render();
       if(kk<1) requestAnimationFrame(step);
-      else{ idx++; t0=null; if(idx<seq.length) requestAnimationFrame(step); else{ playing=false; btn.textContent="▶"; } }
+      else{ idx++; t0=null; if(idx<seq.length) requestAnimationFrame(step); else{ playing=false; btn.classList.remove("is-playing"); } }
     }
     requestAnimationFrame(step);
   }
@@ -2585,3 +2599,5 @@ function mount(host,opts){
 
 window.MOFITMotion={PATTERNS:PATTERNS,POSES:POSE_LIST,EX_POSE:EX_POSE,classify:classify,geom:geom,solve:solve,diagnose:diagnose,mount:mount,SEG:SEG,poseMuscles:poseMuscles};
 })();
+
+;

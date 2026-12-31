@@ -42,6 +42,12 @@
   background:linear-gradient(150deg,rgba(255,107,26,.22),rgba(255,107,26,.06));color:var(--c-acc2);
   font-size:13px;cursor:pointer;display:grid;place-items:center}
 .ml-play:active{transform:scale(.95)}
+.ml-play .pp{width:17px;height:17px;display:block;fill:#FF6B1A;stroke:none}
+.ml-play .i-pause{display:none}
+.ml-play.is-playing .i-play{display:none}
+.ml-play.is-playing .i-pause{display:block}
+.ml-wrap.ml-app .ml-play{background:#231407;border:1px solid rgba(255,107,26,.45)}
+.ml-wrap.ml-app .ml-play .pp{fill:#FF9A4D}
 .ml-scrub input{flex:1;min-width:0}
 .ml-scrub output{flex:none;min-width:42px;text-align:center;font-family:'Outfit',sans-serif;
   font-weight:800;font-size:13px;color:var(--c-acc2);direction:ltr}
@@ -131,5 +137,21 @@
   letter-spacing:.04em;direction:ltr;text-align:left;flex:1}
 .ml-mrow2.sec b{color:#B7E4FB;background:rgba(125,211,252,.10);border-color:rgba(125,211,252,.26)}
 .ml-mrow2.sec span{color:#9FB2C9}
+.ml-mrow2 span{text-transform:uppercase}
 .ml-tot bdi{font-family:'Outfit',sans-serif;font-weight:700;color:#C9D6E6;font-variant-numeric:tabular-nums}
 .ml-mrow{grid-template-columns:66px 1fr 62px}
+
+/* inside the app the screen belongs to the app header and the tab bar, so the tool's own
+   heading and picker share one row: the kicker names the tool, the field names the movement,
+   and the sentence that says what the tool is for is not repeated on a phone. */
+.ml-wrap.ml-app:not(.ml-w2) .ml-top{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.ml-wrap.ml-app:not(.ml-w2) .ml-brand{flex:none;min-width:0}
+.ml-wrap.ml-app:not(.ml-w2) .ml-brand .ml-title{display:none}
+.ml-wrap.ml-app:not(.ml-w2) .ml-eyebrow{margin:0;font-size:9.5px;letter-spacing:.12em;white-space:nowrap}
+.ml-wrap.ml-app:not(.ml-w2) .ml-pick{flex:1 1 auto;min-width:0;margin-bottom:0;gap:2px}
+.ml-wrap.ml-app:not(.ml-w2) .ml-exinp{padding:7px 10px;font-size:12px;border-radius:10px}
+.ml-wrap.ml-app:not(.ml-w2) .ml-exout{min-height:0;font-size:10px;line-height:1.45}
+.ml-wrap.ml-app:not(.ml-w2) .ml-exout:empty{display:none}
+.ml-wrap.ml-app .ml-svgbox{min-height:0}
+.ml-wrap.ml-app:not(.ml-w2) .ml-musl{margin-top:7px;gap:4px}
+.ml-wrap.ml-app:not(.ml-w2) .ml-mrow2{font-size:10px;line-height:1.45}
