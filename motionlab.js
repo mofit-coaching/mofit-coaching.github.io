@@ -1065,6 +1065,21 @@ function mount(host,opts){
   buildSvg();
   wire();
   render();
+  /* opened from an exercise in the app: classify that name and switch to its pattern,
+     so the picker and the figure land on the movement the person tapped */
+  if(opts.exercise){
+    var exn=String(opts.exercise);
+    var exinp=host.querySelector("#mlEx"), exout=host.querySelector("#mlExOut");
+    if(exinp) exinp.value=exn;
+    var exc=classify(exn);
+    if(exc.modelled){
+      if(exout) exout.innerHTML='<span class="ml-ok">✓ '+esc(exc.pattern)+'</span> <span class="ml-hint">اتعرف من «'+esc(exc.hint||"")+'»'+(exc.machine?' · ماكينة':'')+'</span>';
+      switchTo(exc.pattern,exc.variant||{},exc);
+    }else{
+      if(exout) exout.innerHTML='<span class="ml-no">مش متغطّى</span> <span class="ml-hint">'+esc(exc.why)+'</span>';
+      cls=exc; P=null; render();
+    }
+  }
   /* no saved height: ask for it before anything else, because the height is what
      sets the femur, tibia and torso lengths every number downstream depends on */
   if(!(opts.measured&&opts.measured.heightCm)){

@@ -310,7 +310,7 @@ function render(){
   }catch(e){}
   renderTop();
   $("#nav").innerHTML=tabs().map(([k,l])=>`<button data-tab="${k}" class="${S.tab===k?"on":""}">${ICON[k]}<span>${l}</span></button>`).join("");
-  $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>{ S.tab=b.dataset.tab; render(); window.scrollTo(0,0); });
+  $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>{ S.tab=b.dataset.tab; if(S.tab==="motion") S.motionEx=null; render(); window.scrollTo(0,0); });
   const m=$("#main"); m.innerHTML="";
   if(S.me.role==="coach" && S.client){
     const bar=document.createElement("div"); bar.className="coachbar";
@@ -506,7 +506,7 @@ async function viewTrain(el){
     const nSets=modeSets(weekSets(ex,p,S.week)), restS=modeRest(ex.rest_sec||90), alt=altChoice(ex.id), hint=progressionHint(ex,[...Array(ex.sets)].map((_,i)=>get(ex.id,S.week-1,i+1)).filter(Boolean),deload);
     const mus=muscleOf(ex.name); box.style.setProperty("--mc",mColor(mus));
     box.innerHTML=`<div class="ex-h"><div class="ex-n">${idx+1}</div><div class="ex-t">${mus!=="أخرى"?mChip(mus):""}<b data-vid>${esc(alt||ex.name)}</b>${alt?`<small style="display:block;color:#FDBA74;font-size:.7rem">بديل لـ ${esc(ex.name)}</small>`:""}
-        <div class="ex-tags"><span class="pill glass">🎯 ${nSets}×${esc(ex.target_reps||"—")}</span>${deload?`<span class="pill glass">RIR 3-4</span>`:ex.target_rir?`<span class="pill glass">RIR ${esc(modeRir(ex.target_rir))}</span>`:""}<button class="pill glass" data-alt style="border:0;cursor:pointer">⇄ بديل</button><button class="pill glass" data-hist style="border:0;cursor:pointer">📈 السجل</button><button class="pill glass" data-exdb style="border:0;cursor:pointer" title="صور وشرح الأداء">📸 الأداء</button><button class="pill glass" data-why style="border:0;cursor:pointer" title="ليه التمرين ده في برنامجك">📚 ليه؟</button><button class="pill glass" data-pain style="border:0;cursor:pointer" title="حاسس بألم؟">🤕</button>${ex.rest_sec?`<span class="pill glass">⏱ ${restS}ث</span>`:""}${ex.tempo?`<span class="pill glass">🕒 ${esc(ex.tempo)}</span>`:""}<span class="pill acc" data-best></span></div></div>
+        <div class="ex-tags"><span class="pill glass">🎯 ${nSets}×${esc(ex.target_reps||"—")}</span>${deload?`<span class="pill glass">RIR 3-4</span>`:ex.target_rir?`<span class="pill glass">RIR ${esc(modeRir(ex.target_rir))}</span>`:""}<button class="pill glass" data-alt style="border:0;cursor:pointer">⇄ بديل</button><button class="pill glass" data-hist style="border:0;cursor:pointer">📈 السجل</button><button class="pill glass" data-exdb style="border:0;cursor:pointer" title="صور وشرح الأداء">📸 الأداء</button><button class="pill glass" data-motion style="border:0;cursor:pointer" title="شوف الحركة على جسمك">🧭 الحركة</button><button class="pill glass" data-why style="border:0;cursor:pointer" title="ليه التمرين ده في برنامجك">📚 ليه؟</button><button class="pill glass" data-pain style="border:0;cursor:pointer" title="حاسس بألم؟">🤕</button>${ex.rest_sec?`<span class="pill glass">⏱ ${restS}ث</span>`:""}${ex.tempo?`<span class="pill glass">🕒 ${esc(ex.tempo)}</span>`:""}<span class="pill acc" data-best></span></div></div>
         ${vid?`<button class="play" data-vid title="شاهد الأداء الصحيح">${ICON.play}</button>`:""}</div>
       <div class="ex-b">${hint?`<div class="prog ${hint.kind}">${hint.text}</div>`:""}${ex.tempo?tempoBlocks(ex.tempo):""}${ex.notes?`<p class="hint" style="margin:0 0 8px">📝 ${esc(ex.notes)}</p>`:""}${deload?"":idx===firstC?warmupHTML(hint?.w||prevW(ex)):firstOfM[idx]?feederHTML(hint?.w||prevW(ex),mus):""}
         <div class="set-head"><span>#</span><span>العدات</span><span>الوزن كجم</span><span>RIR</span><span>فشل</span><span></span></div><div data-sets></div>
@@ -515,6 +515,7 @@ async function viewTrain(el){
     box.querySelector("[data-alt]").onclick=()=>openAlts(ex,()=>viewTrain(el));
     box.querySelector("[data-hist]").onclick=()=>openExHistory(ex);
     box.querySelector("[data-exdb]").onclick=()=>mofitExdb.open(alt||ex.name);
+    box.querySelector("[data-motion]").onclick=()=>window.openMotion(alt||ex.name);
     box.querySelector("[data-why]").onclick=()=>mofitReceipts.open(alt||ex.name);
     box.querySelector("[data-rest]").onclick=()=>startRest(restS, ex.name);
     box.querySelector("[data-pain]").onclick=()=>openPain(ex,()=>openAlts(ex,()=>viewTrain(el)));
@@ -1182,8 +1183,16 @@ async function viewMotion(el){
     el.innerHTML=`<div class="card"><div class="card-h"><div class="ic acc">🧭</div><h2>مختبر الحركة<small>بيحمّل…</small></h2></div><p class="hint">لو مفتحش، اضغط على التاب تاني.</p></div>`;
     return;
   }
-  window.MOFITMotion.mount(document.getElementById("mlHost"), { measured });
+  window.MOFITMotion.mount(document.getElementById("mlHost"), { measured, exercise: S.motionEx || null });
 }
+/* Deep link from an exercise into the simulator: the same view, with that exercise
+   already classified so the picker opens on it instead of on BACK SQUAT. */
+window.openMotion=function(name){
+  S.motionEx=name?String(name):null;
+  S.tab="motion";
+  try{ render(); }catch(e){ console.warn(e); }
+  window.scrollTo(0,0);
+};
 async function viewBody(el){
   S.bodySeg=S.bodySeg||"m";
   el.innerHTML=`<div class="seg" style="margin-bottom:14px"><button data-bs="m" class="${S.bodySeg==="m"?"on":""}">📏 القياسات</button><button data-bs="c" class="${S.bodySeg==="c"?"on":""}">📸 المتابعة الأسبوعية</button><button data-bs="p" class="${S.bodySeg==="p"?"on":""}">🎬 بوزينج</button><button data-bs="k" class="${S.bodySeg==="k"?"on":""}">🏁 بيك ويك</button></div><div id="bodyHost"></div>`;

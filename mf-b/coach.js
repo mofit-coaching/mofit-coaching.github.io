@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: coach (build 20261231-motion5) */
+/* MOFIT screen bundle: coach (build 20261231-motion6) */
 
 /* ---- lvl11.js ---- */
 ;/* MOFIT level-11 identity layer: logo A, hand-drawn icons, locked nav motion.
@@ -3026,13 +3026,14 @@ function setupProgram(el){
         <label class="f">التمبو<input data-e="tempo" placeholder="3-1-1-0" value="${esc(ex.tempo??"")}"></label></div>
       <label class="f">🎬 رابط فيديو الأداء (YouTube)<input data-e="video_url" placeholder="${lib?"✓ فيديو من المكتبة":"https://youtu.be/…"}" value="${esc(ex.video_url??"")}"></label>
       <label class="f">ملاحظات للعميل<input data-e="notes" value="${esc(ex.notes??"")}"></label>
-      <div class="row"><button class="btn sm primary" data-save aria-label="حفظ ${esc(ex.name)}">حفظ</button>${videoFor(ex)?`<button class="btn sm" data-play>▶ معاينة</button>`:""}<span class="grow"></span><button class="btn sm danger" data-del>حذف</button></div>`;
+      <div class="row"><button class="btn sm primary" data-save aria-label="حفظ ${esc(ex.name)}">حفظ</button>${videoFor(ex)?`<button class="btn sm" data-play>▶ معاينة</button>`:""}<button class="btn sm" data-motion title="شوف التمرين ده في مختبر الحركة">🧭 الحركة</button><span class="grow"></span><button class="btn sm danger" data-del>حذف</button></div>`;
     d.querySelector("[data-save]").onclick=async()=>{
       const v=k=>d.querySelector(`[data-e="${k}"]`).value.trim();
       const upd={name:(v("name")||ex.name).toUpperCase(),sets:Math.min(Math.max(num(v("sets"))||3,1),10),target_reps:v("target_reps")||null,target_rir:v("target_rir")||null,rest_sec:num(v("rest_sec")),tempo:v("tempo")||null,video_url:v("video_url")||null,notes:v("notes")||null};
       const { error } = await sb.from("program_exercises").update(upd).eq("id",ex.id); if(error) return toast(error.message); Object.assign(ex,upd); toast("✓ اتحفظ"); setupProgram(el);
     };
     d.querySelector("[data-play]")&&(d.querySelector("[data-play]").onclick=()=>openVideo(ex));
+    d.querySelector("[data-motion]").onclick=()=>window.openMotion&&window.openMotion(ex.name);
     /* Tapping the name opens the exercise library instead of the keyboard: he asked to
        pick from the whole list, and the sheet's own field still takes a custom name. */
     const nameInp=d.querySelector('[data-e="name"]');

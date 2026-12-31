@@ -16,7 +16,7 @@
 if(window.__mfSimple) return; window.__mfSimple=1;
 
 /* the four screens a beginner actually needs, in plain Egyptian Arabic */
-const SIMPLE_TABS=[["home","النهارده"],["train","تمريني"],["food","أكلي"],["habits","يومي"],["body","قياساتي"]];
+const SIMPLE_TABS=[["home","النهارده"],["train","تمريني"],["food","أكلي"],["habits","يومي"],["body","قياساتي"],["motion","الحركة"]];
 
 /* what simple mode hides, per screen. Everything else stays exactly where it is. */
 const HIDE={
