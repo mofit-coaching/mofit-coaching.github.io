@@ -83,6 +83,8 @@ function boot(){
 function start(measured){
   var host=document.getElementById("mlHost");
   window.MOFITMotion.mount(host,{measured:measured,state:params()});
+  var ex=new URLSearchParams(location.search).get("ex");
+  if(ex){ var inp=document.getElementById("mlEx"); inp.value=ex; inp.dispatchEvent(new Event("input",{bubbles:true})); }
   var foot=document.createElement("p");
   foot.style.cssText="text-align:center;font-size:10px;color:#4C5970;margin:14px 0 0;font-family:'Saira Extra Condensed',sans-serif;letter-spacing:.14em";
   foot.textContent="MOTION LAB · PREVIEW · MO FIT";

@@ -106,9 +106,3 @@
 .ml-need label{display:flex;align-items:center;gap:6px;font-weight:700;color:#FFD9A3}
 .ml-need input{width:74px;background:#0C1421;border:1px solid rgba(255,179,71,.45);border-radius:10px;
   padding:7px 9px;color:#EAF0FA;font:800 14px/1 'Outfit',sans-serif;text-align:center;direction:ltr}
-
-/* the app's typo pass gives every #main h1 the display hero size (clamp 2.4–4.6rem
-   at line-height .9), which clips the tool's heading. Inside the tool it is a card
-   title, so it keeps its own scale. */
-html.ii #main .ml-wrap h1.ty-hero{font-size:1.3rem!important;line-height:1.4!important;letter-spacing:0!important;max-width:100%;background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;-webkit-text-fill-color:currentColor!important;color:inherit!important}
-html.ii #main .ml-wrap .ty-hero::after{content:none!important}
