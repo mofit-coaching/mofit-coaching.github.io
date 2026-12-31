@@ -205,7 +205,7 @@ html.mf80 .stat,
 html.mf80 .step,
 html.mf80 .whycard,
 html.mf80 .lnk,
-html.mf80 .plan,
+html.mf80 .plan:not(.item),
 html.mf80 .alert-row,
 html.mf80 .daycard{
   position:relative !important;
