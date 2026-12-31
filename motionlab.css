@@ -120,7 +120,6 @@
   -webkit-text-fill-color:currentColor!important; color:inherit!important;
   padding:0!important; margin:4px 0 8px!important; white-space:normal!important; overflow:visible!important;
 }
-#main .ml-wrap .ml-eyebrow{color:inherit!important;opacity:.6}
 
 /* ---------------------------------------------------------------------
    Light theme, in the app. The tool was drawn for its own dark page, so the
@@ -129,7 +128,7 @@
    under the app's own dark theme, which is how the rest of the app switches.
    --------------------------------------------------------------------- */
 #main .ml-wrap{background:none}
-#main .ml-wrap .ml-eyebrow{color:#7A6A54}
+#main .ml-wrap .ml-eyebrow{color:#7A6A54!important;opacity:1!important}
 #main .ml-wrap .ml-exinp{background:#fff;border-color:rgba(20,17,13,.18);color:#14110D}
 #main .ml-wrap .ml-exinp::placeholder{color:#8A8071}
 #main .ml-wrap .ml-ok{color:#1B6B3A}
@@ -139,7 +138,7 @@
 #main .ml-wrap .ml-need span{color:#6E6353}
 @media (prefers-color-scheme: dark){
   #main .ml-wrap{background:radial-gradient(120% 70% at 50% 0,#0D1626 0,#080D18 60%,#05080F 100%)}
-  #main .ml-wrap .ml-eyebrow{color:rgba(125,211,252,.72)}
+  #main .ml-wrap .ml-eyebrow{color:rgba(125,211,252,.72)!important;opacity:1!important}
   #main .ml-wrap .ml-exinp{background:#0C1421;border-color:rgba(140,160,190,.16);color:#EAF0FA}
   #main .ml-wrap .ml-exinp::placeholder{color:#5A6880}
   #main .ml-wrap .ml-ok{color:#B7F7CB}
