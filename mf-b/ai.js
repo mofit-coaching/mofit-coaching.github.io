@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: ai (build 20261231-navlabel2) */
+/* MOFIT screen bundle: ai (build 20261231-navlabel3) */
 
 /* ---- aichat.js ---- */
 ;/* ======================================================================
