@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: motion (build 20261231-motion1) */
+/* MOFIT screen bundle: motion (build 20261231-motion2) */
 
 /* ---- motionlab.js ---- */
 ;/* ======================================================================

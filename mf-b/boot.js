@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: boot (build 20261231-motion1) */
+/* MOFIT screen bundle: boot (build 20261231-motion2) */
 
 /* ---- mf-v11.js ---- */
 ;/* ======================================================================
@@ -5037,6 +5037,8 @@ async function viewHabits(el){
 /* ======================================================================
    BODY
    ====================================================================== */
+/* the motion tab's icon: a standing figure, drawn like the rest of the set */
+ICON.motion='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.4" r="2"/><path d="M12 6.6v5.4M12 12l-3.4 4.6M12 12l3.6 2.6 1.6 3.4M8.6 8.4l3.4 1.6 3.6-1.6"/></svg>';
 /* MOTION LAB — the biomechanics tool, as its own screen. The engine owns
    everything inside the host; this only hands it the client's own body: the
    height on the profile and the newest recorded weight. Height null is fine —
