@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080D18">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>مختبر الحركة | MO FIT</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="motionlab.css">
+</head>
+<body style="margin:0;background:#080D18">
+
+<div id="mlHost"></div>
+
+<script>
+/* ---------------------------------------------------------------------
+   MOTION LAB — preview page.
+   Same origin as the app, so it can read the session the app already has
+   in localStorage and pull this person's own height and measurements from
+   the same Supabase tables مخطط جسمك is built from (profiles.height_cm and
+   the newest body_logs row). No session, no problem: the tool runs on
+   editable defaults.
+   --------------------------------------------------------------------- */
+(function(){
+var URL_="https://bqxyyrmtufureewxneoe.supabase.co";
+var KEY="sb_publishable_Z6LXvxb2BtSRhCzSkAoFfA_jtd9wiBh";
+
+function token(){
+  try{
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i);
+      if(!/^sb-.*-auth-token$/.test(k)) continue;
+      var o=JSON.parse(localStorage.getItem(k)||"{}");
+      var t=o.access_token||(o.currentSession&&o.currentSession.access_token);
+      var u=(o.user&&o.user.id)||(o.currentSession&&o.currentSession.user&&o.currentSession.user.id);
+      if(t&&u) return {token:t,uid:u};
+    }
+  }catch(e){}
+  return null;
+}
+function get(path,t){
+  return fetch(URL_+"/rest/v1/"+path,{headers:{apikey:KEY,Authorization:"Bearer "+t}})
+    .then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; });
+}
+function params(){
+  var q={}, s=location.search.replace(/^\?/,"");
+  if(!s) return null;
+  var map={d:"depth",b:"loadDist",k:"kneePastToe",w:"wedge",a:"ankleLimit",st:"stance",bar:"bar",kg:"weightKg",h:"heightCm",f:"femurR",t:"tibiaR"};
+  s.split("&").forEach(function(kv){
+    var p=kv.split("=");
+    if(!map[p[0]]||p[1]==null||p[1]==="") return;
+    q[map[p[0]]]=(map[p[0]]==="kneePastToe")?(p[1]==="1"?1:0):(+p[1]);
+  });
+  return q;
+}
+function boot(){
+  var host=document.getElementById("mlHost");
+  if(!window.MOFITMotion){ host.textContent="الملف مش محمّل."; return; }
+  var sess=token();
+  if(!sess){ start(null); return; }
+  Promise.all([
+    get("profiles?select=height_cm,full_name&id=eq."+sess.uid,sess.token),
+    get("body_logs?select=weight,chest,waist,hips,thigh_r,thigh_l,bodyfat,week&client_id=eq."+sess.uid+"&order=week.desc&limit=1",sess.token)
+  ]).then(function(res){
+    var p=(res[0]&&res[0][0])||null, b=(res[1]&&res[1][0])||null;
+    var m=null;
+    if((p&&p.height_cm)||(b&&b.weight)){
+      m={
+        heightCm: p&&p.height_cm?+p.height_cm:null,
+        weightKg: b&&b.weight?+b.weight:null,
+        name: p&&p.full_name?String(p.full_name).split(" ")[0]:null,
+        girth: b?{chest:b.chest,waist:b.waist,hips:b.hips,thigh:b.thigh_r||b.thigh_l,bf:b.bodyfat}:null
+      };
+    }
+    start(m);
+  });
+}
+function start(measured){
+  var host=document.getElementById("mlHost");
+  window.MOFITMotion.mount(host,{measured:measured,state:params()});
+  var foot=document.createElement("p");
+  foot.style.cssText="text-align:center;font-size:10px;color:#4C5970;margin:14px 0 0;font-family:'Saira Extra Condensed',sans-serif;letter-spacing:.14em";
+  foot.textContent="MOTION LAB · PREVIEW · MO FIT";
+  host.appendChild(foot);
+}
+if(document.readyState==="complete") boot();
+else window.addEventListener("load",boot);
+})();
+</script>
+<script src="motionlab.js"></script>
+</body>
+</html>

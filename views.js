@@ -277,7 +277,7 @@ async function reloadPlan(){
 async function refreshClient(){ const { data } = await sb.from("profiles").select("*").eq("id",S.client.id).single(); const tab=S.tab, day=S.day, wk=S.week; await openClient(data); S.tab=tab; S.day=day; S.week=wk; }
 function tabs(){
   if(S.me.role==="coach" && !S.client) return [["clients","العملاء"],["refs","المراجع"],["videos","التمارين"],["foods","الأطعمة"]];
-  const t=[["home","الرئيسية"],["train","التمرين"],["food","التغذية"],["habits","العادات"],["body","التقدم"],["form","الفورم"]];
+  const t=[["home","الرئيسية"],["train","التمرين"],["food","التغذية"],["habits","العادات"],["body","التقدم"],["form","الفورم"],["motion","الحركة"]];
   if(S.me.role!=="coach" && S.supps?.length) t.push(["supps","المكملات"]);
   if(S.me.role==="coach") t.push(["setup","التحكم"]);
   if(S.me.role!=="coach" && S.aiOn) t.push(["ai","المساعد"]);
@@ -319,7 +319,7 @@ function render(){
     m.appendChild(bar);
   }
   const host=document.createElement("div"); m.appendChild(host);
-  try{ const r=({home:window.viewHome,train:window.viewTrain,food:window.viewFood,habits:window.viewHabits,body:window.viewBody,form:window.viewFormLab,setup:window.viewSetup,supps:window.viewSupps,clients:window.viewClients,refs:window.viewRefs,videos:window.viewVideos,foods:window.viewFoods,ai:window.viewAiChat}[S.tab]||viewHome)(host); if(r&&r.catch) r.catch(e=>{ console.warn(e); waitCard(host,n=>{ window.__rn=n; render(); },window.__rn||0); }); }catch(e){ console.warn(e); waitCard(host,n=>{ window.__rn=n; render(); },window.__rn||0); }
+  try{ const r=({home:window.viewHome,train:window.viewTrain,food:window.viewFood,habits:window.viewHabits,body:window.viewBody,form:window.viewFormLab,motion:window.viewMotion,setup:window.viewSetup,supps:window.viewSupps,clients:window.viewClients,refs:window.viewRefs,videos:window.viewVideos,foods:window.viewFoods,ai:window.viewAiChat}[S.tab]||viewHome)(host); if(r&&r.catch) r.catch(e=>{ console.warn(e); waitCard(host,n=>{ window.__rn=n; render(); },window.__rn||0); }); }catch(e){ console.warn(e); waitCard(host,n=>{ window.__rn=n; render(); },window.__rn||0); }
 }
 
 /* ======================================================================
@@ -1161,6 +1161,27 @@ async function viewHabits(el){
 /* ======================================================================
    BODY
    ====================================================================== */
+/* MOTION LAB — the biomechanics tool, as its own screen. The engine owns
+   everything inside the host; this only hands it the client's own body: the
+   height on the profile and the newest recorded weight. Height null is fine —
+   the tool asks for it itself rather than assuming one. */
+async function viewMotion(el){
+  const p=S.client||S.me||{};
+  el.innerHTML=`<div id="mlHost"></div>`;
+  const measured={ heightCm:null, weightKg:null };
+  try{ const h=+(p&&p.height_cm); if(h>0) measured.heightCm=h; }catch(e){}
+  try{
+    if(p&&p.id){
+      const { data }=await sb.from("body_logs").select("weight,log_date").eq("client_id",p.id).not("weight","is",null).order("log_date",{ascending:false}).limit(1);
+      const r=data&&data[0]; if(r&&+r.weight>0) measured.weightKg=+r.weight;
+    }
+  }catch(e){}
+  if(!window.MOFITMotion||typeof window.MOFITMotion.mount!=="function"){
+    el.innerHTML=`<div class="card"><div class="card-h"><div class="ic acc">🧭</div><h2>مختبر الحركة<small>بيحمّل…</small></h2></div><p class="hint">لو مفتحش، اضغط على التاب تاني.</p></div>`;
+    return;
+  }
+  window.MOFITMotion.mount(document.getElementById("mlHost"), { measured });
+}
 async function viewBody(el){
   S.bodySeg=S.bodySeg||"m";
   el.innerHTML=`<div class="seg" style="margin-bottom:14px"><button data-bs="m" class="${S.bodySeg==="m"?"on":""}">📏 القياسات</button><button data-bs="c" class="${S.bodySeg==="c"?"on":""}">📸 المتابعة الأسبوعية</button><button data-bs="p" class="${S.bodySeg==="p"?"on":""}">🎬 بوزينج</button><button data-bs="k" class="${S.bodySeg==="k"?"on":""}">🏁 بيك ويك</button></div><div id="bodyHost"></div>`;
