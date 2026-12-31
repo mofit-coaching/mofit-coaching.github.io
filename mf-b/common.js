@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: common (build 20261231-homefold1) */
+/* MOFIT screen bundle: common (build 20261231-homefold2) */
 
 /* ---- alive.js ---- */
 ;(()=>{function ready(){document.querySelectorAll('.login-art .logo-big').forEach(e=>{function mount(){if(e.querySelector(':scope > .mf-m'))return;['aura','m','f','t'].forEach(n=>{let s=document.createElement('span');s.className='mf-'+n;s.setAttribute('aria-hidden','true');e.append(s)});e.classList.add('mf-alive')}new MutationObserver(mount).observe(e,{childList:true});mount()})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);else ready()})();
@@ -13,7 +13,7 @@
    shell is worse than showing a stale page, and a blank screen after a theme
    change is the worst possible moment for it. */
 (function(){
-  var BUILD="20261231-homefold1";
+  var BUILD="20261231-homefold2";
   window.MOFIT_BUILD=BUILD;
   function stamp(){
     if(document.getElementById("mfBuild")||!document.body) return;
@@ -9010,19 +9010,23 @@ function foldHome(host,d){
     more.type="button"; more.className="mf-more"; more.textContent="شوف باقي يومك";
     more.onclick=()=>{
       host.dataset.mfExpanded="1";
-      if(host._mfFoldT){ clearInterval(host._mfFoldT); host._mfFoldT=null; }
+      if(host._mfFoldObs){ host._mfFoldObs.disconnect(); host._mfFoldObs=null; }
       host.querySelectorAll('[data-mf-fold="1"]').forEach(el=>{ el.style.display=""; delete el.dataset.mfFold; });
       more.remove();
     };
     d.appendChild(more);
   }
-  if(!host._mfFoldT){
-    let n=0;
-    host._mfFoldT=setInterval(()=>{
-      n++;
-      if(host.dataset.mfExpanded==="1"||n>8||!document.body.contains(host)){ clearInterval(host._mfFoldT); host._mfFoldT=null; return; }
+  /* keep folding for as long as cards are still landing, so a cold sign-in and a
+     warm tab round-trip end on the same screen */
+  if(!host._mfFoldObs){
+    host._mfFoldObs=new MutationObserver(()=>{
+      if(!document.body.contains(host)||host.dataset.mfExpanded==="1"){
+        if(host._mfFoldObs){ host._mfFoldObs.disconnect(); host._mfFoldObs=null; }
+        return;
+      }
       foldHome(host,d);
-    },350);
+    });
+    host._mfFoldObs.observe(host,{childList:true});
   }
 }
 

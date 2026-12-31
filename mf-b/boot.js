@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: boot (build 20261231-homefold1) */
+/* MOFIT screen bundle: boot (build 20261231-homefold2) */
 
 /* ---- mf-v11.js ---- */
 ;/* ======================================================================
