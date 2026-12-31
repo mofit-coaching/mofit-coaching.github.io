@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: common (build 20261231-homefold2) */
+/* MOFIT screen bundle: common (build 20261231-homefold3) */
 
 /* ---- alive.js ---- */
 ;(()=>{function ready(){document.querySelectorAll('.login-art .logo-big').forEach(e=>{function mount(){if(e.querySelector(':scope > .mf-m'))return;['aura','m','f','t'].forEach(n=>{let s=document.createElement('span');s.className='mf-'+n;s.setAttribute('aria-hidden','true');e.append(s)});e.classList.add('mf-alive')}new MutationObserver(mount).observe(e,{childList:true});mount()})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready);else ready()})();
@@ -13,7 +13,7 @@
    shell is worse than showing a stale page, and a blank screen after a theme
    change is the worst possible moment for it. */
 (function(){
-  var BUILD="20261231-homefold2";
+  var BUILD="20261231-homefold3";
   window.MOFIT_BUILD=BUILD;
   function stamp(){
     if(document.getElementById("mfBuild")||!document.body) return;
@@ -9003,7 +9003,7 @@ function paint(){
 function foldHome(host,d){
   if(!host||!d||host.dataset.mfExpanded==="1") return;
   const keep=[d];
-  [...host.children].forEach(el=>{ if(keep.indexOf(el)<0&&el.dataset.mfFold!=="1"){ el.dataset.mfFold="1"; el.style.display="none"; } });
+  [...host.children].forEach(el=>{ if(keep.indexOf(el)<0&&(el.dataset.mfFold!=="1"||el.style.display!=="none")){ el.dataset.mfFold="1"; el.style.display="none"; } });
   let more=d.querySelector(".mf-more");
   if(!more){
     more=document.createElement("button");
@@ -9026,7 +9026,7 @@ function foldHome(host,d){
       }
       foldHome(host,d);
     });
-    host._mfFoldObs.observe(host,{childList:true});
+    host._mfFoldObs.observe(host,{childList:true,subtree:true,attributes:true,attributeFilter:["style"]});
   }
 }
 

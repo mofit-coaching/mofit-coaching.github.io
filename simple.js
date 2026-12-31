@@ -134,7 +134,7 @@ function paint(){
 function foldHome(host,d){
   if(!host||!d||host.dataset.mfExpanded==="1") return;
   const keep=[d];
-  [...host.children].forEach(el=>{ if(keep.indexOf(el)<0&&el.dataset.mfFold!=="1"){ el.dataset.mfFold="1"; el.style.display="none"; } });
+  [...host.children].forEach(el=>{ if(keep.indexOf(el)<0&&(el.dataset.mfFold!=="1"||el.style.display!=="none")){ el.dataset.mfFold="1"; el.style.display="none"; } });
   let more=d.querySelector(".mf-more");
   if(!more){
     more=document.createElement("button");
@@ -157,7 +157,7 @@ function foldHome(host,d){
       }
       foldHome(host,d);
     });
-    host._mfFoldObs.observe(host,{childList:true});
+    host._mfFoldObs.observe(host,{childList:true,subtree:true,attributes:true,attributeFilter:["style"]});
   }
 }
 
