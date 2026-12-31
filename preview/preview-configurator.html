@@ -1,0 +1,22 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MO FIT — معاينة: ابني تحولك</title>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="brand.css">
+<style>body{padding:0 0 40px}#plansBox{padding:0 14px}</style></head><body>
+<div class="topbar" style="display:flex;align-items:center;gap:10px;padding:14px 16px;background:#fff;border-bottom:1px solid var(--soft);position:sticky;top:0;z-index:5">
+  <b style="font-family:var(--disp);font-size:1.2rem">MO <span style="color:var(--acc)">FIT</span></b>
+  <span class="muted" style="font-size:.8rem">الأسعار</span>
+</div>
+<div id="plansBox" style="padding-top:16px"></div>
+<script>
+  window.$=function(s){return document.querySelector(s)};
+  window.esc=function(v){return String(v==null?"":v)};
+  window.fmt=function(v,d){return (v==null||isNaN(v))?"—":(+v).toLocaleString("en-US",{maximumFractionDigits:d||0})};
+  window.cacheGet=function(){return null}; window.cacheSet=function(){};
+  window.toast=function(){};
+  window.sb={from:function(){var q={select:function(){return q},order:function(){return q},eq:function(){return q},then:function(r){r({data:window.PLAN_DEFAULTS||[],error:null})}};return q}};
+</script>
+<script src="prices.js"></script>
+<script>window.PLAN_DEFAULTS=PLAN_DEFAULTS;</script>
+<script src="configurator.js"></script>
+<script>drawPublicPlans();</script>
+</body></html>

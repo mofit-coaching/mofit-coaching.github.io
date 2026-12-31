@@ -1,0 +1,124 @@
+[
+{
+"source": "Nestlé MENA",
+"source_url": "https://www.nestlegoodnest.com/mena/en/products/nestle-desserts/nestle-sweetened-condensed-milk-370g",
+"panel_source": "Nestlé MENA – موقع المنتجات (القيم لكل ١٠٠ جم)",
+"barcode": null,
+"name": "حليب مكثف محلى نستله 370 جم",
+"brand": "نستله",
+"category": "بيض وألبان",
+"unit": "جم",
+"package_g": 370,
+"additives": [],
+"values": {
+"kcal": 322.0,
+"protein": 7.5,
+"sugar_g": 55.0,
+"fat": 8.0,
+"fiber_g": 0.0,
+"sodium_mg": 100.0
+}
+},
+{
+"source": "Nestlé MENA",
+"source_url": "https://www.nestlegoodnest.com/mena/en/products/nestle-desserts/nestle-caramelized-sweetened-condensed-milk-397g",
+"panel_source": "Nestlé MENA – موقع المنتجات (القيم لكل ١٠٠ جم)",
+"barcode": null,
+"name": "حليب مكثف محلى بالكراميل نستله 397 جم",
+"brand": "نستله",
+"category": "بيض وألبان",
+"unit": "جم",
+"package_g": 397,
+"additives": [],
+"values": {
+"kcal": 301.0,
+"protein": 5.6,
+"sugar_g": 55.8,
+"fat": 6.0,
+"fiber_g": 0.0,
+"sodium_mg": 80.0
+}
+},
+{
+"source": "Nestlé MENA",
+"source_url": "https://www.nestlegoodnest.com/mena/en/products/nestle-desserts/nestle-sweetened-condensed-milk-90g",
+"panel_source": "Nestlé MENA – موقع المنتجات (القيم لكل ١٠٠ جم)",
+"barcode": null,
+"name": "حليب مكثف محلى نستله 90 جم",
+"brand": "نستله",
+"category": "بيض وألبان",
+"unit": "جم",
+"package_g": 90,
+"additives": [],
+"values": {
+"kcal": 293.0,
+"protein": 6.2,
+"sugar_g": 50.8,
+"fat": 7.2,
+"fiber_g": 0.0,
+"sodium_mg": 80.0
+}
+},
+{
+"source": "Nestlé MENA",
+"source_url": "https://www.nestlegoodnest.com/mena/en/products/nestle-desserts/nestle-cream-160g",
+"panel_source": "Nestlé MENA – موقع المنتجات (القيم لكل ١٠٠ جم)",
+"barcode": null,
+"name": "كريمة نستله 160 جم",
+"brand": "نستله",
+"category": "بيض وألبان",
+"unit": "جم",
+"package_g": 160,
+"additives": [],
+"values": {
+"kcal": 236.0,
+"protein": 2.6,
+"sugar_g": 4.0,
+"fat": 23.1,
+"fiber_g": 0.3,
+"sodium_mg": 80.0
+}
+},
+{
+"source": "Nestlé MENA",
+"source_url": "https://www.nestlegoodnest.com/mena/en/products/nestle-desserts/nestle-sweetened-condensed-milk-fat-free-405g",
+"panel_source": "Nestlé MENA – موقع المنتجات (القيم لكل ١٠٠ جم)",
+"barcode": null,
+"name": "حليب مكثف محلى نستله خالي الدسم 405 جم",
+"brand": "نستله",
+"category": "بيض وألبان",
+"unit": "جم",
+"package_g": 405,
+"additives": [],
+"values": {
+"kcal": 279.0,
+"protein": 8.3,
+"sugar_g": 60.9,
+"fat": 0.2,
+"fiber_g": 0.0,
+"sodium_mg": 110.0
+}
+},
+{
+"source": "Nestlé MENA",
+"source_url": "https://www.nestlegoodnest.com/mena/en/products/solis/solis-fried-tomato-sauce",
+"panel_source": "Nestlé MENA – موقع المنتجات (القيم لكل ١٠٠ جم)",
+"barcode": null,
+"name": "صلصة طماطم مقلية سوليس",
+"brand": "سوليس",
+"category": "صوصات وإضافات",
+"unit": "جم",
+"package_g": null,
+"additives": [],
+"values": {
+"kcal": 72.0,
+"protein": 1.2,
+"carbs": 9.1,
+"sugar_g": 6.2,
+"sat_fat_g": 0.4,
+"fat": 3.1,
+"fiber_g": 1.3,
+"salt_g": 0.91
+}
+}
+]

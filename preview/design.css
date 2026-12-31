@@ -1,0 +1,231 @@
+/* Mofit identity layer (loads after styles.css). Display font: Alexandria. Keeps all existing motion. */
+:root{--disp:"Anton","Noto Kufi Arabic","Cairo",system-ui,sans-serif}
+.hello h1,.card.dark .card-h h2,.wu-title,.onb h3,.ex-n,.stat .v,.lift .num,.mlg-r b,.wu-n{font-family:var(--disp);font-weight:800;font-synthesis-weight:none;letter-spacing:0}
+.hello h1{font-size:1.5rem;line-height:1.35}
+.stat .v,.lift .num{font-weight:800}
+/* signature wordmark v2: dumbbell-M tile + Anton wordmark. Display fonts: Anton (Latin, numerals) + Noto Kufi Arabic */
+.logo,.logo-big{display:inline-flex;align-items:center;line-height:1;letter-spacing:0!important;padding-inline-end:0!important;-webkit-text-fill-color:currentColor!important;color:#fff}
+.logo b,.logo-big b{all:unset}
+.wm2{display:inline-flex;align-items:center;gap:.38em;direction:ltr}
+.wm-ic{height:1.75em;width:1.75em;flex:none;overflow:visible;filter:drop-shadow(0 6px 14px rgba(255,107,26,.45))}
+.wm-t{font-family:"Anton","Archivo",sans-serif;font-weight:400;font-synthesis:none;font-size:1.25em;letter-spacing:.07em;line-height:1;color:#fff}
+.logo-big{font-size:2.6rem}
+.logo-big .wm-ic{height:1.9em;width:1.9em}
+.wm-pl2{transform-box:fill-box;transform-origin:center;animation:wmLift 2.6s ease-in-out infinite}
+.wm-pl2.b{animation-delay:.25s}
+@keyframes wmLift{0%,100%{transform:scaleY(1)}18%{transform:scaleY(1.14)}36%{transform:scaleY(1)}}
+.wm-m{animation:wmGlow 2.4s ease-in-out infinite}
+@keyframes wmGlow{0%,100%{filter:drop-shadow(0 0 0 rgba(255,255,255,0))}40%{filter:drop-shadow(0 0 4px rgba(255,255,255,.9))}}
+.wm-m2{stroke-dasharray:.2 1;stroke-dashoffset:.2;filter:drop-shadow(0 0 3px #FFC21A) drop-shadow(0 0 8px rgba(255,179,0,.9));animation:wmTravel 2.4s cubic-bezier(.5,0,.5,1) infinite}
+@keyframes wmTravel{0%{stroke-dashoffset:.2}70%,100%{stroke-dashoffset:-1}}
+.wm-ic{animation:wmRadiate 2.4s ease-in-out infinite}
+@keyframes wmRadiate{0%,100%{filter:drop-shadow(0 6px 14px rgba(255,107,26,.45))}40%{filter:drop-shadow(0 0 16px rgba(255,194,26,.85)) drop-shadow(0 4px 22px rgba(255,107,26,.6))}}
+.wm-ring{transform-box:fill-box;transform-origin:center;opacity:0;animation:wmRing 2.4s ease-out infinite}
+.wm-ring.r2{animation-delay:.5s}
+@keyframes wmRing{0%{opacity:0;transform:scale(1)}8%{opacity:.7}70%,100%{opacity:0;transform:scale(1.5)}}
+.wm-f{font-style:normal;background:linear-gradient(100deg,#FFB300 0%,#FFE680 45%,#FFB300 60%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:wmShine 2.6s linear infinite;filter:drop-shadow(0 0 6px rgba(255,194,26,.5))}
+@keyframes wmShine{to{background-position:-250% 0}}
+.logo-big .wm-ic{animation:wmin .9s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes wmin{from{opacity:0;transform:translateY(8px) scale(.9)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.wm-pl2,.wm-m,.wm-m2,.wm-ic,.wm-ring,.wm-f,.logo-big .wm-ic{animation:none!important}.wm-m2,.wm-ring{display:none}}
+/* anatomy figure v2 animation */
+.anat .mm-on{filter:drop-shadow(0 0 3px color-mix(in srgb,var(--mc,#FF6B1A) 55%,transparent))}
+.anat .mm-top{animation:mmIn .7s cubic-bezier(.2,.8,.2,1) both,mmPulse 2.8s ease-in-out 1s infinite}
+@keyframes mmPulse{0%,100%{filter:drop-shadow(0 0 2px color-mix(in srgb,var(--mc) 40%,transparent))}50%{filter:drop-shadow(0 0 10px var(--mc))}}
+.anat .an-body{transform-box:fill-box;transform-origin:50% 100%;animation:anBreath 5s ease-in-out infinite}
+@keyframes anBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.012,1.008)}}
+.anat .an-scan{animation:anScan 3.4s cubic-bezier(.45,0,.35,1) infinite}
+@keyframes anScan{0%{transform:translateY(0)}70%,100%{transform:translateY(270px)}}
+.anat .an-line{animation:anLine 3.4s cubic-bezier(.45,0,.35,1) infinite}
+@keyframes anLine{0%{transform:translateY(0);opacity:0}8%{opacity:.9}62%{opacity:.9}70%,100%{transform:translateY(202px);opacity:0}}
+.anat .an-hud{transform-box:fill-box;transform-origin:center;animation:anSpin 40s linear infinite}
+@keyframes anSpin{to{transform:rotate(360deg)}}
+.anat .an-halo{transform-box:fill-box;transform-origin:center;animation:anHalo 4s ease-in-out infinite}
+@keyframes anHalo{0%,100%{opacity:.7;transform:scale(.96)}50%{opacity:1;transform:scale(1.05)}}
+.anat .an-px circle{fill:#FFB347;opacity:0;animation:anPx 4.5s ease-in infinite}
+.anat .an-px circle:nth-child(2){animation-delay:.9s}.anat .an-px circle:nth-child(3){animation-delay:1.8s}.anat .an-px circle:nth-child(4){animation-delay:2.7s}.anat .an-px circle:nth-child(5){animation-delay:3.4s}
+@keyframes anPx{0%{opacity:0;transform:translateY(0)}15%{opacity:.9}100%{opacity:0;transform:translateY(-70px)}}
+@media(prefers-reduced-motion:reduce){.anat .mm-top,.anat .an-body,.anat .an-scan,.anat .an-line,.anat .an-hud,.anat .an-halo,.anat .an-px circle{animation:none!important}.anat .an-scan,.anat .an-line{display:none}}
+
+/* theme pass v1: surfaces, cards, buttons, nav, headings. Motion untouched. */
+body{background:radial-gradient(900px 460px at 100% -90px,rgba(255,107,26,.13),transparent 60%),radial-gradient(700px 420px at -10% 30%,rgba(91,108,255,.07),transparent 60%),var(--base)}
+.card{border-radius:24px;border:1px solid rgba(11,18,32,.05);box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 18px 40px -22px rgba(11,18,32,.28),0 2px 6px rgba(11,18,32,.04)}
+.card::before{content:"";position:absolute;inset-inline:18px;top:0;height:2px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,transparent,rgba(255,107,26,.55),rgba(255,179,71,.55),transparent);pointer-events:none}
+.card.dark::before{background:linear-gradient(90deg,transparent,rgba(255,179,71,.8),transparent)}
+.card-h h2,.card h3{font-family:var(--disp);font-weight:700;letter-spacing:0}
+.btn{border-radius:16px;font-family:inherit}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(135deg,#FF5A0A,#FF8A3D 60%,#FFB347);box-shadow:0 14px 26px -10px rgba(255,90,10,.8),inset 0 1px 0 rgba(255,255,255,.35)}
+nav{border-radius:28px;background:linear-gradient(180deg,rgba(20,28,46,.9),rgba(8,13,24,.92));border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 40px -10px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08)}
+nav button{border-radius:20px;transition:background .25s,transform .15s}
+nav button:active{transform:scale(.92)}
+nav button.on{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.pill{white-space:normal;max-width:100%;text-align:start;line-height:1.35}
+.alert-row .nm{min-width:0;max-width:100%}
+.alert-row,.alert-row *{min-width:0}
+.alert-row .pill{overflow-wrap:anywhere}
+html,body{max-width:100%;overflow-x:clip}
+
+
+
+/* check-in overview */
+.ciov-row{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;cursor:pointer;border-bottom:1px solid var(--soft2)}
+.ciov-row:hover{background:var(--soft2)}
+.ciov-row .av{width:38px;height:38px;font-size:.9rem;border-radius:12px}
+.ciov-row .nm{flex:1;min-width:0}.ciov-row .nm small{display:block;color:var(--muted,#64748B)}
+.ciov-dots{display:flex;gap:4px;direction:ltr}
+.ciov-dots .d{width:11px;height:11px;border-radius:50%;background:#CBD5E1}
+.ciov-dots .d.good{background:var(--good)}.ciov-dots .d.mid{background:#F59E0B}.ciov-dots .d.bad{background:var(--bad)}
+.ciov-w{min-width:52px;text-align:center}
+
+/* client risk dot (coach clients list) */
+.client .av{position:relative}
+.risk{position:absolute;bottom:-3px;inset-inline-end:-3px;width:13px;height:13px;border-radius:50%;border:2px solid #fff;background:var(--good)}
+.risk.mid{background:#F59E0B}.risk.bad{background:var(--bad);animation:riskP 1.8s ease-in-out infinite}
+@keyframes riskP{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.5)}50%{box-shadow:0 0 0 5px rgba(220,38,38,0)}}
+@media(prefers-reduced-motion:reduce){.risk.bad{animation:none}}
+
+/* last seen */
+.seen{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:#64748B}
+.seen i{width:7px;height:7px;border-radius:50%;background:#94A3B8;display:inline-block}
+.seen.on{color:var(--good)}.seen.on i{background:var(--good);animation:seenP 1.8s ease-in-out infinite}
+.seen.cold{color:var(--bad)}.seen.cold i{background:var(--bad)}
+@keyframes seenP{0%,100%{box-shadow:0 0 0 0 rgba(22,163,74,.5)}50%{box-shadow:0 0 0 4px rgba(22,163,74,0)}}
+@media(prefers-reduced-motion:reduce){.seen.on i{animation:none}}
+
+/* calm header: the header sits on every tab, so its decorative loops were the only always-on load. Logo plays 3 loops then rests; animated filters (the expensive kind) are gone from loops; nav is solid instead of backdrop-blur. */
+.top .wm-pl2,.top .wm-m,.top .wm-m2,.top .wm-ic,.top .wm-ring{animation-iteration-count:3}
+.top .wm-f{animation:none;filter:none}
+.top:after{animation:none}
+.hello .av::after{animation-iteration-count:3}
+.ringwrap svg{animation:none}
+.nav{background:rgba(11,18,32,.97)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.nav button.on::before{filter:none!important;opacity:.55}
+.fl-hero.fl-off *,.fl-hero.fl-off *::before,.fl-hero.fl-off *::after{animation-play-state:paused!important}
+.seen.none{color:#94A3B8;font-weight:600}.seen.none i{background:transparent;border:1.5px solid #CBD5E1;box-sizing:border-box}
+
+/* ===== a11y pass (designer fixes): readable text, AA contrast, skeleton loader ===== */
+#dayCards .daycard small,.badge small,.blocknav b small,.card-h h2 small,.card.tip .tip-k,.card.today .today-h small,.client .nm small,.cmp small,.coachbar b small,.daycard small,.food-r small,.hero-sub,.hint,.item .nm small,.legend,.lift small,.loadbars span,.mchip,.meal-h b small,.ohsa-i small,.onb-step,.pain-row small,.pill,.plan-note,.plan-pm,.plan-save,.plan-total,.pr-head .muted,.pr-pop small,.prep-ph>small,.pv-ex,.pv-h small,.pv-note,.ready small,.set .prev,.set-head,.stat .l,.stat .s,.sub,.supp-calc,.supp-dose small,.supp-warn,.tempo div,.timer .t-info small,.todo small,.unitbox .g4 small,.vchip,.warm small,.wk-body small,.wk-day small,.wu-k,.wu-meta small,.wu-s header small,.wu-t small,.wu-tag,.zone small,details.card:not(.wu)>summary small,label.f,th{font-size:.84rem}
+.ibtn,.login-links,.ltab,.mlg-r,.mm-list,.offbar,.plan-pay,.prog,.ptier-h span,.pv-warn,.set .no,.supp-meta,.unitbox .u{font-size:.84rem}
+.btn.sm,.hello p,.macro .between,.mode,.muted,.pdur-chip,.pv-ok,.seg button,.warm b,.zone,table{font-size:.84rem}
+.chip,.err,.pain-row b,.plan-feats,.pv-desc,table{font-size:.84rem}
+.item .kc,.wu-c,.wu-more{font-size:.84rem}
+:root{--acc-ink:#D04A0A;--acc-ink2:#BF400B}
+/* white-on-orange: darker brand orange so white text reaches WCAG AA (4.5:1) */
+html .btn.primary,html .btn.primary.block{background:linear-gradient(135deg,#BF400B,#CC4A0B 55%,#E2540A);border-color:#C2410C;color:#fff;font-weight:800;box-shadow:0 12px 24px -10px rgba(234,88,12,.75),inset 0 1px 0 rgba(255,255,255,.25)}
+html .chip.on.cur,html .pill.acc,html .ex-n,html .unitbox .u,html .timer.done,html .av{background-color:var(--acc-ink);color:#fff}
+html .av{background-image:linear-gradient(135deg,#BF400B,#D04A0A)}
+html .msg.me,html .aich-m.me{background:var(--acc-ink);color:#fff}
+html #sheet.msgr .msg.me{background:linear-gradient(135deg,#C9460B,#BF400B 60%,#B03A08);color:#fff}
+html .msg.them .cplay,html .mdot,html .nbdg{background:var(--acc-ink);color:#fff}
+html #sheet.msgr #chatSend{background:linear-gradient(135deg,#D04A0A,#BF400B)}
+.msg .t,.msg time,.aich-m small{font-size:.78rem}
+/* skeleton loader (replaces the "⏳ بيتحمل…" text) */
+.sk{display:block;border-radius:10px;background:linear-gradient(90deg,var(--soft2,#F1F5F9) 25%,var(--soft,#E2E8F0) 50%,var(--soft2,#F1F5F9) 75%);background-size:200% 100%;animation:skim 1.3s linear infinite}
+.sk-l{height:14px;margin:10px 0}.sk-l.s{width:55%}.sk-l.m{width:80%}.sk-b{height:76px;margin:10px 0;border-radius:16px}
+.sk-wrap{padding:6px 2px}
+@keyframes skim{to{background-position:-200% 0}}
+/* reduced motion: also kill the remaining decorative loops, keep state changes instant */
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+ .sk{animation:none;background:var(--soft,#E2E8F0)}
+}
+
+/* ===== 60-30-10 palette tokens =====
+   60% neutral surfaces (page + cards), 30% navy (header, nav, hero panels, text), 10% vivid orange
+   (primary actions, active states, key numbers). Retune here; orange is NOT used for pills, tiles, borders. */
+:root{
+  --c60:#F4F3EF; --c60-card:#FFFFFF; --c60-line:#E6E4DE;
+  --c30:#0B1220; --c30-2:#162036; --c30-3:#2B3750; --c30-tint:#E9ECF3; --c30-tint-ink:#26324A;
+  --c10:#F97316; --c10-ink:#D04A0A; --c10-ink2:#BF400B;
+}
+/* orange overload -> navy tint (keeps contrast AA: #26324A on #E9ECF3 is 10:1) */
+html .pill.acc-soft{background:var(--c30-tint);color:var(--c30-tint-ink);box-shadow:none}
+html .pill.acc{background:var(--c30);color:#fff}
+html .card-h .ic.acc{background:var(--c30-tint);color:var(--c30-tint-ink);box-shadow:none}
+html .stat.acc{background:var(--c60-card)!important;border-color:var(--c60-line)}
+html .stat.acc .v{color:var(--c10-ink)}
+html .prog.reps{background:var(--c30-tint);color:var(--c30-tint-ink)}
+html .vchip.warn{background:var(--c30-tint);border-color:#CBD2E1}
+html .mode.on{background:var(--c30-tint);border-color:var(--c30);color:var(--c30)}
+html .warm{background:var(--c30-tint);border-color:#CBD2E1}
+html .chip.cur{border-color:var(--c30);color:var(--c30)}
+html .chip.on.cur{background:var(--c30);border-color:var(--c30);color:#fff}
+html .chip.on{background:linear-gradient(150deg,#0B1220,#1E2B47);box-shadow:0 8px 18px -10px rgba(11,18,32,.7)}
+html .meal-h .ic,html .food-r .fi{background:var(--c30-tint);color:var(--c30-tint-ink)}
+html td.cur,html th.cur{background:var(--c30-tint)}html th.cur{color:var(--c30)}
+html input:focus,html select:focus,html textarea:focus{border-color:var(--c30);box-shadow:0 0 0 3px rgba(11,18,32,.12)}
+/* the rainbow (indigo / teal / pink / orange rotating tints) collapses to the 30% navy tone;
+   orange stays reserved for the 10% accent */
+html main>.card .card-h .ic:not(.dark):not(.acc){color:var(--c30-tint-ink)!important;background:var(--c30-tint)!important;box-shadow:none!important}
+html main>.card:not(.dark){border-top:0!important}
+html .grid2>.stat,html .grid3>.stat,html .grid4>.stat{background:linear-gradient(180deg,#F7F6F2,#F0EFEA)!important;border-color:rgba(11,18,32,.06)!important}
+html .grid2>.stat.dark,html .grid3>.stat.dark,html .grid4>.stat.dark{background:linear-gradient(145deg,#0B1220,#1E2B47)!important;border-color:transparent!important}
+html .grid2>.stat.acc,html .grid3>.stat.acc,html .grid4>.stat.acc{background:var(--c60-card)!important}
+html .client .av,html .client:nth-child(n) .av{background:linear-gradient(145deg,#1E2B47,#0B1220)!important;box-shadow:0 8px 18px -8px rgba(11,18,32,.6)!important;color:#fff}
+.stat:after{background:radial-gradient(circle,rgba(11,18,32,.06),transparent 70%)!important}
+
+/* ===== 60-30-10 follow-up: colours that JS-injected styles hard-code ===== */
+html .qr{border-color:#CBD2E1;background:var(--c30-tint);color:var(--c30-tint-ink)}
+html .aid-dr{border-color:#CBD2E1;background:var(--c30-tint);color:var(--c30-tint-ink)}
+html .aid-chip{border-color:#94A3B8;background:var(--c30-tint)}
+html .pp-eyebrow:before,html .pp-eyebrow:after,html .pp-month-h i{background:linear-gradient(90deg,transparent,rgba(95,107,127,.5),transparent)}
+html .stp-pill{background:rgba(255,255,255,.1);color:#E2E8F0;border-color:rgba(255,255,255,.22)}
+html .pp-chip.on{background:var(--c30-tint);border-color:var(--c30);color:var(--c30);box-shadow:none}
+/* avatars and "needs activation" pills: navy / soft tint instead of orange (orange stays for hero + primary actions) */
+html .av{background:linear-gradient(145deg,#1E2B47,#0B1220);box-shadow:0 8px 18px -8px rgba(11,18,32,.6);color:#fff}
+html .hello .av{background:linear-gradient(145deg,#D04A0A,#E2540A);box-shadow:0 14px 30px -8px rgba(255,107,26,.6)}
+html .client .pill.acc,html .inb .pill.acc{background:var(--c30-tint);color:var(--c30-tint-ink)}
+
+/* ===== polish batch 2 ===== */
+html .alert-row .pill.acc,html .alert-row .pill.acc-soft{background:var(--c30-tint);color:var(--c30-tint-ink);border:1px solid rgba(11,18,32,.08)}
+html .nudge-mini{width:44px;height:44px;min-width:44px}
+html .grid3>.stat{min-width:0}
+@media(max-width:460px){html .grid3:has(>.stat:nth-child(3):last-child){grid-template-columns:repeat(3,1fr)}}
+@media(max-width:460px){html .inbst.grid3{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(min-width:461px){html .inbst.grid3{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+html .qr-row{scrollbar-width:none}html .qr-row::-webkit-scrollbar{display:none}
+
+/* ===== polish batch 3 ===== */
+/* avatar ring: it ran 3 loops then fell back to its full-opacity base style, leaving a permanent ghost ring */
+html .hello .av::after{animation-fill-mode:both}
+/* mixed Arabic / Latin text: each element takes its own direction from its first strong letter */
+html .pill,html .edit-ex b,html .pv-ex span,html .ex-t b{unicode-bidi:plaintext}
+html bdi{unicode-bidi:isolate}
+/* back button: chevron points right (RTL "back") */
+html .bk-btn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+/* scroll cues: soft fade on the side that still has more chips */
+html .sc-cue.sc-l{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 28px);mask-image:linear-gradient(to right,transparent 0,#000 28px)}
+html .sc-cue.sc-r{-webkit-mask-image:linear-gradient(to left,transparent 0,#000 28px);mask-image:linear-gradient(to left,transparent 0,#000 28px)}
+html .sc-cue.sc-l.sc-r{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 28px,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 28px,#000 calc(100% - 28px),transparent 100%)}
+/* "جهّز الملخص" no longer wraps */
+html .aid-b{flex-wrap:wrap;gap:8px}
+html .aid-run{white-space:nowrap;flex:none}
+/* selects match inputs */
+html select{height:48px;line-height:1.3}
+html .vq-row{flex-wrap:wrap}
+html .vq-row #vq{flex:1 1 100%;min-width:0}
+html .vq-row #vf{flex:1 1 100%;width:100%!important}
+html .f-sec{font-size:.84rem;font-weight:700;color:var(--slate,#5F6B7F);margin:14px 0 4px}
+html input::placeholder,html textarea::placeholder{font-size:.84rem}
+
+/* round7 skill 3: SVG marks instead of raw glyphs, plus interaction states. No colors or layout changed. */
+.plan-feats{list-style:none;padding-inline-start:20px}
+.plan-feats li{position:relative}
+.plan-feats li::marker{content:none}
+.plan-feats li::before{content:"";position:absolute;inset-inline-start:-20px;top:.28em;width:.95em;height:.95em;background:var(--acc);-webkit-mask:var(--ck) center/contain no-repeat;mask:var(--ck) center/contain no-repeat}
+.pq-ul li::before{content:"";top:.3em;width:.95em;height:.95em;background:currentColor;-webkit-mask:var(--ck) center/contain no-repeat;mask:var(--ck) center/contain no-repeat}
+details.card>summary::after{content:"";width:.85rem;height:.85rem;background:currentColor;-webkit-mask:var(--chev) center/contain no-repeat;mask:var(--chev) center/contain no-repeat}
+:root{--ck:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");--chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
+input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--acc,#F97316);outline-offset:1px}
+[aria-invalid="true"],input:user-invalid,textarea:user-invalid{border-color:var(--bad,#EF4444)!important}
+.cb:active,.an-chip:active,.bc-x:active,.ml-mdel:active{transform:scale(.92)}
+@media (hover:hover){.cb:hover,.an-chip:hover,.chip:hover,.seg button:hover{filter:brightness(1.06)}}
+
+/* light theme fixes: the dark "طلبات" card stayed navy, and the orange card's sublabel was orange on orange */
+html.ii-light .grid2>.stat.dark,html.ii-light .grid3>.stat.dark,html.ii-light .grid4>.stat.dark{background:linear-gradient(180deg,#F7F6F2,#F0EFEA)!important;border-color:rgba(11,18,32,.06)!important}
+html.ii-light .stat.dark .v,html.ii-light .stat.dark .num{color:#0B1220!important}
+html.ii-light .stat.dark .l{color:#3C4557!important}
+html.ii-light .stat.dark .s{color:#5B6472!important}
+html.ii-light .stat.acc .l,html.ii-light .stat.acc .s{color:rgba(255,255,255,.94)!important}
+html.ii-light .stat.acc .v,html.ii-light .stat.acc .num{color:#fff!important}

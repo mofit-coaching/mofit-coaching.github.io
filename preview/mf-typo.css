@@ -1,0 +1,96 @@
+/* MOFIT typographic pass — live 2026-12-24. Branch: typo-pass.
+   Upgrade of the current theme, not a replacement. Nothing here changes
+   layout order, the login screen, the heartbeat files or the training program. */
+
+:root{
+  --ty-ink:#F4F1EA;
+  --ty-quiet:rgba(244,241,234,.62);
+  --ty-line:rgba(244,241,234,.12);
+  --ty-wash:rgba(244,241,234,.045);
+  --ty-mute:#A7B3C6;
+  --ty-accent:#FF7A1A;
+  --ty-hero:clamp(2.4rem,5.4vw,4.6rem);
+  --ty-num:clamp(1.7rem,2.9vw,2.6rem);
+}
+
+/* THE LIGHT THEME'S OWN INK. This pass was written on the dark sheet, so its
+   foregrounds were cream and its neutral control fill was a cream wash. On the
+   cream page that is cream on cream: the primary action, every chip and pill
+   and the muted labels all measured 1.02-2.1:1 in light mode. The tokens take
+   the light palette's values here, and every rule in this file reads them, so
+   the pass follows the theme instead of overriding it. Dark keeps the block
+   above untouched. */
+html.ii.ii-light{
+  --ty-ink:#14110D;
+  --ty-quiet:rgba(20,17,13,.66);
+  --ty-line:rgba(20,17,13,.16);
+  --ty-wash:rgba(20,17,13,.045);
+  --ty-mute:#5B5449;
+}
+
+/* 1 — ONE VOICE. The graffiti logo and the type stay; the competing glow and
+   the decorative grid step back so they stop talking over the content. */
+html.ii canvas.st-fx{opacity:.26!important}
+html.ii #pfx{opacity:.3!important}
+html.ii body::before,html.ii body::after{opacity:.55!important}
+
+/* 2 — THE GRID IS STRUCTURE. One gutter for every block, and the grid itself
+   carries the client's progress: --wk (0..1) is set from the selected week,
+   so the sheet gets denser as the plan advances instead of being wallpaper. */
+html.ii #main{--gut:22px;--wk:.5}
+html.ii #main .grid2,html.ii #main .grid3{column-gap:var(--gut)!important}
+html.ii #main > div:not(.coachbar) > *{margin-inline:0!important}
+
+/* 3 — ONE HERO PER SCREEN. A single piece of type at display scale says where
+   to look; everything else steps down instead of shouting at the same volume. */
+html.ii #main .ty-hero{
+  font-family:'Anton','Alexandria',sans-serif!important;
+  font-size:var(--ty-hero)!important;line-height:.9!important;
+  letter-spacing:-.005em!important;color:var(--ty-ink)!important;
+  margin:0 0 .25em!important;display:block!important;
+}
+html.ii #main .ty-stepdown h2,html.ii #main .ty-stepdown h3{font-size:1.02rem!important;letter-spacing:.01em!important}
+
+/* 5 — NUMBERS ARE THE SCOREBOARD. Weeks, kcal, kg in the condensed face at
+   display size, on tabular figures so columns line up down the sheet. */
+html.ii #main .n,html.ii #main .fcw-cond,html.ii #main .stat b{
+  font-family:'Saira Extra Condensed','Anton',sans-serif!important;
+  font-variant-numeric:tabular-nums lining-nums!important;
+  font-size:var(--ty-num)!important;line-height:.88!important;
+  letter-spacing:.01em!important;
+}
+
+/* 4 — ORANGE IS RATIONED. One primary action per screen plus the live
+   heartbeat element. Every other control goes neutral. */
+html.ii #main button:not(.ty-primary):not(.on),html.ii #main a.btn:not(.ty-primary),
+html.ii #main .btn,html.ii #main .chip,html.ii #main .pill{
+  background:var(--ty-wash)!important;
+  border:1px solid var(--ty-line)!important;
+  color:var(--ty-ink)!important;box-shadow:none!important;
+}
+html.ii #main .btn.ty-primary,html.ii #main .chip.on{
+  background:var(--ty-accent)!important;border-color:transparent!important;
+  color:#12161F!important;font-weight:700!important;
+}
+html.ii #main .chip.on *{color:#12161F!important}
+/* the heartbeat keeps its colour: it is live data, not an action */
+html.ii #main .hb,html.ii #main .beat,html.ii #main .pulse{color:var(--ty-accent)!important}
+
+/* 6 — THE LOGO GETS ONE SCREEN WHERE IT IS HUGE, small everywhere else. */
+html.ii #top .top-row{align-items:center!important;min-height:84px}
+html.ii .ty-logo-huge{height:56px!important;margin-inline-end:14px!important;width:auto!important;max-width:none!important}
+html.ii #main .ty-logo{height:22px!important;width:auto!important;opacity:.9!important}
+
+/* AA guard: the quiet greys lift to the shade that clears 4.5:1 on the sheet */
+html.ii #main small,html.ii #main .muted{color:var(--ty-mute)!important}
+
+/* the need count on the coach dashboard: the number is the hero, the label stays small */
+html.ii .ty-need-n{font-family:"Saira Extra Condensed","Anton",system-ui,sans-serif;font-size:clamp(40px,4.4vw,58px)!important;line-height:.82;font-weight:800;letter-spacing:-.01em;color:var(--ty-ink);display:inline-block}
+html.ii .ty-need-l{font-size:12px!important;letter-spacing:.05em;color:#A7B3C6;font-weight:600;line-height:1.1}
+/* the logo moment: one screen where the wordmark is huge */
+html.ii #top .logo.ty-logo-huge{height:72px!important;width:198px!important;background-size:contain!important;background-position:right center!important;flex:0 0 auto}
+
+@media (max-width:560px){
+  html.ii #top .logo.ty-logo-huge{height:40px!important;width:110px!important}
+  html.ii #top .logo.ty-logo-huge + .pill,html.ii #top .pill{font-size:10px!important;padding:4px 8px!important}
+}

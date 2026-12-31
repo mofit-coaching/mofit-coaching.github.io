@@ -1,0 +1,138 @@
+/* ======================================================================
+   V11 - four parts taken from the Sidebar V11 reel, built on the surfaces
+   they belong to inside the app:
+     1. the nav plate opens a submenu: children on a thin connector, a dot each
+     2. the today rows are hairline pills, not flat list items
+     3. an amber count badge on the coach drawer head - numbers only
+     4. the الباقة pill: icon, title, usage figure, solid button, one pill
+   The rule of the app is kept: information sits on the sheet with no box,
+   only a thing you press or pick keeps an object around it. Every fill here
+   is transparent so the grid keeps reading through the type.
+   ====================================================================== */
+
+:root{
+  --v11-line:rgba(244,241,234,.13);
+  --v11-line-2:rgba(244,241,234,.22);
+  --v11-amber:#FFB020;
+  --v11-dim:#A7B3C6;
+  --v11-text:#F4F1EA;
+}
+
+/* ---------- 1. the nav plate submenu ---------------------------------- */
+#nav button{position:relative}
+
+/* the marker: a small chevron in the plate, so a tab that opens something
+   says so before you touch it */
+.v11-navmark{
+  position:absolute; top:4px; inset-inline-end:calc(50% - 13px);
+  width:5px; height:5px; border-inline-start:1.4px solid var(--v11-amber);
+  border-block-start:1.4px solid var(--v11-amber); transform:rotate(45deg);
+  opacity:.9; pointer-events:none}
+
+.v11-sub{
+  position:fixed; z-index:75; left:12px;
+  width:min(264px,calc(100vw - 24px));
+  bottom:calc(84px + env(safe-area-inset-bottom)/2);
+  padding:10px 8px 9px; border-radius:22px;
+  background:rgba(9,12,18,.94); border:1px solid var(--v11-line);
+  -webkit-backdrop-filter:blur(18px) saturate(1.3);
+  backdrop-filter:blur(18px) saturate(1.3);
+  box-shadow:0 26px 54px -26px rgba(0,0,0,.95);
+  opacity:0; transform:translateY(10px) scale(.985);
+  transition:opacity .16s ease, transform .22s cubic-bezier(.2,1.1,.3,1);
+  direction:rtl}
+.v11-sub.on{opacity:1; transform:none}
+.v11-sub-h{
+  font:700 10.5px/1 'IBM Plex Sans Arabic','Changa',system-ui,sans-serif;
+  color:var(--v11-dim); padding:2px 14px 9px}
+
+.v11-sub-list{position:relative; padding-inline-start:2px}
+
+.v11-sub-i{
+  position:relative; display:flex; align-items:center; gap:12px; width:100%;
+  border:0; background:none; color:var(--v11-text); cursor:pointer;
+  padding:9px 12px; border-radius:14px; text-align:start; min-height:0;
+  font-family:'IBM Plex Sans Arabic','Changa',system-ui,sans-serif}
+/* the connector: a hairline from this dot down to the next one, so the line
+   starts and ends at a node instead of running past the last child */
+.v11-sub-i:not(:last-child)::after{
+  content:""; position:absolute; inset-inline-start:26px; top:50%; height:100%; width:1px;
+  background:var(--v11-line-2); pointer-events:none}
+.v11-sub-i:active{background:rgba(255,255,255,.05)}
+.v11-sub-d{
+  flex:none; width:7px; height:7px; border-radius:50%; background:#3B4350;
+  /* the ring cuts the connector so the dot reads as a node, not a bead */
+  box-shadow:0 0 0 3px rgba(9,12,18,1)}
+.v11-sub-i.on .v11-sub-d{
+  background:#FF6B1A;
+  box-shadow:0 0 0 3px rgba(9,12,18,1),0 0 10px rgba(255,107,26,.75)}
+.v11-sub-i b{font-size:13.5px; font-weight:700; line-height:1.3}
+.v11-sub-i.on b{color:#fff}
+
+/* ---------- 2. the today rows: hairline pills ------------------------- */
+html.ii #main .card.today .todo{
+  border:1px solid var(--v11-line)!important;
+  border-top:1px solid var(--v11-line)!important;
+  border-radius:999px!important;
+  padding:8px 12px!important;
+  margin-top:8px;
+  background:transparent!important;
+  transition:border-color .18s ease, transform .15s ease}
+html.ii #main .card.today .todo:active{transform:scale(.99)}
+html.ii #main .card.today .todo.ok{border-color:rgba(255,176,32,.3)!important}
+html.ii #main .card.today .todo .tick{
+  width:28px; height:28px; background:rgba(255,255,255,.05); font-size:.9rem}
+html.ii #main .card.today .todo.ok .tick{background:rgba(255,176,32,.18); color:var(--v11-amber)}
+html.ii #main .card.today .todo b{font-size:.95rem}
+html.ii #main .card.today .todo small{color:var(--v11-dim)}
+html.ii #main .card.today .todo .go{color:var(--v11-dim)}
+
+/* ---------- 3. the amber count badge on a row ------------------------- */
+html.ii #main .hc-head .v11-bdg{
+  flex:none; min-width:24px; height:24px; padding:0 7px; border-radius:99px;
+  background:var(--v11-amber); color:#1A0F08;
+  font:800 12px/24px 'Outfit',system-ui,sans-serif; text-align:center;
+  font-variant-numeric:tabular-nums;
+  box-shadow:0 0 0 3px rgba(255,176,32,.14)}
+
+/* ---------- 4. the الباقة pill --------------------------------------- */
+html.ii #main .v11-pkg{
+  display:flex; align-items:center; gap:11px;
+  padding:11px 12px; border-radius:22px;
+  border:1px solid var(--v11-line);
+  background:transparent}
+html.ii #main .v11-pkg.bad{border-color:rgba(248,113,113,.34)}
+html.ii #main .v11-pkg-ic{
+  flex:none; width:36px; height:36px; border-radius:12px; display:grid; place-items:center;
+  background:rgba(255,176,32,.16); color:#FFC255}
+html.ii #main .v11-pkg-ic svg{width:18px; height:18px}
+html.ii #main .v11-pkg.bad .v11-pkg-ic{background:rgba(248,113,113,.16); color:#FCA5A5}
+html.ii #main .v11-pkg-t{flex:1; min-width:0}
+html.ii #main .v11-pkg-t b{
+  display:block; font:700 13px/1.35 'IBM Plex Sans Arabic','Changa',system-ui,sans-serif;
+  color:var(--v11-text)}
+html.ii #main .v11-pkg-t small{
+  display:block; margin-top:2px; color:var(--v11-dim); font-size:10.5px; line-height:1.5}
+html.ii #main .v11-pkg-t small i{font-style:normal; color:#FF9248; font-weight:800}
+html.ii #main .v11-bar{
+  display:block; height:4px; margin-top:7px; border-radius:99px;
+  background:rgba(244,241,234,.12); overflow:hidden}
+html.ii #main .v11-bar i{
+  display:block; height:100%; border-radius:99px;
+  background:linear-gradient(90deg,#FF6B1A,#FFB347)}
+html.ii #main .v11-pkg-btn{
+  flex:none; display:inline-grid; place-items:center; text-decoration:none;
+  border:0; border-radius:99px; padding:9px 14px;
+  background:linear-gradient(180deg,#FF9248,#FF6B1A); color:#1A0F08;
+  font:800 12px/1 'IBM Plex Sans Arabic','Changa',system-ui,sans-serif;
+  box-shadow:0 10px 22px -12px rgba(255,107,26,.9)}
+html.ii #main .v11-pkg-btn:active{transform:scale(.97)}
+
+@media (max-width:380px){
+  html.ii #main .v11-pkg{padding:10px}
+  html.ii #main .v11-pkg-btn{padding:9px 12px}
+}
+@media (prefers-reduced-motion:reduce){
+  .v11-sub{transition:none}
+  html.ii #main .card.today .todo{transition:none}
+}

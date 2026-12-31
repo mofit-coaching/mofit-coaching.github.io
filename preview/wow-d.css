@@ -1,0 +1,34 @@
+/* ===== MOFIT wow-d: live proof band (public landing, after #story) ===== */
+#proofBand{position:relative;padding:96px 20px 88px;background:linear-gradient(180deg,#070D1C 0%,#0A1020 60%,#070D1C 100%);overflow:hidden}
+#proofBand .pb-in{max-width:860px;margin:0 auto;text-align:center;position:relative;z-index:1}
+#proofBand .pb-h{font-family:'Changa';font-weight:800;font-size:clamp(26px,4.6vw,40px);margin:0 0 6px;color:#fff}
+#proofBand .pb-h b{color:#FF6B1A;font-weight:800}
+#proofBand .pb-sub{color:#9fb0cc;margin:0 0 14px;font-size:15px}
+#proofBand .pb-sample{display:inline-block;font-size:12px;font-weight:700;color:#FFB347;border:1px dashed rgba(255,179,71,.65);border-radius:999px;padding:4px 14px;margin:0 0 26px;background:rgba(255,107,26,.08)}
+#proofBand .pb-ecg{width:min(720px,92vw);height:56px;margin:0 auto 20px;display:block}
+#proofBand .pb-ecg path{fill:none;stroke:#FF6B1A;stroke-width:2.5;filter:drop-shadow(0 0 8px rgba(255,107,26,.75));stroke-dasharray:40 900;animation:pbrun 3.4s linear infinite}
+#proofBand .pb-ecg path.pb-ecg-base{stroke:rgba(255,107,26,.22);stroke-dasharray:none;animation:none;filter:none}
+@keyframes pbrun{to{stroke-dashoffset:-940}}
+#proofBand .pb-stats{display:flex;gap:clamp(18px,5vw,64px);flex-wrap:wrap;justify-content:center}
+#proofBand .pb-stat{text-align:center;min-width:110px}
+#proofBand .pb-odo{display:flex;direction:ltr;justify-content:center;height:64px;overflow:hidden;font-family:'Anton';font-size:56px;line-height:64px;color:#fff}
+#proofBand .pb-dig{width:.62em;transition:transform 1.6s cubic-bezier(.16,1,.3,1)}
+#proofBand .pb-dig span{display:block;height:64px;text-align:center}
+#proofBand .pb-sep{width:.34em;text-align:center;color:#FF6B1A}
+#proofBand .pb-odo-wrap{position:relative}
+#proofBand .pb-odo-wrap::before,#proofBand .pb-odo-wrap::after{content:'';position:absolute;left:-8px;right:-8px;height:14px;z-index:1;pointer-events:none}
+#proofBand .pb-odo-wrap::before{top:0;background:linear-gradient(#0A1020,transparent)}
+#proofBand .pb-odo-wrap::after{bottom:0;background:linear-gradient(transparent,#070D1C)}
+#proofBand .pb-stat small{display:block;margin-top:8px;color:#c7d0e2;font-size:14px}
+#proofBand .pb-stat em{display:block;font-style:normal;color:#FF6B1A;font-size:12px;margin-top:2px}
+/* the fixed landing skeleton must never cover the proof numbers */
+body.pb-view #skelScroll{display:none}
+@media (prefers-reduced-motion: reduce){
+  #proofBand .pb-ecg path{animation:none;stroke-dasharray:none;filter:none}
+  #proofBand .pb-dig{transition:none}
+}
+@media (max-width:640px){
+  #proofBand{padding:72px 16px 64px}
+  #proofBand .pb-odo{height:52px;font-size:44px;line-height:52px}
+  #proofBand .pb-dig span{height:52px}
+}

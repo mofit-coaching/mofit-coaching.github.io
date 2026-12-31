@@ -1,0 +1,12 @@
+/* MO FIT reactive hero: the muscle figure glows under the visitor's finger or mouse (login/landing only). */
+#rxLayer{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;transition:opacity .5s ease}
+#rxLayer.rx-off{opacity:0!important}
+#rxSpot{position:absolute;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(255,107,26,.16),transparent 65%);transform:translate(-50%,-50%);left:-999px;top:-999px}
+#rxFig{position:absolute;top:41%;left:50%;transform:translate(-50%,-50%);height:min(62vh,500px);width:auto;opacity:.62}
+#rxFig .m{fill:#1B2546;stroke:#3D4A78;stroke-width:1.4;transition:fill .45s ease,stroke .45s ease,filter .45s ease}
+#rxFig .m.lit{fill:#FF7A2E;stroke:#FF9E5E;filter:drop-shadow(0 0 16px rgba(255,107,26,.85))}
+.login-art,.login-card,.login-landing{position:relative;z-index:1}
+/* the wordmark reads MO FIT with a visible gap (design.js rebuilds it as icon + MO<i.wm-f>FIT</i>) */
+.login-art .logo-big .wm-t .wm-f{margin-left:.16em}
+.login-art .st-word span:nth-child(3){margin-left:.18em}
+@media(prefers-reduced-motion:reduce){#rxSpot{display:none}}

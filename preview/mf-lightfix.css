@@ -1,0 +1,150 @@
+/* mf-lightfix.css - 2026-12-25
+   Two fixes, no layout moves.
+   1. Light mode. mf-2080.css and mf-b2-forge.css pin a near-black page and grid
+      on <html> with !important, so the app own ii-light palette never reached the
+      screen. Those page backgrounds are scoped to dark below, which lets the light
+      theme through; the few components built dark-first are re-pointed under it.
+   2. The ink sketch (canvas.st-top) sat at z-index 60 over every card, so stat
+      cards and client rows were read on top of it. It now sits behind the content
+      and card surfaces are opaque, so nothing readable has the sketch under it in
+      either theme. */
+
+/* --- 1. the sketch goes behind the content ------------------------------ */
+html:has(#appView:not(.hidden)) canvas.st-top{z-index:0!important}
+html.ii #main .card,
+html.ii #main .grid3.inbst.cs4,
+html.ii #main .grid4.inbst{position:relative;z-index:2}
+html.ii:not(.ii-light) #main .card,
+html.ii:not(.ii-light) #main .grid3.inbst.cs4,
+html.ii:not(.ii-light) #main .grid4.inbst{background-color:#0A0E16!important}
+
+/* --- 2. light mode ------------------------------------------------------ */
+html.ii-light .mf80-env,
+html.ii-light .mf80-sky{display:none!important}
+html.ii.ii-light.mf80 body,
+html.ii.ii-light.mf-boot body{background:#F3EEE3!important;background-image:none!important;color:#14110D!important}
+html.ii.ii-light #main .card,
+html.ii.ii-light #main .grid3.inbst.cs4,
+html.ii.ii-light #main .grid4.inbst{background-image:none!important;background-color:#FFFDF8!important;border-color:rgba(20,17,13,.12)!important;color:#14110D!important}
+html.ii.ii-light #main .stat{background-color:transparent!important;background-image:none!important;color:#14110D!important;border-color:rgba(20,17,13,.10)!important}
+html.ii.ii-light.mf80 #main .stat.acc,
+html.ii.ii-light.mf80 #main .stat.acc:hover{background:#F2620A!important;background-image:linear-gradient(135deg,#FF8A3D,#F2620A)!important;border-color:rgba(20,17,13,.14)!important}
+html.ii.ii-light #main .stat .l,
+html.ii.ii-light #main .stat .s,
+html.ii.ii-light #main .stat .v,
+html.ii.ii-light #main .stat .num{color:#14110D!important}
+/* the small type on the ember tile goes to ink: white on #F2620A is 3.22:1,
+   under AA for 12.5px text. The big number stays white, which is fine because
+   at 22px/800 it counts as large text and 3.22:1 clears the 3:1 bar. */
+html.ii.ii-light #main .stat.acc .l,
+html.ii.ii-light #main .stat.acc .s,
+html.ii.ii-light #main .stat.acc .l .icx,
+html.ii.ii-light #main .stat.acc .s .icx{color:#14110D!important;-webkit-text-fill-color:#14110D!important}
+html.ii.ii-light #main .stat.acc .v,
+html.ii.ii-light #main .stat.acc .num,
+html.ii.ii-light #main .stat.acc .icx{color:#fff!important}
+html.ii.ii-light #main .ty-hero{color:#14110D!important}
+html.ii.ii-light #main small{color:#5B5449!important}
+html.ii.ii-light #main .pill{background:rgba(20,17,13,.05)!important;color:#3B342A!important;border-color:rgba(20,17,13,.16)!important}
+html.ii.ii-light #main .pill *,
+html.ii.ii-light #main .pill .icx{color:#3B342A!important}
+html.ii.ii-light #main .pill.acc-soft{background:rgba(232,90,12,.12)!important;color:#8F3505!important}
+html.ii.ii-light #main .pill.acc-soft *,
+html.ii.ii-light #main .pill.acc-soft .icx{color:#8F3505!important}
+html.ii.ii-light #main .btn.navy{background:transparent!important;border-color:rgba(20,17,13,.28)!important;box-shadow:none!important}
+html.ii.ii-light #main .btn.navy,
+html.ii.ii-light #main .btn.navy *{color:#14110D!important}
+html.ii.ii-light #main .btn.primary{background:#F2620A!important;border-color:#F2620A!important}
+html.ii.ii-light #main .btn.primary,
+html.ii.ii-light #main .btn.primary *{color:#14110D!important}
+html.ii.ii-light #main .btn:not(.navy):not(.primary){background:transparent!important;border-color:rgba(20,17,13,.22)!important}
+html.ii.ii-light #main .btn:not(.navy):not(.primary),
+html.ii.ii-light #main .btn:not(.navy):not(.primary) *{color:#14110D!important}
+
+/* --- 3. client home: the few blocks that are built dark-first ------------ */
+/* the "you have a notification" banner is a dark plate with cream hairlines;
+   in light it stayed cream-on-cream, buttons and all */
+html.ii.ii-light .ph-card{background:rgba(20,17,13,.045)!important;border-color:rgba(20,17,13,.14)!important;color:#14110D!important}
+html.ii.ii-light .ph-card h3{color:#8F3505!important}
+html.ii.ii-light .ph-card p,
+html.ii.ii-light .ph-card small{color:#5B5449!important;-webkit-text-fill-color:#5B5449!important}
+html.ii.ii-light #main .ph-btn{color:#14110D!important;-webkit-text-fill-color:#14110D!important;background:transparent!important;border-color:rgba(20,17,13,.22)!important}
+html.ii.ii-light .ph-btn *{color:#14110D!important;-webkit-text-fill-color:#14110D!important}
+/* the client's "your coach is still building the program" placeholder */
+html.ii.ii-light #main .pw-t{color:#14110D!important}
+html.ii.ii-light #main .pw-s{color:#5B5449!important}
+
+/* --- 4. the recovery mood, in the ember palette ------------------------- */
+/* brand.css paints every primary button with the mood gradient, and the
+   recovery mood is blue, the one colour that is not in his palette. Same
+   token block, ember values. The label goes to ink because white on ember
+   is 2.8:1; ink on it is 6.4:1 at the darkest end of the gradient. */
+html body[data-mood="recovery"]{
+  --acc:#F97316; --acc2:#FFB347; --acc-soft:#FDEBD8; --acc-line:#F6C79A;
+  --c1:#F97316; --mf-acc:#F97316; --mf-acc-2:#FFB347;
+  --mood-g1:#F97316; --mood-g2:#FFB347;
+  --mood-sh:rgba(249,115,22,.5); --mood-line:rgba(249,115,22,.4);
+}
+html body[data-mood="recovery"] .btn.primary,
+html body[data-mood="recovery"] .btn.primary *{color:#14110D!important}
+
+/* --- 5. no colour flash while the app is booting ------------------------ */
+/* mf-b2-forge pins every primary button ember while <html> carries mf-boot,
+   then brand.css's mood rule takes over: the button changes colour a moment
+   after load. Using the mood gradient in both states removes the flash, and
+   the ember fallback keeps the login screen exactly as it was (no mood set). */
+html.ii.mf-boot .btn.primary,
+html.ii.mf-boot .btn.acc{background:linear-gradient(135deg,var(--mood-g1,#F97316),var(--mood-g2,#FFB347))!important;border-color:transparent!important}
+
+/* --- 6. the client welcome sheet ---------------------------------------- */
+/* the sheet card is a dark radial plate with light type; on cream it read as a
+   grey slab with white text. Cream card, ink type, the step pill keeps ember. */
+html.ii.ii-light .sheet-card{background:#FFFDF8!important;background-image:none!important;color:#14110D!important;border-color:rgba(20,17,13,.14)!important}
+html.ii.ii-light .sheet-card h1,
+html.ii.ii-light .sheet-card h2,
+html.ii.ii-light .sheet-card h3,
+html.ii.ii-light .sheet-card p,
+html.ii.ii-light .sheet-card small,
+html.ii.ii-light .sheet-card b{color:#14110D!important;-webkit-text-fill-color:#14110D!important}
+html.ii.ii-light .sheet-card .onb-step{background:#FDEBD8!important;color:#8F3505!important;-webkit-text-fill-color:#8F3505!important}
+
+/* --- 7. the client's "today" rows --------------------------------------- */
+/* mf-v11.css builds these dark-first: cream type on a white hairline, with
+   the tick on a white wash. On the cream card that reads 1.03:1, so the row
+   labels were invisible in light mode. Same fix as the sheet: ink type, a
+   warm hairline, a soft tick. The dark theme keeps its own values. */
+html.ii.ii-light #main .card.today{--v11-text:#14110D;--v11-dim:#5B5449;--v11-line:rgba(20,17,13,.14)}
+html.ii.ii-light #main .card.today .todo,
+html.ii.ii-light #main .card.today .todo b{color:#14110D!important}
+html.ii.ii-light #main .card.today .todo small,
+html.ii.ii-light #main .card.today .todo .go{color:#5B5449!important}
+html.ii.ii-light #main .card.today .todo .tick{background:rgba(20,17,13,.06)!important;color:#14110D!important}
+
+/* --- 8. the last two pale or cold spots on the client home -------------- */
+/* the "your coach is still building the program" paragraph: every client
+   without a program reads it first, and it was #94A3B8 at 2.52:1 on cream. */
+html.ii.ii-light #main .pw-s2{color:#5B5449!important}
+
+/* the install banner sits outside #main, so every light rule above missed it
+   and its primary button kept the light theme's blue accent. Ember fill, ink
+   label, exactly like the other primaries. Dark is not touched. */
+html.ii.ii-light #instGo{background:#F2620A!important;background-image:none!important;border-color:#F2620A!important}
+html.ii.ii-light #instGo,
+html.ii.ii-light #instGo *{color:#14110D!important}
+
+/* the PWA install sheet is a web component with its own shadow styles, so its
+   install button is reached through the custom properties it now reads. Ember
+   fill, ink label, in both themes: a cold blue button is not in his palette, and
+   white on the ember fill is 3.2:1 while ink on it is 5.8:1. */
+html.ii pwa-install{--mofit-accent:#F2620A;--mofit-accent-ink:#14110D}
+
+/* THE GREY VEIL (his 1:43pm screenshot, client home, dark, 1366x768).
+   The typo pass (mf-typo.css:18) lifts the page grain to opacity .55 with
+   !important so the grain stays visible. On the dark page body::after is white
+   noise in mix-blend-mode:screen, so .55 screens a flat grey film over the whole
+   sheet: every panel, the grid and the glow all read washed out. Back to a
+   subtle grain in dark: the ink theme's own layer is .07, and .09 keeps the
+   grain faintly visible the way the typo pass wanted it without the film.
+   Light keeps its multiply layer untouched, and the mf-boot / mf-glass horizon
+   lines keep their own opacity (that is why they are excluded here). */
+html.ii:not(.ii-light):not(.mf-boot):not(.mf-glass) body::after{opacity:.09!important}

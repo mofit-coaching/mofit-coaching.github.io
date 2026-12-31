@@ -1,0 +1,268 @@
+/* mf-light.css - 2026-12-29
+   THE LIGHT THEME'S OWN FOREGROUNDS.
+   Every layer built after the light palette (the typo pass, the holding
+   surface, the LATTICE plane, the simple-mode hero, the client home widgets)
+   was written dark-first and kept cream ink when the app switched to cream
+   paper: cream type on a cream card measured 1.02:1 on the notification
+   buttons, the CTA chips and the Ask the Study chips, 1.3-1.8 on the macro
+   labels and the tab subtitles, and the navy date field kept ink type on a
+   navy fill.
+
+   This file is loaded last, after every other stylesheet, and every rule in
+   it is scoped to html.ii-light. Dark mode never sees one of them.
+
+   Two layers:
+   1. role tokens (--fg, --fg-2, --fg-3, --fg-acc, --fg-line, --fg-wash) get
+      the light theme's values and the holding surface gets paper, so a
+      component that reads the tokens follows the theme on its own;
+   2. the dark-first components that hard-code their ink get a light value
+      from the same tokens.
+
+   A plate that is dark by design in both themes (the neon glass cards, the
+   iron feature plates, .card.dark/.hero/.tip) keeps its own surface and its
+   own light type here, so a dark island inside a light page still reads as
+   the designer drew it. */
+
+/* ---- 1. role tokens ---------------------------------------------------- */
+html.ii{
+  --fg:#F4F1EA;                      /* primary type */
+  --fg-2:#C9D3E3;                    /* secondary type */
+  --fg-3:#A7B3C6;                    /* muted type */
+  --fg-acc:#FFB070;                  /* accent type */
+  --fg-line:rgba(244,241,234,.14);   /* hairlines drawn on type surfaces */
+  --fg-wash:rgba(244,241,234,.055);  /* quiet fill behind type */
+}
+html.ii.ii-light{
+  --fg:#14110D;
+  --fg-2:#3B342A;
+  --fg-3:#5B5449;                    /* 7.3:1 on the card, 6.4:1 on the page */
+  --fg-acc:#8F3505;                  /* 7.7:1 on the card, 6.7:1 on the page */
+  --fg-line:rgba(20,17,13,.16);
+  --fg-wash:rgba(20,17,13,.05);
+  /* the 30% tint used by tiles and pairs (ironink defines it navy) */
+  --c30-tint:#F3EADA;
+  --c30-tint-ink:#3B342A;
+  /* the الباقة pill reads these */
+  --v11-text:#14110D;
+  --v11-dim:#5B5449;
+  --v11-line:rgba(20,17,13,.14);
+}
+
+/* ---- 2. surfaces: paper, so the ink sketch never reads through a card --- */
+html.ii.ii-light{
+  --sfc-fill:#FFFDF8;
+  --sfc-edge:rgba(20,17,13,.13);
+  --sfc-glow:inset 0 1px 0 rgba(255,255,255,.9);
+  --sfc-drop:0 18px 40px -30px rgba(20,17,13,.35);
+}
+
+/* ---- 3. the dark islands ------------------------------------------------
+   mf-surface.css flattens every block to the page surface, and mf-glass.css
+   says the neon cards keep their own dark glass in both themes. On the cream
+   page that flattening left their cream type on cream paper. These plates get
+   their surface back, and their tokens stay dark so the typo pass, the muted
+   lines and the chips inside them keep their light ink. */
+html.ii.ii-light #main .card.dark,
+html.ii.ii-light #main .card.hero,
+html.ii.ii-light #main .card.tip,
+html.ii.ii-light #sheet .card.dark,
+html.ii.ii-light #main .fl-hero,
+html.ii.ii-light #main .fw-card,
+html.ii.ii-light #main .hc-drawer,
+html.ii.ii-light #main #ghHome{
+  --fg:#F4F1EA; --fg-2:#C9D3E3; --fg-3:#A7B3C6; --fg-acc:#FFB070;
+  --fg-line:rgba(244,241,234,.16); --fg-wash:rgba(244,241,234,.06);
+  --ty-ink:#F4F1EA; --ty-quiet:rgba(244,241,234,.7); --ty-mute:#C9D3E3;
+  --ty-line:rgba(244,241,234,.16); --ty-wash:rgba(244,241,234,.06);
+  --c30-tint:#2A1A10; --c30-tint-ink:#F4F1EA;
+  --v11-text:#F4F1EA; --v11-dim:#A7B3C6; --v11-line:rgba(244,241,234,.14);
+  color:#F4F1EA;
+}
+html.ii.ii-light #main .card.dark,
+html.ii.ii-light #main .card.hero,
+html.ii.ii-light #main .card.tip,
+html.ii.ii-light #sheet .card.dark{
+  background:linear-gradient(160deg,#4A2108,#1A0F0A 64%)!important;
+  border-color:rgba(20,17,13,.18)!important;
+}
+/* the neon glass cards: the glass recipe mf-glass.css gives them (in light its
+   tokens are a lit white plate), and the ink the light theme reads on it.
+   mf-surface.css flattens every block to the page surface with a heavier
+   selector, so this one carries two ids to win, and it comes later. */
+html.ii.ii-light #appView #main :is(.rd-card,.ask-card,.bb-card,.np-card,.mpr-card,.pq-card,.mmap2-card){
+  background:
+    radial-gradient(130% 90% at 18% -22%, var(--mfg-light), transparent 60%),
+    linear-gradient(160deg, var(--mfg-sheen), var(--mfg-sheen2) 58%),
+    linear-gradient(160deg, var(--mfg-a), var(--mfg-b) 62%) !important;
+  border-color:var(--mfg-edge)!important;
+}
+/* every line inside them takes the light ink; the accents below re-colour the
+   few that carry meaning. */
+html.ii.ii-light #appView #main :is(.rd-card,.ask-card,.bb-card,.np-card,.mpr-card,.pq-card,.mmap2-card) :is(h1,h2,h3,h4,p,b,strong,span,em,small,div,li,button,a){
+  color:#14110D!important;
+}
+html.ii.ii-light #appView #main :is(.rd-card,.ask-card,.bb-card,.np-card,.mpr-card,.pq-card,.mmap2-card) :is(.rd-eye,.ask-eye,.bb-eye,.np-eye,.mpr-eye){
+  color:#8F3505!important;
+}
+html.ii.ii-light #appView #main :is(.rd-card,.ask-card,.bb-card,.np-card,.mpr-card,.pq-card,.mmap2-card) :is(.rd-lbl,.rd-note,.rd-tcap,.ask-note,.ask-h small,.bb-dim .l,.bb-note,.np-note){
+  color:#5B5449!important;
+}
+html.ii.ii-light #appView #main :is(.rd-card,.ask-card,.bb-card,.np-card,.mpr-card,.pq-card,.mmap2-card) :is(.bb-delta.down,.rd-ok){
+  color:#166534!important;
+}
+html.ii.ii-light #appView #main :is(.rd-card,.ask-card,.bb-card,.np-card,.mpr-card,.pq-card,.mmap2-card) :is(.bb-delta.up,.rd-warn){
+  color:#8F3505!important;
+}
+/* the iron feature plates: the flame card, the first-week card, the drawers */
+html.ii.ii-light #appView #main :is(.fl-hero,.fw-card,.hc-drawer){
+  background:var(--mf-iron,#171C25)!important;
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.035),transparent 40%),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 9px)!important;
+  border-color:rgba(255,255,255,.10)!important;
+}
+/* mf-lightfix.css sends every small line in #main to the light muted ink.
+   Inside an island that is ink on ink, so the island keeps its own. */
+html.ii.ii-light #main .card.dark small,
+html.ii.ii-light #main .card.hero small,
+html.ii.ii-light #main .card.tip small,
+html.ii.ii-light #main .fl-hero small,
+html.ii.ii-light #main .fw-card small,
+html.ii.ii-light #main .hc-drawer small,
+html.ii.ii-light #main #ghHome small{color:#C9D3E3!important}
+/* every line on a dark plate reads cream, like the plate itself: the light
+   rules that give the paper cards their ink do not reach inside an island */
+html.ii.ii-light #main .card.dark :is(h1,h2,h3,h4,p,b,strong,em,span,small,div),
+html.ii.ii-light #main .card.hero :is(h1,h2,h3,h4,p,b,strong,em,span,small,div),
+html.ii.ii-light #main .card.tip :is(h1,h2,h3,h4,p,b,strong,em,span,small,div),
+html.ii.ii-light #sheet .card.dark :is(h1,h2,h3,h4,p,b,strong,em,span,small,div){color:#F4F1EA!important}
+
+/* ---- 4. the date field -------------------------------------------------- */
+/* bundle.css pins the field navy and ironink gives it var(--navy) type; in
+   light that is ink on navy, 1.3:1. It is paper in light. */
+html.ii.ii-light #main .datejump-txt,
+html.ii.ii-light #sheet .datejump-txt,
+html.ii.ii-light #main .mfp-field .datejump-txt{
+  background:#FFFDF8!important;
+  border-color:rgba(20,17,13,.18)!important;
+  color:#14110D!important;
+  -webkit-text-fill-color:#14110D!important;
+}
+html.ii.ii-light #main .mfp-field:active .datejump-txt{border-color:#C2410C!important}
+
+/* ---- 5. simple mode: the one-idea hero --------------------------------- */
+html.ii.ii-light #main .mf-hero{
+  background:linear-gradient(160deg,rgba(255,107,26,.14),rgba(255,107,26,.03) 55%,rgba(255,253,248,.9));
+  border-color:rgba(194,65,12,.26);
+  box-shadow:0 18px 40px -30px rgba(194,65,12,.55);
+}
+html.ii.ii-light #main .mf-hero h2{color:#14110D}
+html.ii.ii-light #main .mf-hero p{color:#3B342A}
+html.ii.ii-light #main .mf-hero .mf-k{color:#8F3505}
+html.ii.ii-light #main .mf-more{
+  color:#3B342A!important;
+  border-color:rgba(20,17,13,.22)!important;
+  background:transparent!important;
+}
+
+/* ---- 6. the push ask card ---------------------------------------------- */
+html.ii.ii-light .ph-card h3{color:#8F3505!important}
+html.ii.ii-light .ph-card p{color:#3B342A!important}
+
+/* ---- 7. the client home widgets that are paper ------------------------- */
+/* the forecast card, the streak card, the empty states and the connection
+   entry are read on paper, so their dark-first type goes to ink. */
+html.ii.ii-light #main .fcw-tip{color:#8F3505!important}
+html.ii.ii-light #main .fcw-sub{color:#3B342A!important}
+html.ii.ii-light #main .fcw-h span,
+html.ii.ii-light #main .fcw-pct span{color:#5B5449!important}
+html.ii.ii-light #main .fcw-d b{color:#14110D!important}
+html.ii.ii-light #main .fcw-d .v{color:#8F3505!important}
+html.ii.ii-light #main .fcw-why .fcw-r span{color:#3B342A!important}
+html.ii.ii-light #main .fcw-why .fcw-r b.g{color:#166534!important}
+html.ii.ii-light #main .fcw-why .fcw-r b.b{color:#8F3505!important}
+
+html.ii.ii-light #main .hm-title,
+html.ii.ii-light #main .hm-legend{color:#5B5449!important}
+/* every card header's subtitle and every zone caption is a muted line on
+   paper in light (their own stylesheets hard-code the dark muted grey) */
+html.ii.ii-light #main .card small,
+html.ii.ii-light #main .card-h small,
+html.ii.ii-light #main .zone small{color:#5B5449!important}
+/* the streak card and its badges: paper in light, so their muted lines are ink */
+html.ii.ii-light #main .card.streak small{color:#5B5449!important}
+html.ii.ii-light #main .card.streak :is(h2,b,strong){color:#14110D!important}
+html.ii.ii-light #main .card.streak .badge{background:#F3EADA!important;border-color:rgba(20,17,13,.12)!important}
+html.ii.ii-light #main .card.streak .badge :is(small,b,span){color:#5B5449!important}
+html.ii.ii-light #main .card.streak .badge.got :is(small,b,span){color:#8F3505!important}
+
+html.ii.ii-light #main .es-desc,
+html.ii.ii-light #main .es-desc span{color:#3B342A!important}
+html.ii.ii-light #main .es-title{color:#14110D!important}
+
+html.ii.ii-light #main .conn-entry .ce-t b{color:#14110D!important}
+html.ii.ii-light #main .conn-entry .ce-t small{color:#5B5449!important}
+
+/* ---- 8. measurements: the pairs, the deltas, the note ------------------- */
+html.ii.ii-light #main .mfs-pl{color:#14110D!important}
+html.ii.ii-light #main .mfs-pair label.f{color:#3B342A!important}
+html.ii.ii-light #main .mfs-d{color:#8F3505!important}
+html.ii.ii-light #main .mfs-note{color:#8F3505!important}
+
+/* ---- 9. the habit desk ------------------------------------------------- */
+html.ii.ii-light #main .hb-panel{color:#14110D!important}
+html.ii.ii-light #main .hb-day.now,
+html.ii.ii-light #main .hb-day.on,
+html.ii.ii-light #main .hb-day b,
+html.ii.ii-light #main .hb-num,
+html.ii.ii-light #main .hb-nm b,
+html.ii.ii-light #main .hb-val,
+html.ii.ii-light #main .hb-h b,
+html.ii.ii-light #main .hb-sub b,
+html.ii.ii-light #main .hb-stn.on .hb-ic{color:#14110D!important}
+html.ii.ii-light #main .hb-day.now{border-color:rgba(20,17,13,.3)!important}
+html.ii.ii-light #main .hb-day.on{border-color:#C2410C!important;background:rgba(242,98,10,.12)!important}
+html.ii.ii-light #main .hb-val.off{color:#6B6458!important}
+html.ii.ii-light #main .hb-kicker{color:#8F3505!important}
+html.ii.ii-light #main .hb-seg button{
+  color:#3B342A!important;
+  background:rgba(20,17,13,.05)!important;
+  border-color:rgba(20,17,13,.16)!important;
+}
+html.ii.ii-light #main .hb-seg button.on{
+  color:#8F3505!important;
+  background:rgba(242,98,10,.14)!important;
+  border-color:rgba(194,65,12,.4)!important;
+}
+html.ii.ii-light #main .hb-fld input::placeholder{color:#6B6458!important}
+
+/* ---- 10. the streak counter -------------------------------------------- */
+/* the streak label is the only orange type on the habit card, and 12.5px
+   ember on cream is 3.1:1: it takes the accent ink instead. */
+html.ii.ii-light #main .ii-fl-n span{color:#8F3505!important}
+
+/* ---- 11. the build stamp ----------------------------------------------- */
+html.ii.ii-light #mfBuild{color:#5B5449!important}
+
+/* ---- 12. dark-first components whose plate is gone in light --------------
+   2026-12-30, overnight light-theme sweep. mf-surface.css flattens the plate
+   under these blocks, but their type was written for the dark sheet: white on
+   cream paper measured 1.02:1 on "خطوات العميل", 1.18:1 on the plan-start
+   date chip and 1.21:1 on the "محتاج تفعيل" steps badge. The badge keeps its
+   amber so the state still reads; everything else takes the paper's ink. */
+html.ii.ii-light #main #hbSteps .stp-t b,
+html.ii.ii-light #main #hbSteps .stp-t small{color:#14110D!important}
+html.ii.ii-light #main #hbSteps .stp-pill{
+  color:#8F3505!important;
+  border-color:rgba(180,83,9,.45)!important;
+  background:rgba(242,98,10,.10)!important;
+}
+html.ii.ii-light #main .mf-sdchip b{color:#14110D!important}
+html.ii.ii-light #main .mf-sdchip small,
+html.ii.ii-light #main .mf-sdchip div{color:#5B5449!important}
+
+/* the adherence heat grid (تفككك): the day numbers over the columns and the
+   week numbers down the side are the only thing that says which cell is which
+   day. They were #A7B3C6, the dark theme's muted grey, on paper: measured from
+   the rendered pixels at 2.09:1. The light theme's muted ink measures 7.35:1. */
+html.ii.ii-light #main .heat span{color:#5B5449!important}

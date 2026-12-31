@@ -1,0 +1,18 @@
+html .login-art .logo-big.mf-alive{background-image:url("alive/logo-alive.webp?v=metali1")!important}
+html .login-art .logo-big .mf-m{display:block!important;position:absolute;inset:0;pointer-events:none;background:url("alive/logo-layer-m.webp") center/100% 100% no-repeat;animation:mfAlivem 4.8s ease-in-out infinite;transform-origin:50% 80%;will-change:transform}
+html .login-art .logo-big .mf-f{display:block!important;position:absolute;inset:0;pointer-events:none;background:url("alive/logo-layer-f.webp") center/100% 100% no-repeat;animation:mfAlivef 4.8s ease-in-out infinite;transform-origin:50% 80%;will-change:transform}
+html .login-art .logo-big .mf-t{display:block!important;position:absolute;inset:0;pointer-events:none;background:url("alive/logo-layer-t.webp") center/100% 100% no-repeat;animation:mfAlivet 4.8s ease-in-out infinite;transform-origin:50% 80%;will-change:transform}
+
+@keyframes mfAlivem{0%,15%,85%,100%{transform:translateY(0)}42%,55%{transform:translateY(-.65%)}64%{transform:translateY(.25%)}69%{transform:translateY(-.15%)}}
+@keyframes mfAlivef{0%,25%,85%,100%{filter:brightness(1);transform:rotate(0)}45%,55%{filter:brightness(1.12);transform:rotate(-.35deg)}65%{filter:brightness(1.04);transform:rotate(.35deg)}72%{transform:rotate(-.15deg)}}
+@keyframes mfAlivet{0%,35%,85%,100%{transform:translateY(0) rotate(0);filter:brightness(1)}55%{transform:translateY(-.3%) rotate(.2deg);filter:brightness(1.08)}64%{transform:translateY(.35%) rotate(-.3deg)}68%{transform:translateY(-.2%) rotate(.2deg)}74%{transform:none}}
+@media(prefers-reduced-motion:reduce){html .login-art .logo-big .mf-m,html .login-art .logo-big .mf-f,html .login-art .logo-big .mf-t{animation:none!important;transform:none!important;filter:none!important}}
+
+/* Keep the interactive muscle map in its own FREE TOOLS grid cell, not over the headline. */
+html #showcase .at-map{position:relative;isolation:isolate}
+html #showcase .at-map #atFig{position:relative!important;inset:auto!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;width:100%!important;height:auto!important;min-height:210px;transform:none!important;margin:0!important;z-index:auto!important}
+html #showcase .at-map #atFig svg.anat{display:block;width:100%;max-width:330px;height:auto}
+
+/* Share the scene light and let the wall grid show through the dark paint edges. */
+html .login-art .logo-big{mix-blend-mode:screen;opacity:.96!important;filter:drop-shadow(0 0 8px rgba(255,137,52,.19))!important}
+html .login-art .logo-big .mf-aura{display:block!important;position:absolute;inset:-28% -12%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 48% 62%,rgba(255,112,32,.19),rgba(226,106,44,.07) 43%,transparent 70%);filter:blur(9px)}

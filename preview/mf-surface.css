@@ -1,0 +1,129 @@
+/* ======================================================================
+   THE HOLDING SURFACE - one per block, never one per row.
+   The app's information lost its boxes in the no-card pass and the blocks
+   were left floating on bare grid. This puts a single quiet surface under
+   each block (a section, a form, a list, a card group) so the block reads
+   as one thing, while the rows inside it stay flat and only what you press
+   stays an object.
+   Made of: a dark translucent fill (the grid ghosts through it), a 1px
+   hairline edge, one inset top highlight and a soft drop. No blur: a
+   backdrop-filter frosts the grid into a visible rectangle.
+   Scope: html.ii #main (the signed-in app) and the chat sheet. The login
+   screen, the workout sheet and the 2083 plane are untouched.
+   ====================================================================== */
+
+html.ii{
+  --sfc-fill: rgba(244,241,234,.045);
+  --sfc-edge: rgba(244,241,234,.12);
+  --sfc-glow: inset 0 1px 0 rgba(255,255,255,.06);
+  --sfc-drop: 0 20px 44px -32px rgba(0,0,0,.95);
+  --sfc-r: 16px;
+}
+
+/* ---- the block: the surface ------------------------------------------- */
+html.ii #main > .coachbar,
+html.ii #main > div:not(.coachbar) > *,
+html.ii #main .hc-drawer,
+html.ii #sheet .chat{
+  position:relative;
+  background:var(--sfc-fill)!important;
+  background-image:none!important;
+  border:1px solid var(--sfc-edge)!important;
+  border-radius:var(--sfc-r)!important;
+  box-shadow:var(--sfc-glow),var(--sfc-drop)!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+html.ii #main > canvas,
+html.ii #main > div > canvas,
+html.ii #main > div > script,
+html.ii #main > div > style,
+html.ii #main > div > br,
+html.ii #main > div:not(.coachbar) > canvas,
+html.ii #main > div:not(.coachbar) > br{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+
+/* a block inside a block: one surface, not two */
+html.ii #main .card .card,
+html.ii #main .grid2 .card{
+  background:none!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  padding-left:0!important;
+  padding-right:0!important;
+}
+
+/* ---- what lives inside stays quiet ------------------------------------ */
+/* rows, tiles and alerts are content, not objects: no fill, no edge */
+html.ii #main .card .client,
+html.ii #main .card .alert-row,
+html.ii #main .card .stat,
+html.ii #main .card .item,
+html.ii #main .card .supp,
+html.ii #main .card .lift,
+html.ii #main .card .kpi,
+html.ii #main .grid2 > *{
+  background:none!important;
+  box-shadow:none!important;
+  border-radius:0!important;
+}
+
+/* anything that is a direct child of a block is content: it goes flat.
+   pressables keep their shape, so they are excluded. */
+html.ii #main > div:not(.coachbar) > * > *:not(button):not(a):not(input):not(select):not(textarea):not(img):not(svg):not(canvas):not(.btn):not([class*="qr"]){
+  background:none!important;
+  box-shadow:none!important;
+  border-radius:0!important;
+}
+
+/* conversation rows: one surface holds the list, the rows are hairlines */
+html.ii #main .mrow{
+  background:none!important;
+  border:0!important;
+  border-bottom:1px solid rgba(244,241,234,.08)!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+html.ii #main .mrow:last-child{border-bottom:0!important}
+
+/* the drawer is a block too; its head is a row on it, not a second plate */
+html.ii #main .hc-drawer .hc-head{background:none!important;border:0!important;box-shadow:none!important}
+
+/* the section title keeps its hairline, now sitting on the surface */
+html.ii #main .hsec{border-bottom:1px solid var(--sfc-edge)!important}
+
+/* ---- the chat sheet --------------------------------------------------- */
+html.ii #sheet.msgr .chat-h{background:none!important;border-bottom-color:var(--sfc-edge)!important}
+html.ii #sheet.msgr .chat-l{background:none!important}
+
+/* ---- a form block ------------------------------------------------------
+   The fields are objects, so they keep their own fill; the surface has to
+   hold them. Flush against its edge they read as the edge itself, so a form
+   surface gets a small inset and a hair more edge than a text block. Only
+   the inset changes: order, type, the label-above-field alignment and every
+   input's own fill stay exactly as they are. */
+html.ii #main > div:not(.coachbar) > *:has(input):has(label),
+html.ii #main > div:not(.coachbar) > *:has(select):has(label),
+html.ii #main .hc-drawer:has(input):has(label){
+  padding:14px 12px!important;
+  border-color:rgba(244,241,234,.16)!important;
+}
+/* the field grid inside a form surface is content: it does not get a second
+   plate of its own, and it keeps the surface's own inset as its only margin */
+html.ii #main .grid2:has(label){background:none!important;background-image:none!important;box-shadow:none!important;border:0!important}
+
+/* the desk list is one surface; its cards are rows on it, not panels */
+html.ii #main .dsk-card{background:none!important;background-image:none!important;box-shadow:none!important;border:0!important;border-radius:0!important}
+
+/* تقويم: the day cells were dark plates inside the calendar surface; they are
+   grid cells, so they keep a hairline and lose the fill */
+html.ii #main .cc-cell{background:none!important;background-image:none!important;box-shadow:inset 0 0 0 1px rgba(244,241,234,.08)!important;border-color:transparent!important}
+html.ii #main .cc-cell.off{opacity:.45!important}
+
+/* pill rows sit inset from the surface edge, and the trailing edge fades so a
+   long row reads as scrollable instead of as a chip cut in half */
+html.ii #main .scroller{padding-inline:12px!important;scroll-padding-inline:12px!important;-webkit-mask-image:linear-gradient(to left,transparent 0,#000 18px,#000 100%);mask-image:linear-gradient(to left,transparent 0,#000 18px,#000 100%)}
+
+/* stat labels are never cut by their own card */
+html.ii #main .stat{overflow:visible!important}
+html.ii #main .stat .l{overflow:visible!important;text-overflow:clip!important;white-space:normal!important}

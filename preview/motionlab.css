@@ -1,0 +1,181 @@
+/* MOFIT MOTION LAB (ml-*) — controls | body | numbers, the reel's shape.
+   Phone: the body first, then the numbers, then the controls. */
+.ml-wrap{
+  --c-bg:#080D18;--c-card:#101827;--c-card2:#141E30;--c-line:rgba(140,160,190,.16);
+  --c-ink:#EAF0FA;--c-dim:#9AA9C0;--c-acc:#FF6B1A;--c-acc2:#FFB347;--c-cyan:#7DD3FC;
+  --c-good:#4ADE80;--c-warn:#FFB347;--c-bad:#FF6B6B;
+  background:radial-gradient(120% 70% at 50% 0,#0D1626 0,#080D18 60%,#05080F 100%);
+  color:var(--c-ink);direction:rtl;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;
+  min-height:100%;padding:12px 10px 28px;box-sizing:border-box;-webkit-text-size-adjust:100%;
+}
+.ml-wrap *{box-sizing:border-box}
+.ml-wrap h1,.ml-wrap .ml-title,.ml-wrap p,.ml-wrap ul{margin:0}
+.ml-eyebrow{display:block;font-family:'Saira Extra Condensed',sans-serif;font-weight:700;font-size:11px;
+  line-height:1.4;margin:0 0 3px;letter-spacing:.16em;color:rgba(125,211,252,.72);text-transform:uppercase}
+.ml-brand .ml-title{font-family:'Alexandria','IBM Plex Sans Arabic',sans-serif;font-weight:400;
+  font-size:clamp(14.5px,3.9vw,19px)!important;line-height:1.4!important;margin:2px 0 7px!important;
+  letter-spacing:-.2px;text-wrap:balance;overflow-wrap:normal}
+.ml-pick{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.ml-exinp{width:100%;background:#0C1421;border:1px solid var(--c-line);border-radius:12px;
+  padding:9px 12px;color:var(--c-ink);font:600 13px/1.2 'Outfit','IBM Plex Sans Arabic',sans-serif;
+  letter-spacing:.02em;direction:ltr;text-align:left}
+.ml-exinp::placeholder{color:#5A6880;font-weight:600}
+.ml-exout{font-size:11px;line-height:1.6;min-height:14px}
+.ml-ok{color:#B7F7CB;font-weight:700}.ml-no{color:#FFB4B4;font-weight:700}
+.ml-hint{color:#7E8CA4}
+.ml-grid{display:flex;flex-direction:column;gap:9px}
+.ml-pane{background:linear-gradient(180deg,var(--c-card2),var(--c-card));border:1px solid var(--c-line);
+  border-radius:18px;padding:12px 11px;box-shadow:0 20px 40px -28px #000,inset 0 1px 0 rgba(255,255,255,.04)}
+.ml-phead{display:flex;justify-content:space-between;align-items:center;gap:8px;
+  font-family:'Saira Extra Condensed',sans-serif;font-weight:700;font-size:11px;letter-spacing:.14em;
+  color:rgba(125,211,252,.72);text-transform:uppercase;margin-bottom:9px}
+.ml-stage{order:-1}
+.ml-svgbox{border-radius:13px;overflow:hidden;background:radial-gradient(90% 80% at 50% 12%,#101B2C,#0A121F 70%,#070C15);
+  border:1px solid rgba(125,211,252,.12);position:relative}
+.ml-svgbox:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.45;
+  background-image:linear-gradient(rgba(125,211,252,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(125,211,252,.05) 1px,transparent 1px);
+  background-size:24px 24px}
+#mlSvg{display:block;width:100%;height:auto;aspect-ratio:1/1.02;position:relative;z-index:1}
+.ml-svgtxt{font-family:'Outfit',sans-serif;font-weight:700;direction:ltr}
+.ml-scrub{display:flex;align-items:center;gap:9px;margin-top:9px}
+.ml-play{flex:none;width:42px;height:42px;border-radius:13px;border:1px solid rgba(255,107,26,.4);
+  background:linear-gradient(150deg,rgba(255,107,26,.22),rgba(255,107,26,.06));color:var(--c-acc2);
+  font-size:13px;cursor:pointer;display:grid;place-items:center}
+.ml-play:active{transform:scale(.95)}
+.ml-play .pp{width:17px;height:17px;display:block;fill:#FF6B1A;stroke:none}
+.ml-play .i-pause{display:none}
+.ml-play.is-playing .i-play{display:none}
+.ml-play.is-playing .i-pause{display:block}
+.ml-wrap.ml-app .ml-play{background:#231407;border:1px solid rgba(255,107,26,.45)}
+.ml-wrap.ml-app .ml-play .pp{fill:#FF9A4D}
+.ml-scrub input{flex:1;min-width:0}
+.ml-scrub output{flex:none;min-width:42px;text-align:center;font-family:'Outfit',sans-serif;
+  font-weight:800;font-size:13px;color:var(--c-acc2);direction:ltr}
+.ml-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:9.5px;color:#6C7A92}
+.ml-legend i{display:inline-block;width:12px;height:2px;margin-inline-end:4px;vertical-align:middle}
+.ml-legend .d1{background:#FF6B1A}.ml-legend .d2{background:#FFB347}.ml-legend .d3{background:rgba(125,211,252,.6)}
+.ml-range{-webkit-appearance:none;appearance:none;width:100%;height:24px;background:transparent;margin:0}
+.ml-range::-webkit-slider-runnable-track{height:5px;border-radius:99px;background:linear-gradient(90deg,rgba(255,107,26,.55),rgba(125,211,252,.28))}
+.ml-range::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;
+  background:#0C1421;border:2.5px solid var(--c-acc);box-shadow:0 0 0 4px rgba(255,107,26,.14)}
+.ml-range::-moz-range-track{height:5px;border-radius:99px;background:rgba(255,107,26,.45)}
+.ml-range::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#0C1421;border:2.5px solid var(--c-acc)}
+.ml-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}
+.ml-chip{background:rgba(125,211,252,.06);border:1px solid rgba(125,211,252,.18);color:#B9C9DE;
+  border-radius:999px;padding:7px 11px;font:700 11.5px/1 inherit;cursor:pointer}
+.ml-chip.on{background:linear-gradient(135deg,rgba(255,107,26,.28),rgba(255,107,26,.1));
+  border-color:rgba(255,107,26,.55);color:#FFD9A3}
+.ml-inputs{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
+.ml-f{display:flex;flex-direction:column}
+.ml-f>span{font-size:10.5px;color:var(--c-dim);display:flex;justify-content:space-between;align-items:baseline}
+.ml-f>span i{font-style:normal;font-size:9px;color:#6C7A92;font-family:'Saira Extra Condensed',sans-serif}
+.ml-f output{font-family:'Outfit',sans-serif;font-weight:800;font-size:11.5px;color:var(--c-acc2);
+  direction:ltr;margin-top:-3px}
+.ml-check{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:11.5px;color:#C6D3E6;padding:4px 0}
+.ml-check input{width:18px;height:18px;accent-color:#FF6B1A}
+.ml-note{font-size:10px;line-height:1.7;color:#7E8CA4;margin-top:7px;min-height:12px}
+.ml-angle{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:11px}
+.ml-a{background:rgba(125,211,252,.05);border:1px solid rgba(125,211,252,.14);border-radius:11px;padding:6px 9px}
+.ml-a span{display:block;font-size:10px;color:var(--c-dim)}
+.ml-a b{font-family:'Outfit',sans-serif;font-weight:800;font-size:15px;direction:ltr;color:#DCEAFF}
+.ml-mom{display:flex;flex-direction:column;gap:7px;margin-bottom:4px}
+.ml-mrow{display:grid;grid-template-columns:52px 1fr 62px;align-items:center;gap:8px}
+.ml-mrow span{font-size:11px;color:var(--c-dim)}
+.ml-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.07);display:block;overflow:hidden}
+.ml-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#FF6B1A,#FFB347);transition:width .16s}
+.ml-mrow b{font-family:'Outfit',sans-serif;font-weight:800;font-size:13px;direction:ltr;text-align:left;color:#EAF0FA}
+.ml-mrow b i{font-size:8.5px;color:#7E8CA4;margin-left:2px;font-weight:600}
+.ml-tot{font-size:9.5px;color:#7E8CA4;margin-top:8px}
+.ml-diag{display:flex;flex-direction:column;gap:7px;margin-top:11px}
+.ml-d{background:rgba(8,13,24,.55);border:1px solid var(--c-line);border-radius:12px;padding:9px 10px;
+  border-inline-start:3px solid #4A5870}
+.ml-d b{display:block;font-size:12.5px;margin-bottom:4px;line-height:1.45}
+.ml-d p{font-size:11px;line-height:1.8;color:#A9B7CB}
+.ml-fix{margin-top:5px!important;color:#CFE0F4!important;font-weight:600}
+.ml-fix:before{content:"◂ ";color:var(--c-acc)}
+.ml-d.bad{border-inline-start-color:var(--c-bad)}.ml-d.warn{border-inline-start-color:var(--c-warn)}
+.ml-d.ok{border-inline-start-color:var(--c-good)}.ml-d.info{border-inline-start-color:var(--c-cyan)}
+.ml-fine{font-size:10px;line-height:1.8;color:#5F6C82;margin-top:12px!important;text-align:center}
+/* Tablet: the stage keeps the full width, the two cards sit under it side by side.
+   The three columns only come in when there is really room for a body between them. */
+/* the tiers key off the width the tool is actually given, not the window: inside the app a
+   1280 desktop hands the tool a 740px column, and viewport media queries gave it the three
+   column desktop layout in that column and collapsed the stage to a sliver. */
+.ml-wrap.ml-w2{max-width:760px;margin:0 auto;padding:16px 16px 36px}
+.ml-wrap.ml-w2 .ml-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:11px;align-items:start}
+.ml-wrap.ml-w2 .ml-stage{grid-column:1/-1!important;order:-1!important;align-self:start;position:static}
+.ml-wrap.ml-w2 .ml-ctl,.ml-wrap.ml-w2 .ml-num{grid-column:auto;position:static}
+.ml-wrap.ml-w2 .ml-inputs{grid-template-columns:1fr 1fr}
+.ml-wrap.ml-w2 .ml-svgbox{min-height:240px;display:flex;align-items:center;justify-content:center}
+.ml-wrap.ml-w3{max-width:1160px;padding:20px 22px 44px}
+.ml-wrap.ml-w3 .ml-grid{grid-template-columns:264px minmax(0,1fr) 288px;gap:13px}
+.ml-wrap.ml-w3 .ml-stage{grid-column:auto!important;order:0!important}
+.ml-wrap.ml-w3 .ml-inputs{grid-template-columns:1fr}
+.ml-wrap.ml-w3 .ml-svgbox{min-height:0}
+.ml-wrap.ml-w3 .ml-brand .ml-title{font-size:21px!important}
+.ml-wrap.ml-w3 .ml-angle{grid-template-columns:1fr 1fr}
+.ml-wrap.ml-w4{max-width:1320px}
+.ml-wrap.ml-w4 .ml-grid{grid-template-columns:290px minmax(0,1fr) 310px}
+.ml-wrap.ml-w4 .ml-svgbox{min-height:0}
+/* the height prompt: shown only when no height is saved */
+.ml-need{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px;
+  padding:11px 13px;border-radius:14px;background:rgba(255,179,71,.09);
+  border:1px solid rgba(255,179,71,.34);color:#FFE0B8;font-size:11.5px;line-height:1.7}
+.ml-need b{font-size:12.5px;color:#FFD9A3}
+.ml-need span{color:#C9B08A;flex:1 1 180px}
+.ml-need label{display:flex;align-items:center;gap:6px;font-weight:700;color:#FFD9A3}
+.ml-need input{width:74px;background:#0C1421;border:1px solid rgba(255,179,71,.45);border-radius:10px;
+  padding:7px 9px;color:#EAF0FA;font:800 14px/1 'Outfit',sans-serif;text-align:center;direction:ltr}
+
+/* the muscles worked: the list under the figure, and the totals line */
+.ml-musl{margin-top:9px;display:flex;flex-direction:column;gap:5px}
+.ml-mrow2{display:flex;gap:7px;align-items:baseline;font-size:10.5px;line-height:1.6}
+.ml-mrow2 b{flex:none;font-family:'Saira Extra Condensed',sans-serif;font-weight:700;font-size:9.5px;
+  letter-spacing:.1em;color:#FFB9C4;background:rgba(255,77,109,.13);border:1px solid rgba(255,77,109,.3);
+  border-radius:6px;padding:2px 6px;direction:rtl}
+.ml-mrow2 span{color:#DCE6F4;font-family:'Outfit',sans-serif;font-weight:600;font-size:10px;
+  letter-spacing:.04em;direction:ltr;text-align:left;flex:1}
+.ml-mrow2.sec b{color:#B7E4FB;background:rgba(125,211,252,.10);border-color:rgba(125,211,252,.26)}
+.ml-mrow2.sec span{color:#9FB2C9}
+.ml-mrow2 span{text-transform:uppercase}
+.ml-tot bdi{font-family:'Outfit',sans-serif;font-weight:700;color:#C9D6E6;font-variant-numeric:tabular-nums}
+.ml-mrow{grid-template-columns:66px 1fr 62px}
+
+/* inside the app the screen belongs to the app header and the tab bar, so the tool's own
+   heading and picker share one row: the kicker names the tool, the field names the movement,
+   and the sentence that says what the tool is for is not repeated on a phone. */
+.ml-wrap.ml-app:not(.ml-w2) .ml-top{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.ml-wrap.ml-app:not(.ml-w2) .ml-brand{flex:none;min-width:0}
+.ml-wrap.ml-app:not(.ml-w2) .ml-brand .ml-title{display:none}
+.ml-wrap.ml-app:not(.ml-w2) .ml-eyebrow{margin:0;font-size:9.5px;letter-spacing:.12em;white-space:nowrap}
+.ml-wrap.ml-app:not(.ml-w2) .ml-pick{flex:1 1 auto;min-width:0;margin-bottom:0;gap:2px}
+.ml-wrap.ml-app:not(.ml-w2) .ml-exinp{padding:7px 10px;font-size:12px;border-radius:10px}
+.ml-wrap.ml-app:not(.ml-w2) .ml-exout{min-height:0;font-size:10px;line-height:1.45}
+.ml-wrap.ml-app:not(.ml-w2) .ml-exout:empty{display:none}
+.ml-wrap.ml-app .ml-svgbox{min-height:0}
+.ml-wrap.ml-app:not(.ml-w2) .ml-musl{margin-top:7px;gap:4px}
+.ml-wrap.ml-app:not(.ml-w2) .ml-mrow2{font-size:10px;line-height:1.45}
+
+/* The tool is an instrument panel, not a page block: in either theme it keeps its own
+   dark surface and its own ink, the way the app's own dark islands do. mf-surface.css
+   flattens every block under #main to the page surface with !important, so this has to
+   out-specify it - and the light theme's cream ink never lands on my dark card. */
+html.ii #main > div > .ml-wrap.ml-wrap,
+html.ii #main > .ml-wrap.ml-wrap,
+html.ii #main .ml-wrap.ml-wrap{
+  background:radial-gradient(120% 70% at 50% 0,#0D1626 0,#080D18 60%,#05080F 100%)!important;
+  background-image:radial-gradient(120% 70% at 50% 0,#0D1626 0,#080D18 60%,#05080F 100%)!important;
+  border:0!important;box-shadow:none!important;border-radius:16px!important;
+  color:var(--c-ink)!important}
+html.ii #main .ml-wrap .ml-exinp.ml-exinp{color:#EAF0FA!important;-webkit-text-fill-color:#EAF0FA!important;caret-color:#EAF0FA!important;background:#0C1421!important;border:1px solid rgba(140,160,190,.22)!important}
+html.ii #main .ml-wrap .ml-need input{color:#EAF0FA!important;-webkit-text-fill-color:#EAF0FA!important;background:#0C1421!important}
+html.ii .ml-wrap .ml-exinp::placeholder{color:#7E8CA3!important}
+html.ii .ml-wrap .ml-mrow2 span{color:#DCE6F4!important}
+html.ii .ml-wrap .ml-mrow2.sec span{color:#AFC0D6!important}
+html.ii .ml-wrap .ml-eyebrow{color:rgba(125,211,252,.72)!important}
+html.ii .ml-wrap .ml-title{color:var(--c-ink)!important}
+html.ii .ml-wrap .ml-scrub output{color:#FFB347!important}
+html.ii .ml-wrap .ml-legend{color:#8B99B0!important}
+html.ii .ml-wrap .ml-play.ml-play{background:#231407!important;border:1px solid rgba(255,107,26,.45)!important}
+html.ii .ml-wrap .ml-play .pp path,
+html.ii .ml-wrap .ml-play .pp rect{fill:#FF9A4D!important;stroke:none!important}

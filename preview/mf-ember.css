@@ -1,0 +1,33 @@
+/* MOFIT — EMBER wordmark. Live 2026-12-24.
+   The hand-painted graffiti mark (graffiti/ll-brand.webp, graffiti/logo-big.webp)
+   pulled to a single orange hue and lit from behind. No new artwork, no redraw:
+   the letters, the gap, the wheel and the dumbbell are the same pixels as before.
+   The glow is a drop-shadow, so it follows the paint's own alpha and sits inside
+   the page instead of drawing a panel behind the mark. */
+
+/* the mark wherever it is painted small: header, loading brand, footer */
+html .logo:not(.logo-big),
+html .ll-brand{
+  filter:sepia(1) saturate(4.4) hue-rotate(-14deg) brightness(1.06) contrast(1.06) drop-shadow(0 0 26px rgba(255,90,10,.45))!important;
+}
+
+/* the header mark keeps its beat: same timings as the old pulse, ember values */
+html #top .logo:not(.logo-big){
+  animation:mfEmberBeat 2.8s ease-in-out infinite!important;
+}
+@keyframes mfEmberBeat{
+  0%,20%{transform:scale(1);filter:sepia(1) saturate(4.4) hue-rotate(-14deg) brightness(1.06) contrast(1.06) drop-shadow(0 0 26px rgba(255,90,10,.45))}
+  23%{transform:scale(1.07);filter:sepia(1) saturate(4.6) hue-rotate(-14deg) brightness(1.22) contrast(1.06) drop-shadow(0 0 34px rgba(255,112,32,.78))}
+  28%{transform:scale(1.01);filter:sepia(1) saturate(4.4) hue-rotate(-14deg) brightness(1.10) contrast(1.06) drop-shadow(0 0 28px rgba(255,98,18,.55))}
+  32%{transform:scale(1.04);filter:sepia(1) saturate(4.5) hue-rotate(-14deg) brightness(1.18) contrast(1.06) drop-shadow(0 0 32px rgba(255,105,25,.7))}
+  42%,100%{transform:scale(1);filter:sepia(1) saturate(4.4) hue-rotate(-14deg) brightness(1.06) contrast(1.06) drop-shadow(0 0 26px rgba(255,90,10,.45))}
+}
+
+/* the login mark: same ember, and it keeps the grounding shadow it already had */
+html .login-art .logo-big{
+  filter:sepia(1) saturate(4.4) hue-rotate(-14deg) brightness(1.06) contrast(1.06) drop-shadow(0 6px 10px rgba(0,0,0,.55)) drop-shadow(0 0 26px rgba(255,90,10,.45))!important;
+}
+
+@media(prefers-reduced-motion:reduce){
+  html #top .logo:not(.logo-big){animation:none!important}
+}

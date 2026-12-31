@@ -1,0 +1,38 @@
+/* ======================================================================
+   MF-GRID — the page sits on graph paper.
+   The technical coordinate plane behind every page: 1px cells, a stronger
+   line every fifth, his orange at low opacity over near-black, fading out
+   toward the edges so it reads as a plane and not a tile.
+
+   It lives inside the environment layer the 2080 pass already built
+   (.mf80-env: fixed, behind the content, pointer-events none), so there is
+   no fourth surface and nothing to fight the app's own backgrounds for.
+   The plane is one static background; its only motion reuses the scroll
+   value that layer already tracks (--s, set once per frame by mf-2080.js),
+   so there is no new listener and no new per-frame work of our own.
+
+   The login screen is untouched: the environment layer is only built once
+   the app has booted, so a visitor who is not signed in never gets it.
+   ====================================================================== */
+html.mf80 .mf80-env::after{
+  content:"";
+  position:absolute;
+  inset:-6%;
+  pointer-events:none;
+  background-image:
+    linear-gradient(to right,  rgba(255,122,26,.085) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,122,26,.085) 1px, transparent 1px),
+    linear-gradient(to right,  rgba(255,152,70,.17) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,152,70,.17) 1px, transparent 1px);
+  background-size:22px 22px, 22px 22px, 110px 110px, 110px 110px;
+  background-position:0 0, 0 0, 0 0, 0 0;
+  -webkit-mask-image:radial-gradient(125% 96% at 50% 38%, #000 30%, rgba(0,0,0,.55) 64%, transparent 88%);
+  mask-image:radial-gradient(125% 96% at 50% 38%, #000 30%, rgba(0,0,0,.55) 64%, transparent 88%);
+  transform:translate3d(0,calc(var(--s,0) * 0.045px),0);
+  will-change:transform
+}
+/* the login screen keeps its own artwork exactly as it was */
+body:has(#loginView:not(.hidden)) .mf80-env::after{opacity:0}
+@media (prefers-reduced-motion:reduce){
+  html.mf80 .mf80-env::after{transform:none}
+}
