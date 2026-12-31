@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: train (build 20261231-navlabel1) */
+/* MOFIT screen bundle: train (build 20261231-navlabel2) */
 
 /* ---- anims.js ---- */
 ;/* ======================================================================
