@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: body (build 20261231-planrow5) */
+/* MOFIT screen bundle: body (build 20261231-planrow6) */
 
 /* ---- posing.js ---- */
 ;/* Posing check-ins (private video bucket) + Peak week (coach-typed 7-day protocol, independent of diet plan/supplements). */

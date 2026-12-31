@@ -155,3 +155,27 @@
 .ml-wrap.ml-app .ml-svgbox{min-height:0}
 .ml-wrap.ml-app:not(.ml-w2) .ml-musl{margin-top:7px;gap:4px}
 .ml-wrap.ml-app:not(.ml-w2) .ml-mrow2{font-size:10px;line-height:1.45}
+
+/* The tool is an instrument panel, not a page block: in either theme it keeps its own
+   dark surface and its own ink, the way the app's own dark islands do. mf-surface.css
+   flattens every block under #main to the page surface with !important, so this has to
+   out-specify it - and the light theme's cream ink never lands on my dark card. */
+html.ii #main > div > .ml-wrap.ml-wrap,
+html.ii #main > .ml-wrap.ml-wrap,
+html.ii #main .ml-wrap.ml-wrap{
+  background:radial-gradient(120% 70% at 50% 0,#0D1626 0,#080D18 60%,#05080F 100%)!important;
+  background-image:radial-gradient(120% 70% at 50% 0,#0D1626 0,#080D18 60%,#05080F 100%)!important;
+  border:0!important;box-shadow:none!important;border-radius:16px!important;
+  color:var(--c-ink)!important}
+html.ii #main .ml-wrap .ml-exinp.ml-exinp{color:#EAF0FA!important;-webkit-text-fill-color:#EAF0FA!important;caret-color:#EAF0FA!important;background:#0C1421!important;border:1px solid rgba(140,160,190,.22)!important}
+html.ii #main .ml-wrap .ml-need input{color:#EAF0FA!important;-webkit-text-fill-color:#EAF0FA!important;background:#0C1421!important}
+html.ii .ml-wrap .ml-exinp::placeholder{color:#7E8CA3!important}
+html.ii .ml-wrap .ml-mrow2 span{color:#DCE6F4!important}
+html.ii .ml-wrap .ml-mrow2.sec span{color:#AFC0D6!important}
+html.ii .ml-wrap .ml-eyebrow{color:rgba(125,211,252,.72)!important}
+html.ii .ml-wrap .ml-title{color:var(--c-ink)!important}
+html.ii .ml-wrap .ml-scrub output{color:#FFB347!important}
+html.ii .ml-wrap .ml-legend{color:#8B99B0!important}
+html.ii .ml-wrap .ml-play.ml-play{background:#231407!important;border:1px solid rgba(255,107,26,.45)!important}
+html.ii .ml-wrap .ml-play .pp path,
+html.ii .ml-wrap .ml-play .pp rect{fill:#FF9A4D!important;stroke:none!important}

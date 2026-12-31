@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: motion (build 20261231-planrow5) */
+/* MOFIT screen bundle: motion (build 20261231-planrow6) */
 
 /* ---- motionlab.js ---- */
 /* ======================================================================
@@ -1958,6 +1958,26 @@ function mount(host,opts){
       }
     }catch(e){}
   }
+  /* the app's surface pass flattens every block under #main onto the page surface with
+     !important, which turns this panel cream in the light theme and leaves its ink behind.
+     The tool is an instrument: it keeps its own dark surface, set inline so no stylesheet
+     pass can take it away. */
+  try{
+    var _w=host.querySelector(".ml-wrap");
+    if(_w){
+      _w.style.setProperty("background","radial-gradient(120% 70% at 50% 0,#0D1626 0,#080D18 60%,#05080F 100%)","important");
+      _w.style.setProperty("border","0","important");
+      _w.style.setProperty("border-radius","16px","important");
+      _w.style.setProperty("box-shadow","none","important");
+      _w.style.setProperty("color","var(--c-ink)","important");
+    }
+  }catch(e){}
+  if(!opts.exercise){
+    try{
+      var _i0=host.querySelector("#mlEx"), _p0=poseEngine(P);
+      if(_i0&&_p0&&!_i0.value) _i0.value=_p0.label||"";
+    }catch(e){}
+  }
   if(!host.__mlFit){ host.__mlFit=1;
     var _mlFit=function(){ try{ fitStage(); }catch(e){} };
     window.addEventListener("resize",_mlFit);
@@ -2065,7 +2085,12 @@ function mount(host,opts){
       return '<button type="button" class="ml-chip '+(f[0]===P?"on":"")+'" data-p="'+f[0]+'">'+f[1]+'</button>';
     }).join("");
     host.querySelectorAll("[data-p]").forEach(function(b){
-      b.onclick=function(){ switchTo(b.dataset.p,{},null); };
+      b.onclick=function(){
+        var id=b.dataset.p; switchTo(id,{},null);
+        var pe=poseEngine(id), i2=host.querySelector("#mlEx"), o2=host.querySelector("#mlExOut");
+        if(i2) i2.value=(pe&&pe.label)||id;
+        if(o2) o2.innerHTML="";
+      };
     });
   }
   function wire(){
