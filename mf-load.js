@@ -5,7 +5,7 @@
    Nothing about a screen changes: the same files run, in the same order, just later.
    ====================================================================== */
 (function(){
-var V="20261231-bootslim4";
+var V="20261231-planrow6";
 var M={"boot":["mf-v11.js","pfx.js","salesbot.js","core.js","data.js","media.js","pro.js","offline.js","pose-results.js","mistakes.js","supps.js","prices.js","views.js","foodquality.js","qrcode.js","chat.js","ai.js","readiness.js","sources.js","connection.js","bodyblueprint.js","fx-avatars.js","barcode.js","plyrwrap.js","brand.js","ptr.js","skeleton.js","nutrition-pack.js","client-pack.js","ironink.js","vital.js","mf-glass.js"],"common":["alive.js","selfheal.js","search.js","voice.js","install.js","reactive-hero.js","cine.js","logolife.js","pfx-inner.js","scrollfx.js","splash.js","digits.js","motion.js","design.js","icons.js","data-systems2.js","data-systems3.js","data-systems4.js","data-rehab2.js","lab.js","anatomy.js","health.js","stepsboard.js","push.js","confetti.js","celebrate.js","charts.js","exdb-data.js","exdb.js","receipts-data.js","receipts.js","sharecard.js","rtl.js","mealsx.js","carbcycle.js","calcx.js","twin.js","bodyscan.js","smartswap.js","subs.js","attract.js","musclemap.js","askstudy.js","painguard.js","screens.js","league.js","stepper.js","input-safety.js","dayjs.min.js","fx-tooltips.js","fx-rings.js","fx-spring.js","dayjs-relative.js","dayjs-ar.js","egyscan.js","foodcatalog.js","swiper.js","exdrag.js","tour.js","rolling.js","sounds.js","crop.js","instant.js","momethod.js","vcall.js","logo.js","sublock.js","subdates.js","levelloading.js","story.js","chatpop.js","navfix.js","dashfix.js","navreveal.js","training.js","cardio.js","referral.js","simple.js","startdate.js","typo.js","typo2.js","diet-pdf.js"],"coach":["lvl11.js","pose-annotate.js","refLib.js","coach.js","loadaudit.js","coachbrain.js","cockpit.js","signup.js","annotate.js","inbox.js","showcase.js","screens.js","coachshell.js","ba-slider.js","ccalendar.js","ctable.js","configurator.js","anatomytable.js","desk.js","desk-rules.js","intake-desk.js","followup-desk.js","export-pdf.js","progbuilder.js","transform.js","coach-results.js","invite.js","xlsx-export.js"],"home":["home-calm.js","flame.js","firstweek.js","dates.js","ba-slider.js","forecast.js","matchday.js"],"train":["anims.js","warmup2.js"],"food":["minerals.js","foodbudget.js"],"habits":["ghealth.js"],"body":["posing.js","gallery.js","photos.js"],"form":["formlab.js"],"ai":["aichat.js"],"supps":[],"motion":["motionlab.js"]};
 var D={"common":["boot"],"home":["common"],"train":["common"],"food":["common"],"habits":["common"],"body":["common"],"form":["common"],"ai":["common"],"supps":["common"],"motion":["common"],"coach":["boot"]};
 var TAB={"home":"home","train":"train","food":"food","habits":"habits","body":"body","form":"form","ai":"ai","supps":"supps","motion":"motion","clients":"coach","setup":"coach","refs":"coach","videos":"coach","foods":"coach"};
@@ -72,18 +72,6 @@ function start(){
      whenever #loginView is hidden, so without it every signed-in user landed on the
      marketing hero. Same tags, same order, just loaded here. */
   var EXTRA=["popups.js","wow-b.js","wow-c.js","wow-d.js","wow-e.js","wow-f.js"];
-  /* Dec 31, first-open speed: Anton, Outfit and Changa are used by the landing sections
-     below the fold and by app headings, not by the screen that opens first. Their faces
-     moved to fonts-late.css and arrive here, the moment the boot bundle is in, so they
-     never take bandwidth from the first paint. Same declarations, same swap behaviour. */
-  function lateFonts(){
-    if(window.__mfLateFonts) return; window.__mfLateFonts=1;
-    try{
-      var l=document.createElement("link");
-      l.rel="stylesheet"; l.href="fonts-late.css?v=fonts1";
-      document.head.appendChild(l);
-    }catch(e){}
-  }
   function loadExtra(){
     return EXTRA.reduce(function(p,n){ return p.then(function(){
       return new Promise(function(res){
@@ -98,7 +86,7 @@ function start(){
      MF.chain, so a session that arrives early is held, not thrown at half an app. */
   var chain;
   if(f!=="coach"){
-    chain=loadBundle("boot").then(lateFonts,lateFonts).then(function(){ revealLogin(); return Promise.all(seq.map(loadBundle)); });
+    chain=loadBundle("boot").then(function(){ revealLogin(); return Promise.all(seq.map(loadBundle)); });
   }else{
     chain=seq.reduce(function(p,n){ return p.then(function(){ return loadBundle(n); }); },Promise.resolve());
   }
