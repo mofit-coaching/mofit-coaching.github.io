@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: boot (build 20261231-motion2) */
+/* MOFIT screen bundle: boot (build 20261231-navguard2) */
 
 /* ---- mf-v11.js ---- */
 ;/* ======================================================================
@@ -922,7 +922,7 @@ document.addEventListener("scroll",s,{passive:true,capture:true});document.addEv
     const mine=cur(); if(!mine) { busy=false; return; }
     const r=await fetch(location.pathname+"?t="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/design\.css\?v=([0-9a-f]{8})/);
     if(m&&m[1]!==mine&&sessionStorage.getItem("mofit_reloaded")!==m[1]){
-      const go=()=>{ if(safe()){ sessionStorage.setItem("mofit_reloaded",m[1]); location.reload(); return true; } return false; };
+      const go=()=>{ if(safe()){ sessionStorage.setItem("mofit_reloaded",m[1]); if(window.__mfNav) window.__mfNav(location.pathname+"?b="+m[1]); else location.reload(); return true; } return false; };
       if(!go()){ let n=0; const iv=setInterval(()=>{ if(go()||++n>30) clearInterval(iv); },10000); }
     }
   }catch(e){} busy=false; }
@@ -950,8 +950,9 @@ document.addEventListener("scroll",s,{passive:true,capture:true});document.addEv
   const reloadWhenSafe=()=>{
     if(!wasControlled) return;
     const ok=()=>{ if(typeof S==="undefined"||!S.me){ const ae=document.activeElement; return !(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)); } return typeof window.__mofitSafe==="function"?window.__mofitSafe():false; };
-    if(ok()){ location.reload(); return; }
-    let n=0; const iv=setInterval(()=>{ if(ok()){ clearInterval(iv); location.reload(); } else if(++n>720) clearInterval(iv); },10000);
+    const nav=()=>{ if(window.__mfNav) window.__mfNav(location.href); else location.reload(); };
+    if(ok()){ nav(); return; }
+    let n=0; const iv=setInterval(()=>{ if(ok()){ clearInterval(iv); nav(); } else if(++n>720) clearInterval(iv); },10000);
   };
   navigator.serviceWorker.addEventListener("message",e=>{
     const d=e.data||{}; if(d.type!=="mofit-sw-activated"||!d.V) return;
@@ -3329,251 +3330,7 @@ hydrate().then(()=>{ try{ persist(); if(typeof drawOffline==="function") drawOff
 
 
 /* ---- supps.js ---- */
-;/* ======================================================================
-   Mofit — Supplements (المكملات)
-   Coach picks supplements per client; the client sees only those, with
-   doses computed from their latest logged body weight.
-
-   Dosing rules (safety-first):
-   - mode "kg":   dose = perKg × weight, rounded, clamped to [min, max].
-                  Used only where the literature doses by body weight
-                  (creatine, caffeine, HMB, whey, sodium bicarbonate).
-   - mode "fixed": one adult dose regardless of weight. Used for vitamins,
-                  minerals and amino acids whose evidence / ULs are per day,
-                  not per kg (vit A, E, D, selenium, boron, zinc, Mg, NAC,
-                  taurine, glycine, leucine…).
-   - cap: hard ceiling for the SUPPLEMENT dose. For nutrients with a UL we
-          use the stricter of IOM (US) and EFSA (EU). Food intake adds to
-          the UL for A, selenium, zinc, boron, calcium, so a warning shows
-          once the supplement alone passes 60% of the cap.
-   Coach overrides are blocked above the cap.
-   ====================================================================== */
-
-const SUPP_CATS = [["perf","⚡ أداء وعضلات"],["amino","🧬 أحماض أمينية"],["vit","🍊 فيتامينات"],["min","🪨 معادن"],["other","🌿 أخرى"]];
-
-/* unit: g | mg | µg.  ev: A = strong, B = moderate, C = weak/limited */
-const SUPPS = [
-  /* ---------- performance (weight-based where evidence supports) ---------- */
-  {k:"creatine", cat:"perf", ar:"كرياتين مونوهيدرات", en:"Creatine monohydrate", mode:"kg", perKg:0.03, unit:"g", round:0.5, min:3, max:5, cap:10, ev:"A",
-    when:"يومياً في أي وقت، مع وجبة", how:"اختياري: تحميل {load} جم/يوم مقسمة على 4 جرعات لمدة 5–7 أيام، بعدها الجرعة اليومية",
-    load:0.3, caution:"ممنوع مع مرض كلى. ممكن يزود الوزن 1–2 كجم مية في العضل.", src:"ISSN 2017 · AIS"},
-  {k:"caffeine", cat:"perf", ar:"كافيين", en:"Caffeine", mode:"kg", perKg:3, unit:"mg", round:25, min:100, max:400, cap:400, ev:"A",
-    when:"قبل التمرين بـ 30–60 دقيقة", how:"ابدأ بنص الجرعة أول مرة. احسب القهوة والبري وركاوت ضمن الجرعة.",
-    caution:"ممنوع مع ضغط/قلب/قلق/حمل. ماتاخدهوش بعد العصر عشان النوم. أقصى حاجة 400 مجم/يوم.", src:"ISSN 2021 · EFSA"},
-  {k:"hmb", cat:"perf", ar:"HMB", en:"HMB", mode:"kg", perKg:0.038, unit:"g", round:0.5, min:1.5, max:3, cap:6, ev:"C",
-    when:"مقسم على 2–3 جرعات مع الأكل", how:"مفيد أكتر للمبتدئين أو وقت التنشيف الشديد",
-    caution:"", src:"ISSN 2013"},
-  {k:"whey", cat:"perf", ar:"واي بروتين (سكوب)", en:"Whey protein", mode:"kg", perKg:0.4, unit:"g", round:5, min:20, max:40, cap:60, ev:"A",
-    when:"بعد التمرين أو كوجبة بروتين", how:"الجرعة دي بروتين صافي للوجبة الواحدة – احسبها من ملصق العلبة. لازم تكون جوه السعرات اليومية.",
-    caution:"لو عندك حساسية لاكتوز اختار Isolate.", src:"Schoenfeld & Aragon 2018"},
-  {k:"bicarb", cat:"perf", ar:"بيكربونات الصوديوم", en:"Sodium bicarbonate", mode:"kg", perKg:0.3, unit:"g", round:1, min:10, max:30, cap:30, ev:"B",
-    when:"قبل تمرين عالي الشدة بـ 60–180 دقيقة مع وجبة كارب", how:"جربه في يوم تمرين عادي الأول – مش قبل بطولة",
-    caution:"بيعمل اضطراب معدة. ممنوع مع ضغط عالي أو نظام قليل الصوديوم أو مرض كلى.", src:"ISSN 2021 · AIS"},
-  {k:"betaala", cat:"perf", ar:"بيتا ألانين", en:"Beta-alanine", mode:"fixed", dose:3.2, unit:"g", cap:6.4, ev:"A",
-    when:"يومياً مقسمة جرعات 1.6 جم مع الأكل", how:"التأثير بيبان بعد 2–4 أسابيع استمرار",
-    caution:"تنميل/وخز في الجلد طبيعي ومش خطر – قسّم الجرعة لو مضايقك.", src:"ISSN 2015"},
-  {k:"citrulline", cat:"perf", ar:"سيترولين مالات", en:"Citrulline malate", mode:"fixed", dose:6, unit:"g", cap:10, ev:"C",
-    when:"قبل التمرين بساعة", how:"", caution:"ممكن يقلل الضغط – حذر مع أدوية الضغط أو النترات.", src:"Gonzalez 2020"},
-  /* ---------- amino acids ---------- */
-  {k:"leucine", cat:"amino", ar:"ليوسين", en:"Leucine", mode:"fixed", dose:2.5, unit:"g", cap:5, ev:"C",
-    when:"مع الوجبة اللي بروتينها قليل", how:"مش محتاجه لو كل وجبة فيها ~0.4 جم بروتين/كجم – الجرعة هنا لكل وجبة، مش أكتر من 3 مرات/يوم",
-    caution:"", src:"Morton 2015 · Schoenfeld & Aragon 2018"},
-  {k:"glycine", cat:"amino", ar:"جلايسين", en:"Glycine", mode:"fixed", dose:3, unit:"g", cap:10, ev:"C",
-    when:"قبل النوم بـ 30–60 دقيقة", how:"لتحسين جودة النوم", caution:"ممنوع مع دواء كلوزابين.", src:"Yamadera 2007"},
-  {k:"taurine", cat:"amino", ar:"تورين", en:"Taurine", mode:"fixed", dose:2, unit:"g", cap:3, ev:"C",
-    when:"قبل التمرين أو مع الأكل", how:"", caution:"أقصى جرعة مأمونة مدروسة لفترات طويلة 3 جم/يوم. حذر مع أدوية الضغط والليثيوم.", src:"Shao & Hathcock 2008"},
-  {k:"nac", cat:"amino", ar:"NAC (أسيتيل سيستين)", en:"N-acetylcysteine", mode:"fixed", dose:600, unit:"mg", cap:1200, ev:"C",
-    when:"مرة أو مرتين يومياً بعيد عن التمرين", how:"ماتاخدهوش جنب التمرين على طول – ممكن يقلل تكيّف العضلة",
-    caution:"حذر مع الربو، وممنوع مع النيتروجلسرين. ممكن يعمل غثيان.", src:"NIH · Clinical trials"},
-  {k:"collagen", cat:"amino", ar:"كولاجين + فيتامين C", en:"Collagen peptides + vit C", mode:"fixed", dose:15, unit:"g", cap:20, ev:"C",
-    when:"قبل التمرين بـ 30–60 دقيقة مع 50 مجم فيتامين C", how:"لدعم الأوتار والأربطة – مش بديل للبروتين", caution:"", src:"Shaw 2017"},
-  /* ---------- vitamins (fixed adult doses, never weight-scaled) ---------- */
-  {k:"vitd", cat:"vit", ar:"فيتامين D3", en:"Vitamin D3", mode:"fixed", dose:50, unit:"µg", cap:100, iu:40, ev:"B",
-    when:"مع أكبر وجبة فيها دهون", how:"الأفضل تتحدد الجرعة بعد تحليل 25(OH)D وتتعاد كل 3 شهور",
-    caution:"ممنوع مع ارتفاع الكالسيوم أو حصوات أو ساركويد.", src:"IOM/EFSA UL 100 µg"},
-  {k:"vita", cat:"vit", ar:"فيتامين A", en:"Vitamin A (retinol)", mode:"fixed", dose:{"ذكر":900,"أنثى":700}, unit:"µg", cap:3000, warnAt:0.6, ev:"C",
-    when:"مع وجبة فيها دهون", how:"الجرعة = الاحتياج اليومي كامل (RDA). أغلب الناس بياخدوه من الأكل ومش محتاجين مكمل",
-    caution:"⚠ ممنوع للحامل أو اللي بتخطط للحمل (يسبب تشوهات أجنة). ممنوع مع أيزوتريتينوين (Roaccutane) أو مرض كبد. المدخنين: بيتا كاروتين ممنوع.", src:"IOM/EFSA UL 3000 µg"},
-  {k:"vite", cat:"vit", ar:"فيتامين E", en:"Vitamin E (α-tocopherol)", mode:"fixed", dose:15, unit:"mg", cap:300, ev:"C",
-    when:"مع وجبة فيها دهون", how:"15 مجم = الاحتياج اليومي. الجرعات العالية مالهاش فايدة مثبتة",
-    caution:"الجرعات العالية بتزود خطر النزيف – ممنوع مع أدوية السيولة (وارفارين/أسبرين) أو قبل عملية.", src:"EFSA UL 300 mg"},
-  {k:"vitc", cat:"vit", ar:"فيتامين C", en:"Vitamin C", mode:"fixed", dose:500, unit:"mg", cap:2000, ev:"C",
-    when:"مع الأكل", how:"", caution:"الجرعات العالية ممكن تعمل إسهال أو حصوات كلى.", src:"IOM UL 2000 mg"},
-  {k:"b12", cat:"vit", ar:"فيتامين B12", en:"Vitamin B12", mode:"fixed", dose:500, unit:"µg", cap:2000, ev:"B",
-    when:"الصبح", how:"مهم للنباتيين ومستخدمي الميتفورمين", caution:"لو بتاخد B-Complex: B6 فيه مايزيدش عن 12 مجم/يوم (أعصاب).", src:"NIH ODS"},
-  {k:"k2", cat:"vit", ar:"فيتامين K2 (MK-7)", en:"Vitamin K2 (MK-7)", mode:"fixed", dose:100, unit:"µg", cap:200, ev:"C",
-    when:"مع فيتامين D ووجبة فيها دهون", how:"", caution:"⚠ ممنوع تماماً مع الوارفارين.", src:"NIH ODS"},
-  /* ---------- minerals ---------- */
-  {k:"mg", cat:"min", ar:"ماغنيسيوم (جلايسينات/سترات)", en:"Magnesium (elemental)", mode:"fixed", dose:200, unit:"mg", cap:250, ev:"B",
-    when:"بالليل", how:"الجرعة = ماغنيسيوم عنصري (مكتوب على الملصق)، مش وزن الملح كله",
-    caution:"ممنوع مع مرض كلى. الأكسيد بيعمل إسهال. بعّده ساعتين عن المضادات الحيوية والغدة.", src:"EFSA UL 250 mg (supplemental)"},
-  {k:"zinc", cat:"min", ar:"زنك", en:"Zinc", mode:"fixed", dose:10, unit:"mg", cap:25, warnAt:0.6, ev:"C",
-    when:"مع الأكل، بعيد عن الكالسيوم والحديد", how:"لو هتاخده أكتر من شهرين لازم نحط نحاس 1 مجم",
-    caution:"الاستخدام الطويل بجرعات عالية بيعمل نقص نحاس وأنيميا.", src:"EFSA UL 25 mg"},
-  {k:"selenium", cat:"min", ar:"سيلينيوم", en:"Selenium", mode:"fixed", dose:55, unit:"µg", cap:255, warnAt:0.6, ev:"C",
-    when:"مع الأكل", how:"55 µg = الاحتياج اليومي. حبة جوز برازيلي واحدة فيها ~70–90 µg",
-    caution:"هامش الأمان ضيق: الزيادة بتعمل تساقط شعر وتكسر ضوافر. جرعات 200 µg مرتبطة بخطر سكر.", src:"EFSA UL 255 µg"},
-  {k:"boron", cat:"min", ar:"بورون", en:"Boron", mode:"fixed", dose:3, unit:"mg", cap:10, warnAt:0.6, ev:"C",
-    when:"مع الأكل", how:"الأدلة على رفع التستوستيرون ضعيفة",
-    caution:"ممنوع للحامل. الجرعات العالية سامة على الجهاز التناسلي.", src:"EFSA UL 10 mg"},
-  {k:"calcium", cat:"min", ar:"كالسيوم", en:"Calcium", mode:"fixed", dose:500, unit:"mg", cap:1000, warnAt:0.6, ev:"B",
-    when:"مع الأكل، 500 مجم بحد أقصى في المرة", how:"بس لو الأكل مش مكمل 1000 مجم (ألبان قليلة)",
-    caution:"حذر مع حصوات الكلى. بعّده عن الحديد والزنك والغدة.", src:"IOM/EFSA UL 2500 mg (total)"},
-  /* ---------- other ---------- */
-  {k:"omega3", cat:"other", ar:"أوميجا 3 (EPA+DHA)", en:"Omega-3 (EPA+DHA)", mode:"fixed", dose:2, unit:"g", cap:5, ev:"B",
-    when:"مع أكبر وجبة", how:"الجرعة = EPA+DHA مع بعض (مش وزن الكبسولة)",
-    caution:"حذر مع أدوية السيولة أو قبل عملية.", src:"EFSA 5 g/day"},
-  {k:"ashwa", cat:"other", ar:"أشواجاندا (KSM-66)", en:"Ashwagandha extract", mode:"fixed", dose:600, unit:"mg", cap:600, ev:"C",
-    when:"بالليل", how:"8 أسابيع وبعدين بريك",
-    caution:"⚠ ممنوع للحامل وأمراض الغدة والمناعة الذاتية. فيه تقارير إصابة كبد – وقفه لو حصل اصفرار.", src:"Clinical trials 2019–2021"},
-];
-const SUPP = Object.fromEntries(SUPPS.map(s=>[s.k,s]));
-
-/* ---------- maths ---------- */
-const unitAr = u => u==="g"?"جم":u==="mg"?"مجم":"µg";
-function roundTo(v,step){ return Math.round(v/step)*step; }
-function suppBaseDose(s, w, sex){
-  if(s.mode==="kg"){ if(!w) return null; return Math.min(Math.max(roundTo(s.perKg*w, s.round), s.min), s.max); }
-  return typeof s.dose==="object" ? (s.dose[sex] ?? Math.min(...Object.values(s.dose))) : s.dose;
-}
-/* final dose: coach override wins, but nothing ever exceeds the cap */
-function suppDose(s, w, sex, override){
-  const base = suppBaseDose(s, w, sex), v = (override!==null && override!==undefined && override!=="") ? +override : base;
-  if(v===null || isNaN(v)) return {v:null};
-  const capped = s.cap ? Math.min(v, s.cap) : v;
-  return { v:capped, base, over:override!==null&&override!==undefined&&override!=="", warn: !!(s.cap && s.warnAt && capped >= s.warnAt*s.cap) };
-}
-function suppFmt(s, v){
-  if(v===null) return "—";
-  const d = s.unit==="g" ? (v%1?1:0) : 0;
-  return `${fmt(v,d)} ${unitAr(s.unit)}${s.iu?` <small>(${fmt(v*s.iu)} IU)</small>`:""}`;
-}
-const EV = {A:["good","أدلة قوية"],B:["navy","أدلة متوسطة"],C:["","أدلة محدودة"]};
-
-/* weight used for per-kg doses: latest logged body weight, else start weight */
-async function suppWeight(p){
-  const { data } = await sb.from("body_logs").select("week,weight").eq("client_id",p.id).not("weight","is",null).order("week",{ascending:false}).limit(1);
-  const w = data?.[0]?.weight;
-  return w ? {w:+w, src:`آخر وزن مسجّل (أسبوع ${data[0].week})`} : (p.start_weight ? {w:+p.start_weight, src:"وزن البداية"} : {w:null, src:""});
-}
-async function loadSupps(p){
-  const { data, error } = await sb.from("client_supplements").select("*").eq("client_id",p.id).order("position");
-  if(error){ S.supps = cacheGet("supps_"+p.id) || []; return S.supps; }
-  S.supps = (data||[]).filter(r=>SUPP[r.supp_key]||r.custom_name); cacheSet("supps_"+p.id, S.supps); return S.supps;
-}
-
-/* ---------- coach-written (custom) supplements ----------
-   supp_key "c_xxxxxxxx" + custom_name / custom_unit. No auto-calculation and no
-   cap: the dose is exactly what the coach wrote (his responsibility). */
-const isCustom = r => !!(r && r.custom_name && !SUPP[r.supp_key]);
-function customKey(){ const c="abcdefghijkmnpqrstuvwxyz23456789", a=new Uint32Array(10); crypto.getRandomValues(a); return "c_"+[...a].map(x=>c[x%c.length]).join(""); }
-function customCardHTML(r){
-  const dose = r.dose!==null&&r.dose!==undefined ? `${fmt(r.dose,2)} ${esc(r.custom_unit||"")}` : `<small>حسب الكوتش</small>`;
-  return `<div class="card supp">
-    <div class="card-h"><div class="ic acc">💊</div><h2>${esc(r.custom_name)}<small>من اختيار الكوتش</small></h2>
-      <div class="supp-dose num">${dose}</div></div>
-    ${r.timing?`<div class="supp-meta"><span>🕒 ${esc(r.timing)}</span></div>`:""}
-    ${r.note?`<p class="hint">📝 ${esc(r.note)}</p>`:""}
-  </div>`;
-}
-
-/* ---------- client view ---------- */
-async function viewSupps(el){
-  const p=S.client; el.innerHTML=`<div class="card">${emptyBox("⏳","بيتحمل…","","","es-load es-sm")}</div>`;
-  const [rows, W, H] = await Promise.all([loadSupps(p), suppWeight(p),
-    S.health?.[p.id] ? null : sb.from("health_screens").select("client_id,flagged").eq("client_id",p.id).maybeSingle()]);
-  if(H?.data){ S.health = S.health||{}; S.health[p.id] = H.data; }
-  el.innerHTML = suppsClientHTML(p, rows, W);
-}
-function suppsClientHTML(p, rows, W){
-  if(!rows.length) return `<div class="card">${emptyBox("💊","لسه مفيش مكملات","الكوتش لسه ما حددلكش مكملات – لو محتاج حاجة اسأله في الشات.")}</div>`;
-  if(p.age && +p.age<18) return `<div class="card">${emptyBox("🔒","للبالغين فقط","المكملات دي مخصصة للبالغين – عندك سؤال؟ كلم الكوتش.")}</div>`;
-  const flagged = S.health?.[p.id]?.flagged;
-  const cards = rows.map(r=>{ if(isCustom(r)) return customCardHTML(r); const s=SUPP[r.supp_key], d=suppDose(s, W.w, p.sex, r.dose), ev=EV[s.ev];
-    const how=(s.how||"").replace("{load}", W.w&&s.load? fmt(roundTo(s.load*W.w,1)) : "20");
-    return `<div class="card supp">
-      <div class="card-h"><div class="ic acc">💊</div><h2>${esc(s.ar)}<small dir="ltr" style="text-align:right">${esc(s.en)}</small></h2>
-        <div class="supp-dose num">${d.v===null?`<small>سجّل وزنك</small>`:suppFmt(s,d.v)}</div></div>
-      <div class="supp-meta"><span>🕒 ${esc(r.timing||s.when)}</span>${s.mode==="kg"&&!d.over?`<span class="pill navy">محسوبة على وزنك</span>`:""}<span class="pill ${ev[0]}">${ev[1]}</span></div>
-      ${how?`<p class="hint">${esc(how)}</p>`:""}
-      ${r.note?`<p class="hint">📝 ${esc(r.note)}</p>`:""}
-      ${s.caution?`<p class="supp-warn">${esc(s.caution)}</p>`:""}
-    </div>`; }).join("");
-  return `<div class="card dark"><div class="card-h"><div class="ic">💊</div><h2>المكملات بتاعتك<small>${W.w?`الجرعات محسوبة على ${fmt(W.w,1)} كجم · ${esc(W.src)}`:"سجّل وزنك في تبويب التقدم عشان تتحسب الجرعات"}</small></h2></div>
-      <p class="hint" style="margin:0">الجرعات دي يومية لشخص بالغ سليم. الفيتامينات والمعادن جرعتها ثابتة ومش بتزيد مع الوزن عشان أمانها.</p></div>
-    ${flagged?`<div class="card tip"><b>🩺 عندك إجابة "أيوه" في الاستبيان الصحي</b><p class="hint" style="margin:4px 0 0">راجع الدكتور أو الصيدلي قبل ما تبدأ أي مكمل.</p></div>`:""}
-    ${cards}
-    <p class="hint" style="padding:0 6px">⚠ مش بديل عن استشارة طبية. لو حامل، بتاخدي أدوية مزمنة، أو عندك مرض كلى/كبد/قلب/غدة – بلّغ الكوتش وماتبدأش قبل استشارة الدكتور. وقّف أي مكمل لو حصل أعراض غريبة.</p>`;
-}
-
-/* ---------- coach editor (⚙️ التحكم → 💊 المكملات) ---------- */
-async function setupSupps(el){
-  const p=S.client; el.innerHTML=`<div class="card">${emptyBox("⏳","بيتحمل…","","","es-load es-sm")}</div>`;
-  const [rows, W] = await Promise.all([loadSupps(p), suppWeight(p)]);
-  const cur = Object.fromEntries(rows.map(r=>[r.supp_key,r]));
-  el.innerHTML = `<div class="card"><div class="card-h"><div class="ic">💊</div><h2>مكملات ${esc(p.full_name||"العميل")}<small>${W.w?`الوزن المستخدم: ${fmt(W.w,1)} كجم (${esc(W.src)})`:"⚠ مفيش وزن مسجّل – الجرعات بالكيلو مش هتتحسب"}</small></h2></div>
-      <p class="hint" style="margin:0">علّم المكملات اللي العميل هيشوفها. سيب خانة الجرعة فاضية عشان تتحسب تلقائياً، أو اكتب جرعة يومية بنفس الوحدة (مايتقبلش أكتر من الحد الأقصى).</p></div>
-    ${SUPP_CATS.map(([c,l])=>`<div class="card"><div class="card-h"><h2>${l}</h2></div>
-      ${SUPPS.filter(s=>s.cat===c).map(s=>{ const r=cur[s.k], d=suppDose(s,W.w,p.sex,r?.dose);
-        return `<div class="supp-row ${r?"on":""}" data-k="${s.k}">
-          <label class="row supp-top"><input type="checkbox" data-on ${r?"checked":""}><b>${esc(s.ar)}</b>
-            <span class="muted supp-calc">${s.mode==="kg"?`${s.perKg} ${unitAr(s.unit)}/كجم → `:""}${suppFmt(s,suppBaseDose(s,W.w,p.sex))}${s.cap?` · حد أقصى ${fmt(s.cap,1)} ${unitAr(s.unit)}`:""}</span></label>
-          <div class="grid3 supp-edit">
-            <label class="f">جرعة مخصصة (${unitAr(s.unit)})<input type="number" inputmode="decimal" step="any" min="0" ${s.cap?`max="${s.cap}"`:""} data-dose value="${r?.dose??""}" placeholder="${suppBaseDose(s,W.w,p.sex)??""}"></label>
-            <label class="f">التوقيت<input data-timing value="${esc(r?.timing??"")}" placeholder="${esc(s.when)}"></label>
-            <label class="f">ملاحظة للعميل<input data-note value="${esc(r?.note??"")}"></label>
-          </div>
-          ${d.warn&&r?`<p class="supp-warn">الجرعة قريبة من الحد الأقصى – الأكل كمان بيضيف من نفس العنصر.</p>`:""}
-        </div>`; }).join("")}</div>`).join("")}
-    <div class="card"><div class="card-h"><div class="ic acc">✍️</div><h2>مكملات تكتبها بنفسك<small>أي مكمل أو منتج مش في القايمة – اكتب الاسم والجرعة والوحدة</small></h2></div>
-      <div id="custList">${rows.filter(isCustom).map(customRowHTML).join("")}</div>
-      <button class="btn block" id="custAdd" type="button">+ إضافة مكمل جديد</button>
-      <p class="hint" style="margin:8px 0 0">الجرعة هنا بتظهر للعميل زي ما كتبتها بالظبط (مفيش حساب على الوزن ولا حد أقصى تلقائي) – راجعها كويس.</p></div>
-    <button class="btn primary block" id="suppSave">💾 حفظ المكملات</button>
-    <details class="card" style="margin-top:14px"><summary><b>👁 معاينة اللي العميل هيشوفه</b></summary><div id="suppPrev" style="margin-top:12px"></div></details>`;
-  const preview=()=>{ $("#suppPrev").innerHTML = suppsClientHTML(p, collect(), W); };
-  const wireCust=row=>{ row.querySelectorAll("input").forEach(i=>i.oninput=preview); row.querySelector("[data-cdel]").onclick=()=>{ row.remove(); preview(); }; };
-  el.querySelectorAll(".cust-row").forEach(wireCust);
-  $("#custAdd").onclick=()=>{ const box=$("#custList"); box.insertAdjacentHTML("beforeend", customRowHTML({supp_key:customKey()})); const row=box.lastElementChild; wireCust(row); row.querySelector("[data-cname]").focus(); };
-  el.querySelectorAll(".supp-row [data-on]").forEach(cb=>cb.onchange=()=>{ cb.closest(".supp-row").classList.toggle("on",cb.checked); preview(); });
-  el.querySelectorAll(".supp-row input:not([data-on])").forEach(i=>i.oninput=preview);
-  function collect(){
-    return [...el.querySelectorAll(".supp-row:not(.cust-row)")].filter(x=>x.querySelector("[data-on]").checked).map((x,i)=>({
-      client_id:p.id, supp_key:x.dataset.k, position:i, dose:num(x.querySelector("[data-dose]").value),
-      timing:x.querySelector("[data-timing]").value.trim()||null, note:x.querySelector("[data-note]").value.trim()||null, custom_name:null, custom_unit:null, updated_at:new Date().toISOString() }))
-    .concat([...el.querySelectorAll(".cust-row")].filter(x=>x.querySelector("[data-cname]").value.trim()).map(x=>({
-      client_id:p.id, supp_key:x.dataset.k, position:0, dose:num(x.querySelector("[data-cdose]").value),
-      custom_name:x.querySelector("[data-cname]").value.trim().slice(0,80), custom_unit:x.querySelector("[data-cunit]").value.trim().slice(0,20)||null,
-      timing:x.querySelector("[data-ctiming]").value.trim().slice(0,120)||null, note:x.querySelector("[data-cnote]").value.trim().slice(0,300)||null, updated_at:new Date().toISOString() })))
-    .map((r,i)=>({...r, position:i}));
-  }
-  preview();
-  $("#suppSave").onclick=async()=>{
-    const out=collect();
-    const badC=out.find(r=>isCustom(r) && r.dose!==null && (r.dose<0||r.dose>=100000)); if(badC) return toast(`جرعة ${badC.custom_name} مش صحيحة`);
-    const bad=out.filter(r=>!isCustom(r)).find(r=>{ const s=SUPP[r.supp_key]; return r.dose!==null && (r.dose<0 || (s.cap && r.dose>s.cap)); });
-    if(bad){ const s=SUPP[bad.supp_key]; return toast(`جرعة ${s.ar} أكبر من الحد الأقصى (${fmt(s.cap,1)} ${unitAr(s.unit)})`); }
-    const keep=out.map(r=>r.supp_key);
-    const del=rows.filter(r=>!keep.includes(r.supp_key)).map(r=>r.supp_key);
-    if(del.length){ const { error } = await sb.from("client_supplements").delete().eq("client_id",p.id).in("supp_key",del); if(error) return toast(error.message); }
-    if(out.length){ const { error } = await sb.from("client_supplements").upsert(out,{onConflict:"client_id,supp_key"}); if(error) return toast(error.message); }
-    toast("✓ اتحفظت المكملات"); setupSupps(el);
-  };
-}
-
-function customRowHTML(r){
-  return `<div class="supp-row on cust-row" data-k="${esc(r.supp_key)}">
-    <div class="row" style="gap:8px;align-items:flex-end">
-      <label class="f" style="flex:1">اسم المكمل<input data-cname maxlength="80" value="${esc(r.custom_name??"")}" placeholder="مثلاً: أوميجا 3"></label>
-      <button class="btn sm danger" type="button" data-cdel title="حذف" style="margin-bottom:10px">✕</button></div>
-    <div class="grid3 supp-edit" style="display:grid">
-      <label class="f">الجرعة اليومية<input type="number" inputmode="decimal" step="any" min="0" data-cdose value="${r.dose??""}"></label>
-      <label class="f">الوحدة<input data-cunit maxlength="20" value="${esc(r.custom_unit??"")}" placeholder="جم / مجم / كبسولة"></label>
-      <label class="f">التوقيت<input data-ctiming maxlength="120" value="${esc(r.timing??"")}" placeholder="مع الفطار"></label>
-    </div>
-    <label class="f">ملاحظة للعميل<input data-cnote maxlength="300" value="${esc(r.note??"")}"></label>
-  </div>`;
-}
+;/* MOFIT screen bundle: supps (build 20261231-navguard1) */
 
 
 /* ---- prices.js ---- */
@@ -5766,59 +5523,187 @@ async function viewChats(el){
 
 
 /* ---- ai.js ---- */
-;/* Coach-only AI helpers (Groq via the ai-assist edge function). Hidden until the function reports configured.
-   Privacy: client names never leave the browser; the digest sends pseudonyms C1..Cn plus stats.
-   Nothing is sent automatically: drafts only fill the chat box, the coach edits and presses send. */
+;/* MOFIT screen bundle: ai (build 20261231-navguard1) */
+
+/* ---- aichat.js ---- */
+;/* ======================================================================
+   Mofit - المساعد الذكي: the client AI assistant as its own tab/screen.
+   - Nav button appears only after the ai-assist edge function answers the
+     status ping as configured (S.aiOn gates the tab).
+   - Answers are instant; risky/unsure questions escalate to the coach.
+   - History: the client's own ai_asks rows (the coach has admin read
+     access from the client card - ai.js aiClientCard).
+   - Privacy: the edge function builds context server-side; no names sent.
+   ====================================================================== */
 (function(){
-const AI={ok:null,at:0};
-async function call(body){const {data,error}=await sb.functions.invoke("ai-assist",{body});if(error){let m="";try{const j=await error.context.json();m=j.error||""}catch(_){}throw new Error(m||"ai")}return data}
-/* cached for 60s either way: no repeat pings, but a transient error only hides features for a minute */
-window.aiConfigured=async function(){if(S.me?.role!=="coach")return false;const now=Date.now();if(AI.ok!==null&&now-AI.at<60000)return AI.ok;AI.at=now;try{AI.ok=!!(await call({action:"status"})).configured}catch(_){AI.ok=false}return AI.ok};
-const errTxt=e=>/rate/.test(e.message)?"الحد المجاني خلص دلوقتي، جرّب بعد دقيقة":"مقدرتش أجهّز، جرّب تاني";
-const st=document.createElement("style");st.textContent=`
-.aid-b{display:flex;gap:10px;align-items:center;justify-content:space-between}
-.aid-run{border:0;border-radius:14px;padding:11px 16px;font:800 14px/1 inherit;color:#fff;background:linear-gradient(135deg,#FF5A0A,#FF8A3D 60%,#FFB347);box-shadow:0 8px 18px -8px rgba(255,90,10,.7);cursor:pointer}
-.aid-run:disabled{opacity:.6}
-.aid-sum{margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(255,90,10,.08),rgba(255,179,71,.12));font-size:14px;line-height:1.7}
-.aid-it{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--soft)}
-.aid-it .av{flex:none}
-.aid-it b{display:block;font-size:14px}.aid-it p{margin:3px 0 0;font-size:13px;color:var(--slate);line-height:1.6}
-.aid-it .ac{color:var(--navy);font-weight:700}
-.aid-dr{flex:none;border:1px solid var(--acc-line);background:var(--acc-soft);color:var(--acc);border-radius:12px;padding:8px 10px;font:700 12px/1 inherit;cursor:pointer}
-.aid-note{font-size:11px;color:var(--slate);margin-top:8px}
-.aid-chips{display:grid;gap:6px;padding:8px 12px 0}
-.aid-chip{text-align:right;border:1px dashed #F97316;background:rgba(249,115,22,.07);border-radius:14px;padding:9px 12px;font-size:13px;line-height:1.55;color:inherit;cursor:pointer}
-.aid-chip small{display:block;color:#F97316;font-weight:800;font-size:10.5px;margin-bottom:2px}
+const AICH={configured:null,checkedAt:0};
+
+async function aichCall(body){
+  const { data, error } = await sb.functions.invoke("ai-assist",{ body });
+  if(error){ let m=""; try{ const j=await error.context.json(); m=j.error||""; }catch(_){} throw new Error(m||"ai"); }
+  return data;
+}
+/* cached for 60s either way: no repeat pings on every render, but a transient
+   error only hides the tab for a minute, not the session */
+window.aichConfigured=async function(){
+  const now=Date.now();
+  if(AICH.configured!==null && now-AICH.checkedAt<60000) return AICH.configured;
+  AICH.checkedAt=now;
+  try{ AICH.configured=!!(await aichCall({action:"status"})).configured; }
+  catch(_){ AICH.configured=false; }
+  return AICH.configured;
+};
+
+const aichErr=e=>/daily_cap/.test(e.message)?"وصلت للحد اليومي للمساعد (١٥ سؤال) – اسأل الكوتش او جرّب بكرة"
+  :/rate/.test(e.message)?"المساعد مشغول دلوقتي، جرّب بعد دقيقة"
+  :"مقدرتش أرد، جرّب تاني او اسأل الكوتش";
+
+ICON.ai='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.7 4.6L18 9.3l-4.3 1.7L12 15.6l-1.7-4.6L6 9.3l4.3-1.7z"/><path d="M18.5 15l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z"/></svg>';
+
+const st=document.createElement("style");
+st.textContent=`
+.aich-l{height:var(--aich-h,min(52vh,480px));overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px 2px;overscroll-behavior:contain}
+.aich-m{max-width:85%;padding:9px 12px;border-radius:16px;line-height:1.6;font-size:14.5px;word-break:break-word}
+.aich-m p{margin:0;white-space:pre-wrap}
+.aich-m.me{align-self:flex-start;background:#F97316;color:#fff;border-bottom-right-radius:4px}
+.aich-m.me small{display:block;margin-top:3px;font-size:10.5px;opacity:.75}
+.aich-m.ai{align-self:flex-end;background:rgba(255,179,71,.14);border:1px solid rgba(255,179,71,.3);border-bottom-left-radius:4px}
+.aich-m.ai small{display:block;margin-top:4px;font-size:10.5px;opacity:.6}
+.aich-m.esc{background:rgba(255,179,71,.22);border-color:#FFB347}
+.aich-m.esc small{color:#B45309;opacity:1;font-weight:700}
+.aich-note{text-align:center;font-size:11px;opacity:.65;margin:2px 0 6px}
+.aich-f{display:flex;gap:8px;padding-top:10px}
+.aich-f input{flex:1}
+.aich-hw{align-self:flex-end}
+.aich-hand{font-size:13px;min-height:44px}
+.aich-dots{display:inline-flex;gap:4px;padding:4px 2px}
+.aich-dots i{width:6px;height:6px;border-radius:50%;background:#F97316;animation:aichd 1s ease-in-out infinite}
+.aich-dots i:nth-child(2){animation-delay:.15s}.aich-dots i:nth-child(3){animation-delay:.3s}
+@keyframes aichd{50%{opacity:.25}}
+body.aich-typing .nav{display:none}
+.aich-m{animation:aichin .3s ease both}
+@keyframes aichin{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.aich-m{animation:none}.aich-dots i{animation:none;opacity:.5}}
 `;document.head.appendChild(st);
-/* flags with the 🤖 icon are ai_flag alerts and contain client question text - never send them to Groq */
-function payload(C,AL){const out=[],map={};C.filter(c=>c.active).slice(0,40).forEach((c,i)=>{const o=S.overview?.[c.id]||{},id="C"+(i+1);map[id]=c;
- out.push({id,week:currentWeek(c),goal:c.goal||"",level:c.level||"",adherence7:o.adherence7==null?null:+(+o.adherence7).toFixed(2),weights:(o.weights||[]).slice(-4).map(w=>+(+w[1]).toFixed(1)),days_since_start:c.start_date?daysBetween(c.start_date,today()):null,flags:(AL[c.id]||[]).filter(a=>a.icon!=="🤖").map(a=>a.text)})});return {out,map}}
-window.aiDigestCard=async function(C,AL){const el=document.getElementById("aidg");if(!el)return;if(!(await aiConfigured()))return;
- if(!el.isConnected)return;   /* the dashboard was re-rendered while the AI status was being checked: this card is gone */
- el.hidden=false;el.innerHTML=`<div class="card-h"><div class="ic acc">🤖</div><h2>ملخص الأسبوع بالذكاء الاصطناعي<small>للكوتش بس، مفيش حاجة بتتبعت للعملاء</small></h2></div><div class="aid-b"><span class="hint" style="margin:0">اضغط يجهّز لك ملخص بوضع العملاء وإيه تعمله.</span><button type="button" class="aid-run" id="aidGo">جهّز الملخص</button></div><div id="aidOut"></div>`;
- el.querySelector("#aidGo").onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent="بيجهّز…";const {out,map}=payload(C,AL);
-  try{const r=await call({action:"digest",clients:out});const rows=(r.items||[]).filter(i=>map[i.id]);
-   el.querySelector("#aidOut").innerHTML=`<div class="aid-sum">${esc(r.summary||"")}</div>`+rows.map(i=>{const c=map[i.id];return `<div class="aid-it"><div class="av">${initials(c)}</div><div style="flex:1;min-width:0"><b>${esc(c.full_name||c.email)}</b><p>${esc(i.note)}</p>${i.action?`<p class="ac">← ${esc(i.action)}</p>`:""}</div><button type="button" class="aid-dr" data-c="${c.id}" data-n="${esc((i.note||"")+" "+(i.action||""))}">✉ مسودة</button></div>`}).join("")+`<p class="aid-note">ملخص مولّد بالذكاء الاصطناعي من أرقام العملاء بدون أسمائهم. راجعه قبل ما تتصرف.</p>`;
-   document.querySelectorAll("#aidOut .aid-dr").forEach(x=>x.onclick=()=>aiDraftFor(C.find(c=>c.id===x.dataset.c),x.dataset.n));
-  }catch(er){el.querySelector("#aidOut").innerHTML=`<p class="hint">${esc(errTxt(er))}</p>`}b.disabled=false;b.textContent="جهّز من جديد"}};
-async function aiDraftFor(c,ctx){await openChat(c.id,c.full_name||"العميل");aiSuggest(c.id,ctx)}
-async function aiSuggest(cid,ctx,btn){const Q=document.getElementById("chatQ");if(!Q)return;btn&&(btn.disabled=true);Q.innerHTML=`<div class="aid-chips"><div class="hint" style="margin:0">⏳ بيكتب مسودات…</div></div>`;
- try{const {data}=await sb.from("messages").select("sender_role,body,created_at").eq("client_id",cid).order("created_at",{ascending:false}).limit(8);
-  const msgs=(data||[]).reverse().filter(m=>m.body&&!/^\[(img|voice|image)/i.test(m.body)).map(m=>({from:m.sender_role==="coach"?"coach":"client",text:m.body}));
-  const r=await call({action:"reply",messages:msgs,context:ctx||""});const ds=r.drafts||[];
-  Q.innerHTML=ds.length?`<div class="aid-chips">${ds.map((d,i)=>`<button type="button" class="aid-chip" data-i="${i}"><small>مسودة ${i+1} · اضغط عشان تحطها في الشات</small>${esc(d)}</button>`).join("")}</div>`:`<div class="aid-chips"><div class="hint" style="margin:0">مفيش مسودات، جرّب تاني</div></div>`;
-  Q.querySelectorAll(".aid-chip").forEach(x=>x.onclick=()=>{const i=document.getElementById("chatI");if(i){i.value=ds[+x.dataset.i];i.focus();i.dispatchEvent(new Event("input",{bubbles:true}))}Q.innerHTML=""});
- }catch(er){Q.innerHTML=`<div class="aid-chips"><div class="hint" style="margin:0">${esc(errTxt(er))}</div></div>`}btn&&(btn.disabled=false)}
-window.aiChatHook=async function(cid){if(!(await aiConfigured()))return;const f=document.getElementById("chatF"),i=document.getElementById("chatI");if(!f||!i||document.getElementById("chatAi"))return;
- const b=document.createElement("button");b.type="button";b.className="cb";b.id="chatAi";b.title="اقترح رد";b.setAttribute("aria-label","اقترح رد بالذكاء الاصطناعي");b.textContent="✨";f.insertBefore(b,i);b.onclick=()=>aiSuggest(cid,"",b)};
-/* coach admin view: read a client's AI conversation from the client card (RLS: coach select on ai_asks) */
-window.aiClientCard=async function(p){const el=document.getElementById("aicH");if(!el)return;if(!(await aiConfigured()))return;
- const {data}=await sb.from("ai_asks").select("question,answer,kind,created_at").eq("user_id",p.id).order("created_at",{ascending:false}).limit(30);
- if(!data||!data.length)return;el.hidden=false;
- const when=t=>{try{return window.dDay&&window.dTime?dDay(t)+" "+dTime(t):new Date(t).toLocaleString("ar-EG",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})}catch(_){return""}};
- el.innerHTML=`<div class="card-h"><div class="ic acc">🤖</div><h2>محادثة العميل مع المساعد<small>آخر ${data.length} سؤال · قراءة للكوتش بس</small></h2></div><div class="aich-l" style="height:auto;max-height:380px">`+
-  data.reverse().map(r=>`<div class="aich-m me"><p>${esc(r.question)}</p><small>${when(r.created_at)}</small></div><div class="aich-m ai${r.kind==="flag"?" esc":""}"><p>${esc(r.answer)}</p>${r.kind==="flag"?`<small>🔶 اتحوّل ليك</small>`:""}</div>`).join("")+`</div>`};
+
+function aichBubble(kind,text,when){
+  const d=document.createElement("div");
+  d.className="aich-m "+(kind==="me"?"me":"ai")+(kind==="flag"?" esc":"");
+  const p=document.createElement("p"); p.textContent=text; d.append(p);
+  const s=document.createElement("small");
+  if(kind==="me"){ if(when) s.textContent=when; else return d; }
+  else s.textContent=(kind==="flag"?"🔶 اتبعّت للكوتش – هيرد عليك في الشات":"المساعد الذكي · رد فوري، مش بديل عن الكوتش")+(when?" · "+when:"");
+  d.append(s); return d;
+}
+function aichAppend(kind,text){
+  const L=document.getElementById("aichL"); if(!L) return;
+  L.querySelector(".chat-empty")?.remove();
+  L.append(aichBubble(kind,text)); L.scrollTop=L.scrollHeight;
+}
+const aichWhen=t=>{ try{ return new Date(t).toLocaleString("ar-EG",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}); }catch(_){ return ""; } };
+
+async function aichAsk(q){
+  aichAppend("me",q);
+  const L=document.getElementById("aichL");
+  const t=document.createElement("div"); t.className="aich-m ai";
+  t.innerHTML=`<span class="aich-dots"><i></i><i></i><i></i></span>`;
+  L.append(t); L.scrollTop=L.scrollHeight;
+  try{
+    const r=await aichCall({action:"ask",question:q});
+    t.remove();
+    aichAppend(r.escalated?"flag":"ai",r.answer||"…");
+    if(r.escalated) aichHand(q);
+  }catch(e){
+    t.remove();
+    aichAppend("ai",aichErr(e));
+    aichHand(q);
+  }
+}
+/* hand-off: send the question to the coach chat (client's own chat, via messages RLS) */
+function aichHand(q){
+  const L=document.getElementById("aichL"); if(!L) return;
+  const b=document.createElement("button"); b.type="button"; b.className="btn aich-hand";
+  b.textContent="ابعت سؤالك للكوتش في الشات";
+  b.onclick=async()=>{
+    b.disabled=true;
+    try{
+      const { error } = await sb.from("messages").insert({client_id:S.me.id, sender_role:chatMine(), body:"(سؤال من المساعد الذكي) "+q});
+      if(error) throw error;
+      b.textContent="اتبعت للكوتش ✓ هيرد عليك في الشات";
+    }catch(_){ b.disabled=false; b.textContent="مانفعش، جرّب تاني"; }
+  };
+  const w=document.createElement("div"); w.className="aich-hw"; w.append(b); L.append(w); L.scrollTop=L.scrollHeight;
+}
+
+
+/* fit the message list to the visible screen so the input and send button never sit under the floating nav or the Safari bar */
+function aichFit(){
+  const L=document.getElementById("aichL"); if(!L) return;
+  const vv=window.visualViewport, vh=vv?vv.height:window.innerHeight;
+  const nav=document.getElementById("nav"), typing=document.body.classList.contains("aich-typing");
+  const navH=(!typing&&nav&&nav.offsetHeight)?nav.offsetHeight+26:12;
+  let below=0; for(let n=L.nextElementSibling;n;n=n.nextElementSibling) below+=n.offsetHeight+10;
+  const top=L.getBoundingClientRect().top+window.scrollY;
+  const h=Math.max(140,Math.min(640,Math.round(vh-top-below-navH-14)));
+  const atEnd=L.scrollHeight-L.scrollTop-L.clientHeight<80;
+  L.style.setProperty("--aich-h",h+"px");
+  if(atEnd) L.scrollTop=L.scrollHeight;
+}
+if(!window.__aichFit){
+  window.__aichFit=1;
+  const f=()=>requestAnimationFrame(aichFit);
+  window.addEventListener("resize",f); window.addEventListener("orientationchange",f);
+  if(window.visualViewport) window.visualViewport.addEventListener("resize",f);
+  document.addEventListener("focusin",e=>{ if(e.target&&e.target.id==="aichI"){ document.body.classList.add("aich-typing"); f(); } });
+  document.addEventListener("focusout",e=>{ if(e.target&&e.target.id==="aichI"){ document.body.classList.remove("aich-typing"); setTimeout(f,60); } });
+}
+
+/* the tab screen (registered in the render map in views.js) */
+window.viewAiChat=async function(el){
+  el.innerHTML=`<div class="card aich-card"><div class="card-h"><div class="ic acc">🤖</div><h2>المساعد الذكي<small>ردود فورية من برنامجك · متاح ٢٤ ساعة</small></h2></div>
+    <div class="aich-l" id="aichL" aria-live="polite"><div class="chat-empty"><div class="sk-wrap" role="status" aria-label="بيتحمل"><i class="sk sk-b"></i><i class="sk sk-l m"></i><i class="sk sk-l s"></i></div></div></div>
+    <p class="aich-note">المساعد مش بديل للطبيب ومش نصيحة طبية · الأسئلة الطبية أو الإصابات بتتحوّل للكوتش · الكوتش يقدر يشوف المحادثة دي</p>
+    <div class="chat-q" id="aichChips"><button type="button" class="qr" data-q="عايز بديل لأكلة في نظامي">🍽 بديل أكل</button><button type="button" class="qr" data-q="اشرحلي فورم تمرين من برنامجي">🏋️ شرح تمرين</button><button type="button" class="qr" data-q="أنضبط جدول تمريني إزاي؟">🗓 جدول التمرين</button></div>
+    <form class="aich-f" id="aichF" autocomplete="off"><input id="aichI" maxlength="600" placeholder="اسأل المساعد…" aria-label="سؤال للمساعد"><button class="btn primary" type="submit">إرسال</button></form></div>`;
+  const L=document.getElementById("aichL");
+  const { data } = await sb.from("ai_asks").select("question,answer,kind,created_at").order("created_at",{ascending:false}).limit(20);
+  if(!document.getElementById("aichL")) return;
+  const rows=(data||[]).reverse();
+  if(!rows.length){
+    L.innerHTML=`<div class="chat-empty">🤖<br>أهلاً بيك يا بطل! أنا مساعدك الذكي، موجود هنا ٢٤ ساعة 💪<br>اسألني عن أكلك أو تمرينك وهجاوبك على طول من برنامجك.<br><small style="opacity:.7">تنبيه: ده مساعد مش دكتور، وكلامه مش نصيحة طبية. لو سؤال طبي أو إصابة بحوّله للكوتش بنفسه.</small></div>`;
+  } else {
+    L.innerHTML=""; L.classList.add("bulk");
+    rows.forEach(r=>{
+      L.append(aichBubble("me",r.question,aichWhen(r.created_at)));
+      L.append(aichBubble(r.kind==="flag"?"flag":"ai",r.answer));
+    });
+    L.classList.remove("bulk");
+    /* entrance cascade: only the newest 10 bubbles animate, with a short stagger; the rest pop in instantly */
+    const bb=[...L.querySelectorAll(".aich-m")], K=Math.max(0,bb.length-10);
+    bb.forEach((b,i)=>{ if(i<K) b.classList.add("no-in"); else b.style.animationDelay=((i-K)*45)+"ms"; });
+    L.scrollTop=L.scrollHeight;
+  }
+  requestAnimationFrame(aichFit); setTimeout(aichFit,350);
+  document.getElementById("aichChips").querySelectorAll(".qr").forEach(c=>c.onclick=()=>{ const i=document.getElementById("aichI"); if(i){ i.value=c.dataset.q||c.textContent.trim(); i.focus(); } });
+  document.getElementById("aichF").onsubmit=async e=>{
+    e.preventDefault();
+    const i=document.getElementById("aichI"), q=i.value.trim(); if(!q) return;
+    const b=e.target.querySelector("button[type=submit]");
+    i.value=""; i.disabled=true; b.disabled=true;
+    await aichAsk(q);
+    i.disabled=false; b.disabled=false; i.focus();
+  };
+};
+
+/* reveal the nav tab once the function reports configured (checked after each render, 60s cache) */
+const _renderAich=render;
+render=function(){ _renderAich.apply(this,arguments);
+  if(S.me && S.me.role!=="coach" && !S.aiOn && document.getElementById("nav")){
+    aichConfigured().then(ok=>{ if(ok && !S.aiOn){ S.aiOn=true; render(); } });
+  }
+};
 })();
+
 
 
 /* ---- readiness.js ---- */

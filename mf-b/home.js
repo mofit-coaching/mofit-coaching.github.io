@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: home (build 20261231-motion2) */
+/* MOFIT screen bundle: home (build 20261231-navguard2) */
 
 /* ---- home-calm.js ---- */
 ;/* ======================================================================
