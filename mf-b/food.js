@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: food (build 20261231-stable1) */
+/* MOFIT screen bundle: food (build 20261231-homefold1) */
 
 /* ---- minerals.js ---- */
 ;/* Food minerals & fiber — per-food values that follow the quantity counter, and daily counters against personal targets.

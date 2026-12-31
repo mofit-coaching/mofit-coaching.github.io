@@ -112,7 +112,7 @@ function paint(){
   const main=document.getElementById("main"); if(!main) return;
   const host=main.lastElementChild; if(!host||!host.children.length) return;
   const old=main.querySelector(".mf-hero");
-  if(old&&old.dataset.tab===tab) return;
+  if(old&&old.dataset.tab===tab){ if(tab==="home") foldHome(host,old); return; }
   const h=heroFor(tab); if(!h) return;
   if(old) old.remove();
   const d=document.createElement("div");
@@ -121,13 +121,39 @@ function paint(){
   d.querySelector(".mf-go").onclick=e=>{ e.preventDefault(); try{ h.go(); }catch(_){} };
   host.insertBefore(d,host.firstChild);
   /* one thing to do: on Home everything else waits behind one tap */
-  if(tab==="home"){
-    const keep=[d];
-    [...host.children].forEach(el=>{ if(keep.indexOf(el)<0){ el.dataset.mfFold="1"; el.style.display="none"; } });
-    const more=document.createElement("button");
+  if(tab==="home") foldHome(host,d);
+}
+
+/* The Home fold. It has to land at the same place whether the home cards were
+   already on the page when paint() ran (a tab round-trip, cached data) or arrived
+   a moment later (right after sign-in, the async queries still in flight). Before
+   this, the fold hid only what existed at that instant, so a fresh sign-in kept
+   the late cards and the next visit hid everything - the same account saw two
+   different homes. So: fold now, and keep folding as late children land, until
+   the user taps through. */
+function foldHome(host,d){
+  if(!host||!d||host.dataset.mfExpanded==="1") return;
+  const keep=[d];
+  [...host.children].forEach(el=>{ if(keep.indexOf(el)<0&&el.dataset.mfFold!=="1"){ el.dataset.mfFold="1"; el.style.display="none"; } });
+  let more=d.querySelector(".mf-more");
+  if(!more){
+    more=document.createElement("button");
     more.type="button"; more.className="mf-more"; more.textContent="شوف باقي يومك";
-    more.onclick=()=>{ host.querySelectorAll('[data-mf-fold="1"]').forEach(el=>{ el.style.display=""; delete el.dataset.mfFold; }); more.remove(); };
+    more.onclick=()=>{
+      host.dataset.mfExpanded="1";
+      if(host._mfFoldT){ clearInterval(host._mfFoldT); host._mfFoldT=null; }
+      host.querySelectorAll('[data-mf-fold="1"]').forEach(el=>{ el.style.display=""; delete el.dataset.mfFold; });
+      more.remove();
+    };
     d.appendChild(more);
+  }
+  if(!host._mfFoldT){
+    let n=0;
+    host._mfFoldT=setInterval(()=>{
+      n++;
+      if(host.dataset.mfExpanded==="1"||n>8||!document.body.contains(host)){ clearInterval(host._mfFoldT); host._mfFoldT=null; return; }
+      foldHome(host,d);
+    },350);
   }
 }
 
