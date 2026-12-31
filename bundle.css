@@ -488,11 +488,9 @@ details.card.wu>summary::after{color:#94A3B8;top:14px}
 .loadbars .cur i{background:var(--acc)}
 .loadbars span{font-size:.78rem;color:var(--slate);margin-top:3px}
 
-
 /* a11y: visible keyboard focus + reduced motion */
 :focus-visible{outline:2px solid #F97316;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-
 
 /* =====================================================================
    v5 REDESIGN LAYER – premium look. Tokens + component polish only.
@@ -837,7 +835,6 @@ main>*:nth-child(2){animation-delay:.05s}main>*:nth-child(3){animation-delay:.1s
 .client-del:hover{background:#FECACA}.client-del:active{transform:scale(.9)}
 .del-warn{margin-top:12px;padding:14px;border-radius:16px;background:linear-gradient(180deg,#FFF1F1,#FEE2E2);border:1px solid #FCA5A5;color:#7F1D1D}
 .del-warn p{margin:4px 0}.del-ic{font-size:1.8rem}
-
 
 /* ---------- v5.3: motion layer ---------- */
 .hero-svg{display:block;width:min(320px,80%);height:auto;margin:0 auto 6px;overflow:visible}
@@ -1293,7 +1290,6 @@ input[type=url],input[placeholder*="youtu"]{direction:ltr;text-align:left}
   .pq{margin:6px 0 12px;padding:22px 22px 16px}
 }
 
-
 /* pricing v3.1: dark all the way (no white frame), hover/tap grow, entrance + glow animations, per-day line */
 @keyframes pqin{from{opacity:0;transform:translateY(34px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes pqglow{0%,100%{opacity:.35;transform:scale(1)}50%{opacity:1;transform:scale(1.015)}}
@@ -1515,8 +1511,6 @@ nav button.on{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,2
 .alert-row,.alert-row *{min-width:0}
 .alert-row .pill{overflow-wrap:anywhere}
 html,body{max-width:100%;overflow-x:clip}
-
-
 
 /* check-in overview */
 .ciov-row{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;cursor:pointer;border-bottom:1px solid var(--soft2)}
@@ -1958,70 +1952,14 @@ body.coach-shell .inbst .stat:hover{transform:translateY(-3px);box-shadow:0 18px
   *{scrollbar-color:#33507F transparent}
 }
 /* ==== fonts.css ==== */
-/* latin */@font-face {
-  font-family: 'Anton';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url(fonts/Anton-400-latin.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-/* latin */@font-face {
-  font-family: 'Outfit';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url(fonts/Outfit-600-latin.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-/* latin */@font-face {
-  font-family: 'Outfit';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url(fonts/Outfit-600-latin.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-/* latin */@font-face {
-  font-family: 'Outfit';
-  font-style: normal;
-  font-weight: 800;
-  font-display: swap;
-  src: url(fonts/Outfit-600-latin.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-/* arabic */@font-face {
-  font-family: 'Changa';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url(fonts/Changa-700-arabic.woff2) format('woff2');
-  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
-}
-/* latin */@font-face {
-  font-family: 'Changa';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url(fonts/Changa-700-latin.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-/* arabic */@font-face {
-  font-family: 'Changa';
-  font-style: normal;
-  font-weight: 800;
-  font-display: swap;
-  src: url(fonts/Changa-700-arabic.woff2) format('woff2');
-  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
-}
-/* latin */@font-face {
-  font-family: 'Changa';
-  font-style: normal;
-  font-weight: 800;
-  font-display: swap;
-  src: url(fonts/Changa-700-latin.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
+/* latin */
+/* latin */
+/* latin */
+/* latin */
+/* arabic */
+/* latin */
+/* arabic */
+/* latin */
 /* arabic */@font-face {
   font-family: 'IBM Plex Sans Arabic';
   font-style: normal;

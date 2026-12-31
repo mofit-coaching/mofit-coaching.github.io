@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: coach (build 20261231-planrow6) */
+/* MOFIT screen bundle: coach (build 20261231-bootslim4) */
 
 /* ---- lvl11.js ---- */
 ;/* MOFIT level-11 identity layer: logo A, hand-drawn icons, locked nav motion.
@@ -7852,3 +7852,656 @@ function inject(){
 let _t=0;
 new MutationObserver(()=>{ if(_t) return; _t=setTimeout(()=>{ _t=0; try{ inject(); }catch(e){} },80); }).observe(document.body,{childList:true,subtree:true});
 })();
+
+
+/* ---- pose-results.js ---- */
+;/* MOFIT pose results panel (coach + client).
+   Shows the summary of a finished whole-video scan: rep summary, joint angles,
+   relative joint torque, gravity line stability and movement intensity.
+   Pure math on the saved landmark frames: no model, no network, no DB.
+
+   Input track: { fps, ar, frames: [{ t, lms: [[x,y,vis], ...33] }] }
+   (the same object AN.auto.track holds in pose-annotate.js; track.series is not needed)
+
+   API (window.MofitPoseResults):
+     summarize(track)              -> plain summary object (testable)
+     render(host, track, opts)     -> draws the panel inside host
+     open(track, opts)             -> full-height sheet with a close button
+     close()
+   opts: { onSeek(t) } called when the user taps a rep row or the chart. */
+(function () {
+  "use strict";
+  var CSS_ID = "mpr-css";
+
+  /* ---------- math ---------- */
+  var SEG = [[0.081, 7, 8], [0.497, "sh", "hp"], [0.028, 11, 13], [0.028, 12, 14], [0.022, 13, 15], [0.022, 14, 16],
+    [0.1, 23, 25], [0.1, 24, 26], [0.0465, 25, 27], [0.0465, 26, 28], [0.0145, 27, 31], [0.0145, 28, 32]];
+  var JOINTS = [["الركبة", 23, 25, 27, 24, 26, 28], ["الورك", 11, 23, 25, 12, 24, 26],
+    ["الكوع", 11, 13, 15, 12, 14, 16], ["الكتف", 23, 11, 13, 24, 12, 14]];
+  var SIDE = ["الشمال", "اليمين"];
+  /* The primary joint is a fact about the exercise, not something to infer from the clip.
+     Left to pick whichever joint happened to cycle, the counter measured a knee on a bench press
+     and an elbow on a leg press: both numbers were coincidences, and a coincidence in front of a
+     client is the failure this table removes. Whole library, most specific rule first, and an
+     exercise that is not in the table is refused instead of guessed. */
+  var EX_JOINT = [
+    ["LEG CURL", "الركبة"], ["LEG EXTENSION", "الركبة"], ["LEG PRESS", "الركبة"], ["HACK SQUAT", "الركبة"],
+    ["BULGARIAN", "الركبة"], ["LUNGE", "الركبة"], ["SQUAT", "الركبة"], ["STEP UP", "الركبة"],
+    ["LEG RAISE", "الورك"], ["DEADLIFT", "الورك"], ["RDL", "الورك"], ["ROMANIAN", "الورك"],
+    ["HIP THRUST", "الورك"], ["GOOD MORNING", "الورك"], ["SWING", "الورك"], ["HYPEREXTENSION", "الورك"],
+    ["BENCH", "الكوع"], ["PUSH UP", "الكوع"], ["PUSHUP", "الكوع"], ["PRESS", "الكوع"],
+    ["ROW", "الكوع"], ["PULLDOWN", "الكوع"], ["PULL UP", "الكوع"], ["PULLUP", "الكوع"],
+    ["CHIN UP", "الكوع"], ["CURL", "الكوع"], ["DIP", "الكوع"], ["FLY", "الكوع"], ["RAISE", "الكوع"],
+    ["EXTENSION", "الكوع"], ["TRICEP", "الكوع"], ["BICEP", "الكوع"], ["LAT ", "الكوع"],
+    ["FACE PULL", "الكوع"], ["UPRIGHT ROW", "الكوع"],
+    ["سكوات", "الركبة"], ["لانج", "الركبة"], ["رفعة ميتة", "الورك"], ["بنش", "الكوع"],
+    ["سحب", "الكوع"], ["ضغط", "الكوع"], ["بايسبس", "الكوع"], ["ترايسبس", "الكوع"]
+  ];
+  function jointForExercise(name) {
+    var s = String(name == null ? "" : name).toUpperCase()
+      .replace(/[أإآ]/g, "ا").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+    if (!s) return null;
+    for (var i = 0; i < EX_JOINT.length; i++) if (s.indexOf(EX_JOINT[i][0]) >= 0) return EX_JOINT[i][1];
+    return null;
+  }
+  var MINV = 0.4;
+  /* below this the shoulders are too close together in the frame for the span to say anything about rotation */
+  var TURN_MIN_SPAN = 0.06;
+  /* House rule for every doubt check in this file: never let it silently delete measured output. When
+     something looks wrong, degrade the specific span or mark it, and only fall back to a whole-clip
+     verdict for the case the check was built for. Measured on real clips, in order: zeroing the whole
+     count on a turning guess deleted five good reps on a side-on lat pulldown; doubting only the
+     collapsed stretch then counted five phantom reps on a rotating selfie; a floor on the span plus the
+     whole-clip verdict is the version that has been measured to get both right. */
+  var TURN_RULE = "degrade the span, never the measured count";
+
+  function pts(lms, ar) {
+    var f = function (i) { var p = lms[i]; return p && (p[2] == null ? 1 : p[2]) >= MINV ? { x: p[0] * ar, y: p[1] } : null; };
+    var mid = function (a, b) { return (a && b) ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : (a || b || null); };
+    return { f: f, mid: mid };
+  }
+  function frameAnalyze(lms, ar) {
+    var P = pts(lms, ar), f = P.f, mid = P.mid;
+    var sh = mid(f(11), f(12)), hp = mid(f(23), f(24));
+    if (!sh || !hp) return null;
+    var trunk = Math.hypot(sh.x - hp.x, sh.y - hp.y);
+    if (trunk < 0.02) return null;
+    var pt = function (k) { return k === "sh" ? sh : k === "hp" ? hp : f(k); };
+    var M = 0, cx = 0, cy = 0, segC = [];
+    SEG.forEach(function (s) {
+      var c = mid(pt(s[1]), pt(s[2])); segC.push(c);
+      if (c) { M += s[0]; cx += s[0] * c.x; cy += s[0] * c.y; }
+    });
+    if (M < 0.5) return null;
+    var com = { x: cx / M, y: cy / M };
+    var feet = [27, 28, 29, 30, 31, 32].map(f).filter(Boolean);
+    var bos = feet.length ? [Math.min.apply(0, feet.map(function (p) { return p.x; })), Math.max.apply(0, feet.map(function (p) { return p.x; }))] : null;
+    var dist = function (idx) {
+      var m = 0, x = 0;
+      idx.forEach(function (i) { var c = segC[i]; if (c) { m += SEG[i][0]; x += SEG[i][0] * c.x; } });
+      return m > 0 ? { m: m, x: x / m } : null;
+    };
+    var defs = [["الكوع", 13, dist([4])], ["الكوع", 14, dist([5])], ["الكتف", 11, dist([2, 4])], ["الكتف", 12, dist([3, 5])],
+      ["الركبة", 25, dist([8, 10])], ["الركبة", 26, dist([9, 11])],
+      ["الورك", 23, dist([1, 0, 2, 3, 4, 5])], ["الورك", 24, dist([1, 0, 2, 3, 4, 5])]];
+    var torques = [];
+    defs.forEach(function (d, i) {
+      var J = f(d[1]); if (!J || !d[2]) return;
+      torques.push({ name: d[0], side: i % 2, val: Math.abs(d[2].x - J.x) * d[2].m / trunk * 100 });
+    });
+    var off = null, inside = null;
+    if (bos) { var c0 = (bos[0] + bos[1]) / 2; off = (com.x - c0) / trunk * 100; inside = com.x >= bos[0] && com.x <= bos[1]; }
+    return { trunk: trunk, com: com, off: off, inside: inside, torques: torques, sh: sh, hp: hp };
+  }
+  function ang(lms, a, b, c) {
+    var A = lms[a], B = lms[b], C = lms[c]; if (!A || !B || !C) return null;
+    if (Math.min(A[2] == null ? 1 : A[2], B[2] == null ? 1 : B[2], C[2] == null ? 1 : C[2]) < MINV) return null;
+    var d = Math.abs((Math.atan2(C[1] - B[1], C[0] - B[0]) - Math.atan2(A[1] - B[1], A[0] - B[0])) * 180 / Math.PI);
+    return d > 180 ? 360 - d : d;
+  }
+  function stats(a) {
+    if (!a.length) return null;
+    var mn = Infinity, mx = -Infinity, s = 0;
+    a.forEach(function (v) { if (v < mn) mn = v; if (v > mx) mx = v; s += v; });
+    return { min: mn, max: mx, avg: s / a.length, n: a.length };
+  }
+  function smooth(a, k) { // moving average that skips nulls
+    return a.map(function (_, i) {
+      var s = 0, n = 0;
+      for (var j = Math.max(0, i - k); j <= Math.min(a.length - 1, i + k); j++) if (a[j] != null) { s += a[j]; n++; }
+      return n ? s / n : null;
+    });
+  }
+
+  function summarize(track, opts) {
+    var fr = (track && track.frames) || [], ar = (track && track.ar) || 0.5625;
+    var out = { frames: fr.length, dur: 0, angles: [], torque: [], reps: null, gravity: null, intensity: null, primary: null };
+    if (!fr.length) return out;
+    /* which joint to measure comes from the exercise, never from the clip */
+    var want = jointForExercise(opts && opts.exercise) || jointForExercise(opts && opts.exerciseAlt);
+    out.joint = want || null;
+    out.dur = fr[fr.length - 1].t - fr[0].t;
+
+    /* Framing diagnostics only. Shot-break detection (a cut between shots = technique montage)
+       was tried and pulled: on his own bench set it reported six false cuts and refused a
+       nine-rep count that is right. Which references are montages is set by hand on the
+       reference row (technique_only), not guessed from the frame box. */
+    var vis = function (p) { return p ? (p[2] == null ? 1 : p[2]) : 0; };
+    var torsoOK = fr.map(function (f) { return vis(f.lms[11]) >= MINV && vis(f.lms[12]) >= MINV && vis(f.lms[23]) >= MINV && vis(f.lms[24]) >= MINV; });
+    var missing = torsoOK.filter(function (x) { return !x; }).length;
+    out.framing = { torsoMissingPct: fr.length ? Math.round(missing / fr.length * 100) : 0 };
+
+    /* angles per joint and side */
+    var series = {}; // key -> [value per frame]
+    JOINTS.forEach(function (j) {
+      [[j[1], j[2], j[3], 0], [j[4], j[5], j[6], 1]].forEach(function (q) {
+        series[j[0] + "|" + q[3]] = fr.map(function (f) { return ang(f.lms, q[0], q[1], q[2]); });
+      });
+    });
+    JOINTS.forEach(function (j) {
+      [0, 1].forEach(function (s) {
+        var st = stats(series[j[0] + "|" + s].filter(function (v) { return v != null; }));
+        if (st && st.n >= 3) out.angles.push({ name: j[0], side: s, min: st.min, max: st.max, avg: st.avg, rom: st.max - st.min, n: st.n });
+      });
+    });
+
+    /* per-frame analysis */
+    var an = fr.map(function (f) { return frameAnalyze(f.lms, ar); });
+
+    /* torque: peak + average per joint+side */
+    var tq = {};
+    an.forEach(function (A, i) {
+      if (!A) return;
+      A.torques.forEach(function (q) {
+        var k = q.name + "|" + q.side; (tq[k] = tq[k] || []).push({ v: q.val, t: fr[i].t });
+      });
+    });
+    Object.keys(tq).forEach(function (k) {
+      var arr = tq[k]; if (arr.length < 3) return;
+      var pk = arr.reduce(function (m, x) { return x.v > m.v ? x : m; }, arr[0]);
+      var avg = arr.reduce(function (s, x) { return s + x.v; }, 0) / arr.length;
+      var p = k.split("|");
+      out.torque.push({ name: p[0], side: +p[1], peak: pk.v, peakT: pk.t, avg: avg });
+    });
+
+    /* gravity line: COM versus base of support */
+    var ins = 0, tot = 0, offs = [], worst = null;
+    an.forEach(function (A, i) {
+      if (!A || A.inside == null) return;
+      tot++; if (A.inside) ins++;
+      offs.push(Math.abs(A.off));
+      if (!worst || Math.abs(A.off) > Math.abs(worst.off)) worst = { off: A.off, t: fr[i].t };
+    });
+    if (tot >= 3) {
+      var pct = ins / tot * 100;
+      out.gravity = { insidePct: pct, avgOff: offs.reduce(function (s, v) { return s + v; }, 0) / offs.length, worst: worst, frames: tot,
+        label: pct >= 85 ? "ثابت" : pct >= 60 ? "متوسط" : "مايل", tone: pct >= 85 ? "ok" : pct >= 60 ? "mid" : "bad" };
+    }
+
+    /* intensity: mean limb speed in trunk-lengths per second */
+    var sp = [];
+    for (var i = 1; i < fr.length; i++) {
+      var A = an[i], a = fr[i], p = fr[i - 1], v = null;
+      if (A && a.t > p.t) {
+        var s = 0, n = 0;
+        [15, 16, 27, 28].forEach(function (k) {
+          var u = a.lms[k], w = p.lms[k];
+          if (u && w && (u[2] == null ? 1 : u[2]) > MINV && (w[2] == null ? 1 : w[2]) > MINV) {
+            s += Math.hypot((u[0] - w[0]) * ar, u[1] - w[1]) / A.trunk / (a.t - p.t); n++;
+          }
+        });
+        if (n) v = s / n;
+      }
+      sp.push(v);
+    }
+    var spv = sp.filter(function (v) { return v != null; });
+    if (spv.length >= 3) {
+      var sorted = spv.slice().sort(function (x, y) { return x - y; });
+      var avgS = spv.reduce(function (s, v) { return s + v; }, 0) / spv.length;
+      var p90 = sorted[Math.floor(sorted.length * 0.9)];
+      out.intensity = { avg: avgS, peak: p90, level: avgS < 0.35 ? 0 : avgS < 0.9 ? 1 : avgS < 1.6 ? 2 : 3,
+        label: ["خفيفة", "متوسطة", "عالية", "قصوى"][avgS < 0.35 ? 0 : avgS < 0.9 ? 1 : avgS < 1.6 ? 2 : 3] };
+    }
+
+    /* Which side to read. A mirror or a bad angle leaves one arm far less visible than the other, and
+       averaging the two mixes a clean reading with a guess. The side is now locked for the whole clip
+       by median visibility: flipping side inside one rep measures the left elbow against the right one
+       between frames, and that by itself produces a 150 to 160 degree swing that is not a movement.
+       The one exception is a sustained loss of the chosen side, never a single frame, and every switch
+       is timestamped so a jump in the series can be traced to a switch instead of guessed at. */
+    var JVI = { "الركبة": [[23, 25, 27], [24, 26, 28]], "الكوع": [[11, 13, 15], [12, 14, 16]], "الورك": [[11, 23, 25], [12, 24, 26]] };
+    var lmsVis = function (lms, ix) { var m = 1; for (var k = 0; k < ix.length; k++) { var p = lms[ix[k]]; m = Math.min(m, p ? (p[2] == null ? 1 : p[2]) : 0); } return m; };
+    var SIDE_MIN = 0.5;      /* below this the chosen side is not readable on that frame */
+    var SIDE_LOW_SEC = 0.75; /* it has to stay unreadable this long before a switch is allowed */
+    var medianOf = function (arr) {
+      var v = arr.filter(function (x) { return x != null; }).sort(function (x, y) { return x - y; });
+      return v.length ? v[Math.floor(v.length / 2)] : 0;
+    };
+    var cand = [];
+    ["الركبة", "الكوع", "الورك"].forEach(function (nm) {
+      var a0 = series[nm + "|0"], a1 = series[nm + "|1"];
+      if (!a0) return;
+      var ix = JVI[nm] || [];
+      var vL = fr.map(function (f) { return ix.length ? lmsVis(f.lms, ix[0]) : 1; });
+      var vR = fr.map(function (f) { return ix.length ? lmsVis(f.lms, ix[1]) : 1; });
+      var cur = medianOf(vL) >= medianOf(vR);
+      var sideOf = new Array(fr.length), switches = [], lowAt = -1;
+      for (var i = 0; i < fr.length; i++) {
+        var vc = cur ? vL[i] : vR[i];
+        if (vc < SIDE_MIN) { if (lowAt < 0) lowAt = i; } else lowAt = -1;
+        if (lowAt >= 0 && fr[i].t - fr[lowAt].t >= SIDE_LOW_SEC) {
+          var vo = cur ? vR[i] : vL[i];
+          if (vo >= SIDE_MIN) { cur = !cur; switches.push({ t: Math.round(fr[lowAt].t * 100) / 100, side: cur ? "شمال" : "يمين" }); lowAt = -1; }
+        }
+        sideOf[i] = cur;
+      }
+      var visSum = 0, visN = 0, leftN = 0, clearN = 0;
+      var comb = a0.map(function (v, i) {
+        var w = a1 ? a1[i] : null, L = sideOf[i];
+        var pick = L ? v : w, vv = L ? vL[i] : vR[i];
+        if (vv >= SIDE_MIN) clearN++;
+        if (pick != null) { visSum += vv; visN++; if (L) leftN++; }
+        return pick;
+      });
+      var sm = smooth(comb, 1), vals = sm.filter(function (v) { return v != null; });
+      var st = stats(vals);
+      if (st && st.n >= 6) cand.push({ name: nm, sm: sm, st: st, rom: st.max - st.min,
+        side: leftN >= (visN - leftN) ? "شمال" : "يمين", vis: visN ? Math.round(visSum / visN * 100) / 100 : null,
+        switches: switches,
+        /* the joint is only countable while the side we picked is actually readable */
+        readFrac: fr.length ? clearN / fr.length : 0,
+        turning: fr.length ? (clearN / fr.length) < 0.6 : true });
+    });
+    if (want) cand = cand.filter(function (c) { return c.name === want; });
+    /* Shoulder-span collapse still gets measured, but it is reported as bodyTurn instead of deleting a
+       count. The check now judges the joint that is actually measured on the side that was actually
+       picked: if the knee is readable at 0.66 to 0.94, the shoulder leaving frame says nothing about
+       whether the knee is countable. A guard that refuses well-shot clips while the measured joint is
+       plainly visible is not protecting anyone, it is deleting output. */
+    var spans = [];
+    fr.forEach(function (f, i) {
+      var a = f.lms[11], b = f.lms[12];
+      if (a && b && Math.min(a[2] == null ? 1 : a[2], b[2] == null ? 1 : b[2]) >= MINV) spans.push({ i: i, w: Math.abs(a[0] - b[0]) });
+    });
+    var bodyTurn = false;
+    if (spans.length >= 6) {
+      var ws = spans.map(function (x) { return x.w; }).sort(function (x, y) { return x - y; });
+      var s10 = ws[Math.floor(ws.length * 0.1)], s90 = ws[Math.floor(ws.length * 0.9)];
+      if (s90 >= TURN_MIN_SPAN && s90 > 0 && s10 / s90 < 0.45) bodyTurn = true;
+    }
+    /* Plausibility: a joint cannot travel further than its own anatomy. A rep whose travel is past that
+       is a broken series, not a measurement, so it is refused instead of printed. Smoke alarm only. */
+    var MAXTRAVEL = { "الركبة": 120, "الكوع": 160, "الورك": 130 };
+    var repClear = function () { return true; };
+    var JV = { "الركبة": [23, 25, 27], "الكوع": [11, 13, 15], "الورك": [11, 23, 25] };
+    var repVis = function (name, i0, i1) {
+      var ix = JV[name] || [], sum = 0, n = 0;
+      for (var k = i0; k <= i1; k++) {
+        var f = fr[k]; if (!f || !f.lms) continue;
+        ix.forEach(function (j) { var q = f.lms[j]; if (q) { sum += (q[2] == null ? 1 : q[2]); n++; } });
+      }
+      return n ? sum / n : 1;
+    };
+    var cycles = function (c) {
+      var reps = [];
+      c.broken = false;
+      if (c.rom < 25) return reps;
+      var lo = c.st.min + c.rom * 0.35, hi = c.st.max - c.rom * 0.35;
+      /* A rep starts at the top of the movement, not at whichever frame first happened to be high.
+         Starting at the crossing let the setup and the unrack fold into the first descent: on a real
+         48 second clip that produced a single 21 second "rep" followed by six true ones. The start is
+         now the highest frame of the high stretch before the descent, so a plateau before the first
+         rep belongs to no rep at all. */
+      var state = null, startI = 0, hiMaxI = 0, hiMaxV = -Infinity, lastHiI = 0, minV = Infinity, minI = 0;
+      c.sm.forEach(function (v, i) {
+        if (v == null) return;
+        if (state == null) {
+          if (v >= hi) { state = "high"; hiMaxI = i; hiMaxV = v; lastHiI = i; }
+          else if (v <= lo) { state = "low"; minV = v; minI = i; }
+          return;
+        }
+        if (state === "high") {
+          if (v > hiMaxV) { hiMaxV = v; hiMaxI = i; }
+          /* The rep starts at the LAST frame still at the top, not the highest one. On a clip that
+             holds the lockout for seconds the highest frame sits at the beginning of the hold, which
+             made a 2.5 second rep look 6.7 seconds long and the length filter then deleted it. */
+          if (v >= hi) lastHiI = i;
+          if (v <= lo) { state = "low"; startI = lastHiI; minV = v; minI = i; }
+        } else {
+          if (v < minV) { minV = v; minI = i; }
+          if (v >= hi) {
+            reps.push({ t0: fr[startI].t, t1: fr[i].t, tBottom: fr[minI].t, bottom: minV, dur: fr[i].t - fr[startI].t, down: fr[minI].t - fr[startI].t, up: fr[i].t - fr[minI].t, i0: startI, i1: i });
+            state = "high"; hiMaxI = i; hiMaxV = v; lastHiI = i; minV = v; minI = i;
+          }
+        }
+      });
+      /* A rep has to have a descent. When a clip opens with the joint already at the bottom the state
+         machine used to emit a sub-second "rep" with down = 0 (start and bottom on the same frame):
+         that fragment is why the same clip counted 7 on one scan and 8 on the next. */
+      /* Every filter below is counted, not silent. Two of them had already been caught deleting
+         real reps (the rotation guard and the length filter), so the pass now reports what it threw
+         away instead of quietly shortening the set. */
+      var drop = { flat: 0, short: 0, nodescent: 0, lowvis: 0, travel: 0 };
+      var kept = reps.filter(function (r) {
+        /* A bottom under 25 degrees on a knee or an elbow is not a position a human reaches: the
+           series has collapsed at the deepest point. That is a fault in the reading, not proof the
+           rep did not happen, so the rep stays and is flagged deep instead of being deleted. It is
+           the third filter caught deleting real reps, on his own clip and on the bench reference. */
+        if (r.bottom < 15) { drop.flat++; c.deepN = (c.deepN || 0) + 1; return false; }
+        if (r.bottom < 25) { r.deep = true; c.deepN = (c.deepN || 0) + 1; }
+        if (r.dur < 0.6) { drop.short++; return false; }
+        if (r.down < 0.15) { drop.nodescent++; return false; }
+        if (repVis(c.name, r.i0, r.i1) < 0.5) { drop.lowvis++; return false; }
+        return true;
+      });
+      /* A rep far longer than the set's own rhythm is flagged, not deleted: the start is now taken
+         from the last frame at the top, which is the honest re-derivation, and if it still looks long
+         the count keeps it and says so. Only a set where every rep is long is refused as broken. */
+      if (kept.length >= 3) {
+        var ds = kept.map(function (r) { return r.dur; }).sort(function (a, b) { return a - b; });
+        var med = ds[Math.floor(ds.length / 2)];
+        kept.forEach(function (r) { if (r.dur > med * 2.5) { r.long = true; c.longN = (c.longN || 0) + 1; } });
+        if (kept.every(function (r) { return r.long; })) { c.broken = true; return []; }
+      }
+      var maxT = MAXTRAVEL[c.name] || 160, found = kept.length, impl = 0;
+      kept = kept.filter(function (r) {
+        var mx = -Infinity, mn = Infinity;
+        for (var k = r.i0; k <= r.i1; k++) { var v = c.sm[k]; if (v == null) continue; if (v > mx) mx = v; if (v < mn) mn = v; }
+        r.travel = (mx > mn) ? Math.round(mx - mn) : 0;
+        if (r.travel > maxT) { impl++; drop.travel++; return false; }
+        return true;
+      });
+      c.dropped = drop; c.found = found; c.implausible = impl; c.maxTravel = maxT;
+      /* A series that keeps landing on angles the joint cannot reach is not tracking that joint at
+         all. Judged on the shape of the whole set, not one reading: when more than a third of the
+         cycles bottom out at an impossible angle the count is refused and the reason names the joint.
+         Measured on the bench reference (two of three cycles bottom under 25 degrees, range 170) and
+         on his clip (one of nine, range 174, count verified by hand at nine). */
+      if (reps.length && (c.deepN || 0) / reps.length > 0.34) { c.unusable = true; return []; }
+      if (found && impl / found > 0.5) { c.broken = true; return []; }
+      return kept;
+    };
+    var best = null;
+    cand.forEach(function (c) {
+      var rp = c.turning ? [] : cycles(c);
+      if (!best || rp.length > best.reps.length || (rp.length === best.reps.length && c.rom > best.c.rom)) best = { c: c, reps: rp };
+    });
+    var P = best ? best.c : null;
+    if (P) {
+      out.primary = { name: P.name, rom: P.rom, sm: P.sm, t: fr.map(function (f) { return f.t; }) };
+      var reps = best.reps;
+      var res = { name: P.name, count: reps.length, list: reps, rom: P.rom, turning: P.turning, bodyTurn: bodyTurn,
+        side: P.side, vis: P.vis, sideSwitches: P.switches, readFrac: Math.round(P.readFrac * 100) / 100,
+        dropped: P.dropped || null, longReps: P.longN || 0, deepReps: P.deepN || 0 };
+      if (!reps.length) {
+        res.reason = P.unusable ? ("مفصل " + P.name + " مش متتبَّع في الفيديو ده — القراية بتوصل لزوايا مستحيلة، فالعدد مش موثوق. صوّر من الجانب والجسم كله في الكادر.")
+          : P.broken ? ("سلسلة الزاوية على " + P.name + " بتتحرك أكتر من اللي المفصل يقدر عليه (أكتر من " + P.maxTravel + "°) — دي قراية مكسورة مش عدد.")
+          : P.turning ? ("المفصل اللي بنقيسه (" + P.name + ") مش ظاهر كفاية في جزء كبير من الفيديو، فمقدرناش نأكد دورة كاملة.")
+          : P.rom < 25 ? ("المفصل اللي بنقيسه (" + P.name + ") اتحرك " + n0(P.rom) + "° بس — أقل من اللازم لعدّ عدّة.")
+          : "مفيش دورة كاملة (نزول وطلوع) واضحة على " + P.name + " في الفيديو ده.";
+      }
+      if (reps.length) {
+        var bs = reps.map(function (r) { return r.bottom; });
+        var bavg = bs.reduce(function (s, v) { return s + v; }, 0) / bs.length;
+        var sd = Math.sqrt(bs.reduce(function (s, v) { return s + (v - bavg) * (v - bavg); }, 0) / bs.length);
+        res.avgDur = reps.reduce(function (s, r) { return s + r.dur; }, 0) / reps.length;
+        res.avgBottom = bavg;
+        res.consistency = Math.max(0, Math.min(100, 100 - sd / Math.max(10, P.rom) * 100 * 2));
+        res.avgDown = reps.reduce(function (s, r) { return s + r.down; }, 0) / reps.length;
+        res.avgUp = reps.reduce(function (s, r) { return s + r.up; }, 0) / reps.length;
+        /* A hole between two reps wider than the set's own rhythm is a question, not a rest: twice now
+           a real rep has been found by eye inside one. Report the window instead of leaving it to be
+           noticed. */
+        if (reps.length >= 2) {
+          var durs = reps.map(function (r) { return r.dur; }).sort(function (a2, b2) { return a2 - b2; });
+          var medRep = durs[Math.floor(durs.length / 2)];
+          res.gaps = [];
+          for (var gi = 1; gi < reps.length; gi++) {
+            var g = reps[gi].t0 - reps[gi - 1].t1;
+            if (g > medRep * 1.5) res.gaps.push({ from: Math.round(reps[gi - 1].t1 * 100) / 100, to: Math.round(reps[gi].t0 * 100) / 100, sec: Math.round(g * 100) / 100 });
+          }
+        }
+        if (P.implausible) res.note = "شيلنا " + P.implausible + " عدّة سلسلتها مكسورة (حركة أكتر من " + P.maxTravel + "°).";
+      }
+      out.reps = res;
+    } else {
+      out.reps = { name: want || null, count: 0, list: [], rom: null, turning: false, side: null, vis: null,
+        reason: !want
+          ? "التمرين مش متسجل على الفيديو، فمش هنخمّن المفصل المسؤول. سجّل اسم التمرين ونعدّ تاني."
+          : ("مفيش قراية كفاية لمفصل " + want + " في الفيديو ده — العدد مش مؤكد، ومش بنخمّن.") };
+    }
+    return out;
+  }
+
+  /* ---------- view ---------- */
+  var CSS = "" +
+    ".mpr-sheet{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;background:rgba(3,7,18,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:mprFade .35s ease}" +
+    ".mpr-sheet>.mpr{margin-top:auto;max-height:92vh;overflow:auto;border-radius:26px 26px 0 0;animation:mprUp .55s cubic-bezier(.2,.9,.25,1)}" +
+    "@media(min-width:900px){.mpr-sheet>.mpr{margin:auto;width:min(980px,94vw);border-radius:26px}}" +
+    ".mpr{direction:rtl;font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;color:#E5EEF9;padding:18px 16px 28px;background:radial-gradient(120% 80% at 80% -10%,rgba(56,189,248,.20),transparent 60%),radial-gradient(90% 70% at 0% 110%,rgba(34,197,94,.16),transparent 60%),#070D1A;border:1px solid rgba(56,189,248,.28);box-shadow:0 0 60px rgba(56,189,248,.18),inset 0 0 0 1px rgba(255,255,255,.03);box-sizing:border-box}" +
+    ".mpr *{box-sizing:border-box}" +
+    ".mpr-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}" +
+    ".mpr-title{font-size:19px;font-weight:900;letter-spacing:.2px;display:flex;align-items:center;gap:8px}" +
+    ".mpr-title i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#22C55E;box-shadow:0 0 12px #22C55E;animation:mprPulse 1.6s infinite}" +
+    ".mpr-x{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;border-radius:12px;padding:6px 12px;font-size:15px;cursor:pointer}" +
+    ".mpr-hero{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin-bottom:12px}" +
+    "@media(max-width:560px){.mpr-hero{grid-template-columns:1fr}}" +
+    ".mpr-card{position:relative;border-radius:20px;padding:14px;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.09);overflow:hidden;opacity:0;transform:translateY(14px);animation:mprIn .6s cubic-bezier(.2,.9,.25,1) forwards;animation-delay:var(--d,0s)}" +
+    ".mpr-card:before{content:'';position:absolute;inset:-1px;border-radius:inherit;background:conic-gradient(from var(--a,0deg),transparent 0 70%,rgba(56,189,248,.55) 85%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);padding:1px;animation:mprSpin 6s linear infinite;pointer-events:none}" +
+    "@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}" +
+    ".mpr-h{font-size:13px;font-weight:800;color:#93C5FD;margin-bottom:10px;display:flex;align-items:center;gap:6px}" +
+    ".mpr-big{font-size:74px;line-height:1;font-weight:900;color:#fff;text-shadow:0 0 28px rgba(56,189,248,.8),0 0 60px rgba(56,189,248,.35)}" +
+    ".mpr-bigl{font-size:15px;font-weight:700;color:#BAE6FD;margin-top:4px}" +
+    ".mpr-kv{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}" +
+    ".mpr-chip{background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.3);border-radius:12px;padding:6px 10px;font-size:12.5px;font-weight:700}" +
+    ".mpr-chip b{color:#fff;font-size:15px;margin-inline-start:4px}" +
+    ".mpr-ring{display:flex;align-items:center;gap:14px}" +
+    ".mpr-ring svg{width:112px;height:112px;flex:none;filter:drop-shadow(0 0 10px var(--c,#22C55E))}" +
+    ".mpr-ring .tr{stroke:rgba(255,255,255,.1)}.mpr-ring .fg{stroke:var(--c,#22C55E);stroke-linecap:round;transition:stroke-dashoffset 1.4s cubic-bezier(.2,.9,.25,1)}" +
+    ".mpr-ring .num{font-size:25px;font-weight:900;fill:#fff}" +
+    ".mpr-lbl{font-size:22px;font-weight:900;color:var(--c,#22C55E);text-shadow:0 0 14px var(--c,#22C55E)}" +
+    ".mpr-note{font-size:12px;color:#94A3B8;line-height:1.55;margin-top:6px}" +
+    ".mpr-tone-ok{--c:#22C55E}.mpr-tone-mid{--c:#FACC15}.mpr-tone-bad{--c:#F43F5E}" +
+    ".mpr-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}" +
+    "@media(max-width:700px){.mpr-grid{grid-template-columns:1fr}}" +
+    ".mpr-wide{grid-column:1/-1}" +
+    ".mpr-row{display:grid;grid-template-columns:112px 1fr 84px;gap:8px;align-items:center;margin:7px 0;font-size:12.5px}" +
+    ".mpr-row .nm{font-weight:800;color:#E2E8F0;white-space:nowrap}" +
+    ".mpr-bar{position:relative;height:12px;border-radius:8px;background:rgba(255,255,255,.07);overflow:hidden}" +
+    ".mpr-bar i{position:absolute;top:0;bottom:0;border-radius:8px;width:0;background:linear-gradient(90deg,#0EA5E9,#38BDF8,#A7F3D0);box-shadow:0 0 12px rgba(56,189,248,.7);transition:width 1.1s cubic-bezier(.2,.9,.25,1)}" +
+    ".mpr-bar.t i{background:linear-gradient(90deg,#F59E0B,#F43F5E);box-shadow:0 0 12px rgba(244,63,94,.6)}" +
+    ".mpr-row .vl{text-align:left;direction:ltr;font-weight:900;color:#fff;white-space:nowrap}" +
+    ".mpr-sub{font-size:11px;color:#94A3B8;font-weight:600}" +
+    ".mpr-reps{display:flex;flex-direction:column;gap:6px;margin-top:10px}" +
+    ".mpr-rep{display:grid;grid-template-columns:38px 1fr auto auto;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);cursor:pointer;font-size:12.5px;transition:background .2s,transform .2s}" +
+    ".mpr-rep:hover,.mpr-rep:active{background:rgba(56,189,248,.16);transform:scale(1.01)}" +
+    ".mpr-rep .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:#0EA5E9;color:#031322;box-shadow:0 0 12px rgba(14,165,233,.8)}" +
+    ".mpr-rep b{color:#fff}" +
+    ".mpr-spark{width:100%;height:96px;display:block}" +
+    ".mpr-spark .ln{fill:none;stroke:#38BDF8;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 5px #38BDF8);stroke-dasharray:var(--len,2000);stroke-dashoffset:var(--len,2000);animation:mprDraw 2s ease-out .4s forwards}" +
+    ".mpr-spark .dot{fill:#22C55E;filter:drop-shadow(0 0 6px #22C55E)}" +
+    ".mpr-gauge{display:flex;gap:6px;margin-top:10px}" +
+    ".mpr-gauge span{flex:1;height:14px;border-radius:7px;background:rgba(255,255,255,.08);transition:background .5s,box-shadow .5s}" +
+    ".mpr-gauge span.on{box-shadow:0 0 14px currentColor}" +
+    ".mpr-empty{padding:22px;text-align:center;color:#94A3B8;font-weight:700}" +
+    ".mpr-foot{margin-top:12px;font-size:11.5px;color:#64748B;line-height:1.6}" +
+    "@keyframes mprIn{to{opacity:1;transform:none}}" +
+    "@keyframes mprUp{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}" +
+    "@keyframes mprFade{from{opacity:0}to{opacity:1}}" +
+    "@keyframes mprPulse{50%{transform:scale(1.5);opacity:.55}}" +
+    "@keyframes mprSpin{to{--a:360deg}}" +
+    "@keyframes mprDraw{to{stroke-dashoffset:0}}";
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function n0(v) { return Math.round(v); }
+  function n1(v) { return (Math.round(v * 10) / 10).toFixed(1); }
+  function injectCss() {
+    if (document.getElementById(CSS_ID)) return;
+    var s = document.createElement("style"); s.id = CSS_ID; s.textContent = CSS; document.head.appendChild(s);
+  }
+  function ring(pct, tone, caption) {
+    var r = 46, C = 2 * Math.PI * r;
+    return '<svg viewBox="0 0 112 112"><circle class="tr" cx="56" cy="56" r="' + r + '" fill="none" stroke-width="10"/>' +
+      '<circle class="fg" cx="56" cy="56" r="' + r + '" fill="none" stroke-width="10" transform="rotate(-90 56 56)" stroke-dasharray="' + C.toFixed(1) +
+      '" stroke-dashoffset="' + C.toFixed(1) + '" data-to="' + (C * (1 - pct / 100)).toFixed(1) + '"/>' +
+      '<text class="num" x="56" y="63" text-anchor="middle" data-count="' + n0(pct) + '" data-suf="٪">0٪</text></svg>';
+  }
+  function spark(P, reps) {
+    var W = 320, H = 96, pad = 8, t = P.t, v = P.sm;
+    var idx = []; v.forEach(function (x, i) { if (x != null) idx.push(i); });
+    if (idx.length < 2) return "";
+    var t0 = t[0], t1 = t[t.length - 1] || 1, vmin = Infinity, vmax = -Infinity;
+    idx.forEach(function (i) { vmin = Math.min(vmin, v[i]); vmax = Math.max(vmax, v[i]); });
+    var X = function (tt) { return pad + (tt - t0) / Math.max(0.001, t1 - t0) * (W - 2 * pad); };
+    var Y = function (a) { return pad + (1 - (a - vmin) / Math.max(1, vmax - vmin)) * (H - 2 * pad); };
+    var d = idx.map(function (i, k) { return (k ? "L" : "M") + X(t[i]).toFixed(1) + " " + Y(v[i]).toFixed(1); }).join(" ");
+    var dots = (reps || []).map(function (r) { return '<circle class="dot" cx="' + X(r.tBottom).toFixed(1) + '" cy="' + Y(r.bottom).toFixed(1) + '" r="4.5"/>'; }).join("");
+    return '<svg class="mpr-spark" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" data-t0="' + t0 + '" data-t1="' + t1 + '"><path class="ln" d="' + d + '" style="--len:' + Math.ceil(W * 3) + '"/>' + dots + "</svg>";
+  }
+
+  function build(S) {
+    var h = "", d = 0, delay = function () { d += 0.09; return "--d:" + d.toFixed(2) + "s"; };
+    if (!S.frames || S.frames < 3) return '<div class="mpr-empty">مفيش نتيجة تحليل لسه. دوس 🤖 تحليل الأول</div>';
+    var R = S.reps, G = S.gravity, I = S.intensity;
+    /* hero */
+    h += '<div class="mpr-hero">';
+    h += '<div class="mpr-card" style="' + delay() + '"><div class="mpr-h">🔁 ملخص العدّات</div>';
+    if (R && R.count) {
+      h += '<div class="mpr-big" data-count="' + R.count + '">0</div><div class="mpr-bigl">عدّة (' + esc(R.name) + ')</div><div class="mpr-kv">' +
+        '<span class="mpr-chip">متوسط العدّة<b>' + n1(R.avgDur) + 'ث</b></span>' +
+        '<span class="mpr-chip">نزول<b>' + n1(R.avgDown) + 'ث</b></span><span class="mpr-chip">طلوع<b>' + n1(R.avgUp) + 'ث</b></span>' +
+        '<span class="mpr-chip">أعمق زاوية<b>' + n0(R.avgBottom) + '°</b></span>' +
+        '<span class="mpr-chip">ثبات العدّات<b>' + n0(R.consistency) + '٪</b></span></div>';
+      var cnt = [];
+      if (R.dropped) {
+        if (R.dropped.nodescent) cnt.push(R.dropped.nodescent + " من غير نزول");
+        if (R.dropped.short) cnt.push(R.dropped.short + " أقصر من ٠.٦ ث");
+        if (R.dropped.lowvis) cnt.push(R.dropped.lowvis + " المفصل مش باين");
+        if (R.dropped.flat) cnt.push(R.dropped.flat + " أعمق من ٢٥°");
+        if (R.dropped.travel) cnt.push(R.dropped.travel + " حركة مستحيلة");
+      }
+      if (R.longReps) cnt.push(R.longReps + " عدّة طويلة بشكل غريب");
+      if (R.deepReps) cnt.push(R.deepReps + " عدّة المفصل مش مقروء في أعمق نقطة");
+      if (cnt.length) h += '<div class="mpr-note">الفحص استبعد: ' + cnt.join(" · ") + ".</div>";
+      if (R.gaps && R.gaps.length) h += '<div class="mpr-note">ممكن يكون فيه عدّة ناقصة: المسافة بين ' + n1(R.gaps[0].from) + ' و ' + n1(R.gaps[0].to) + ' ث أطول من إيقاع المجموعة (' + n1(R.gaps[0].sec) + ' ث).</div>';
+    } else {
+      h += '<div class="mpr-big">0</div><div class="mpr-bigl">مفيش عدّات واضحة</div><div class="mpr-note">' + ((R && R.reason) ? R.reason + " الزوايا والعزم تحت لسه شغالين. شوف الخطوات اللي فوق قبل ما تصوّر تاني." : "الحركة في الفيديو صغيرة أو الجسم مش باين كفاية. جرّب فيديو من الجنب والجسم كله باين.") + '</div>';
+    }
+    h += "</div>";
+    h += '<div class="mpr-card mpr-tone-' + (G ? G.tone : "mid") + '" style="' + delay() + '"><div class="mpr-h">⚖️ خط الجاذبية</div>';
+    if (G) {
+      h += '<div class="mpr-ring">' + ring(G.insidePct, G.tone) + '<div><div class="mpr-lbl">' + G.label + '</div><div class="mpr-sub">مركز الثقل جوه قاعدة الرجلين في ' + n0(G.insidePct) + '٪ من الفيديو</div></div></div>' +
+        '<div class="mpr-note">أبعد ميل: ' + n0(Math.abs(G.worst.off)) + '٪ من طول الجذع ' + (G.worst.off > 0 ? "لقدّام" : "لورا") + ' عند ' + n1(G.worst.t) + 'ث.</div>';
+    } else h += '<div class="mpr-note">الرجلين مش باينين كفاية لحساب خط الجاذبية.</div>';
+    h += "</div></div>";
+
+    /* grid */
+    h += '<div class="mpr-grid">';
+    /* intensity */
+    h += '<div class="mpr-card" style="' + delay() + '"><div class="mpr-h">🔥 شدة الحركة</div>';
+    if (I) {
+      var cols = ["#38BDF8", "#22C55E", "#FACC15", "#F43F5E"];
+      h += '<div class="mpr-lbl" style="--c:' + cols[I.level] + '">' + I.label + '</div><div class="mpr-gauge">' +
+        cols.map(function (c, i) { return '<span style="color:' + c + '" data-on="' + (i <= I.level ? 1 : 0) + '" data-bg="' + c + '"></span>'; }).join("") + "</div>" +
+        '<div class="mpr-kv"><span class="mpr-chip">المتوسط<b>' + n1(I.avg) + '</b></span><span class="mpr-chip">القمة<b>' + n1(I.peak) + '</b></span></div>' +
+        '<div class="mpr-note">السرعة بوحدة «طول الجذع في الثانية» عشان تتقارن بين الفيديوهات حتى لو الكاميرا بعيدة أو قريبة.</div>';
+    } else h += '<div class="mpr-note">مفيش بيانات كفاية لحساب الشدة.</div>';
+    h += "</div>";
+    /* rep chart */
+    h += '<div class="mpr-card" style="' + delay() + '"><div class="mpr-h">📈 منحنى ' + esc(S.primary ? S.primary.name : "الزاوية") + ' والعدّات</div>' +
+      (S.primary ? spark(S.primary, R && R.list) : '<div class="mpr-note">مفيش منحنى.</div>') +
+      '<div class="mpr-note">النقط الخضرا هي أعمق نقطة في كل عدّة. دوس على المنحنى للانتقال في الفيديو.</div></div>';
+    /* angles */
+    h += '<div class="mpr-card" style="' + delay() + '"><div class="mpr-h">📐 الزوايا (أقل / متوسط / أكبر)</div>';
+    if (S.angles.length) {
+      S.angles.forEach(function (a) {
+        h += '<div class="mpr-row"><div class="nm">' + a.name + " " + SIDE[a.side] + '</div><div class="mpr-bar"><i data-l="' + (a.min / 180 * 100).toFixed(1) + '" data-w="' + ((a.max - a.min) / 180 * 100).toFixed(1) + '"></i></div><div class="vl">' + n0(a.min) + "–" + n0(a.max) + "°</div></div>";
+      });
+      h += '<div class="mpr-note">الشريط بيبين مدى الحركة من 0° لـ 180°. المتوسط: ' + S.angles.slice(0, 4).map(function (a) { return a.name + " " + SIDE[a.side] + " " + n0(a.avg) + "°"; }).join("، ") + "</div>";
+    } else h += '<div class="mpr-note">المفاصل مش باينة كفاية.</div>';
+    h += "</div>";
+    /* torque */
+    h += '<div class="mpr-card" style="' + delay() + '"><div class="mpr-h">🏋️ العزم على المفاصل (نسبي)</div>';
+    if (S.torque.length) {
+      var tmax = Math.max.apply(0, S.torque.map(function (q) { return q.peak; }));
+      S.torque.slice().sort(function (a, b) { return b.peak - a.peak; }).forEach(function (q) {
+        h += '<div class="mpr-row"><div class="nm">' + q.name + " " + SIDE[q.side] + '</div><div class="mpr-bar t"><i data-l="0" data-w="' + (q.peak / tmax * 100).toFixed(1) + '"></i></div><div class="vl">' + n0(q.peak) + '٪</div></div>';
+      });
+      var top = S.torque.reduce(function (m, q) { return q.peak > m.peak ? q : m; }, S.torque[0]);
+      h += '<div class="mpr-note">أعلى حمل على ' + top.name + " " + SIDE[top.side] + " عند " + n1(top.peakT) + 'ث. العزم نسبي (ذراع العزم × وزن الجزء ÷ طول الجذع)، مش نيوتن متر، لأن وزن الجسم والحديد مش معروفين.</div>';
+    } else h += '<div class="mpr-note">مفيش بيانات كفاية.</div>';
+    h += "</div>";
+    /* rep list */
+    if (R && R.list.length) {
+      h += '<div class="mpr-card mpr-wide" style="' + delay() + '"><div class="mpr-h">📋 تفاصيل كل عدّة (دوس للانتقال)</div><div class="mpr-reps">';
+      R.list.forEach(function (r, i) {
+        h += '<div class="mpr-rep" data-seek="' + r.tBottom.toFixed(2) + '"><span class="n">' + (i + 1) + '</span><span>من ' + n1(r.t0) + "ث لـ " + n1(r.t1) + 'ث</span><span>أعمق زاوية <b>' + n0(r.bottom) + '°</b></span><span>المدة <b>' + n1(r.dur) + 'ث</b></span></div>';
+      });
+      h += "</div></div>";
+    }
+    h += "</div>";
+    h += '<div class="mpr-foot">الأرقام تقديرية من تحليل الفيديو على الجهاز، ومش بديل لتقييم المدرب. أفضل نتيجة بتيجي من فيديو جنبي والجسم كله باين.</div>';
+    return h;
+  }
+
+  function animate(host) {
+    var cnt = host.querySelectorAll("[data-count]");
+    cnt.forEach(function (el) {
+      var to = +el.getAttribute("data-count"), suf = el.getAttribute("data-suf") || "", t0 = performance.now(), dur = 1200;
+      (function tick(now) {
+        var k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+        el.textContent = Math.round(to * e) + suf;
+        if (k < 1) requestAnimationFrame(tick); else el.textContent = to + suf;
+      })(t0);
+    });
+    setTimeout(function () {
+      host.querySelectorAll(".fg").forEach(function (c) { c.setAttribute("stroke-dashoffset", c.getAttribute("data-to")); });
+      host.querySelectorAll(".mpr-bar i").forEach(function (i) { i.style.insetInlineStart = i.getAttribute("data-l") + "%"; i.style.width = Math.max(2, +i.getAttribute("data-w")) + "%"; });
+      host.querySelectorAll(".mpr-gauge span").forEach(function (s, k) {
+        setTimeout(function () { if (s.getAttribute("data-on") === "1") { s.classList.add("on"); s.style.background = s.getAttribute("data-bg"); } }, k * 160);
+      });
+    }, 350);
+  }
+
+  function render(host, track, opts) {
+    injectCss(); opts = opts || {};
+    var S = summarize(track, opts);
+    host.classList.add("mpr");
+    host.innerHTML = '<div class="mpr-top"><div class="mpr-title"><i></i>نتيجة التحليل</div>' + (opts.onClose ? '<button class="mpr-x" data-x>✕ قفل</button>' : "") + "</div>" + build(S);
+    /* the automatic mistake marking sits above everything else: one fault, the one that repeats
+       most in the set, with the frame it happens on. mistakes.js reads the same measured series
+       this panel was built from, and prints the counter's refusal when the series is refused. */
+    try {
+      if (window.MofitMistakes && MofitMistakes.section) {
+        var mh = MofitMistakes.section(MofitMistakes.analyze(track, { exercise: opts.exercise }));
+        if (mh) { var hero = host.querySelector(".mpr-hero"); if (hero) hero.insertAdjacentHTML("beforebegin", mh); else host.insertAdjacentHTML("afterbegin", mh); }
+      }
+    } catch (e) {}
+    host.querySelectorAll("[data-mseek]").forEach(function (el) { el.onclick = function () { if (opts.onSeek) opts.onSeek(+el.getAttribute("data-mseek")); }; });
+    var x = host.querySelector("[data-x]"); if (x) x.onclick = opts.onClose;
+    host.querySelectorAll("[data-seek]").forEach(function (el) { el.onclick = function () { if (opts.onSeek) opts.onSeek(+el.getAttribute("data-seek")); }; });
+    var sp = host.querySelector(".mpr-spark");
+    if (sp) sp.onpointerdown = function (e) {
+      var r = sp.getBoundingClientRect(), k = (e.clientX - r.left) / r.width;
+      if (opts.onSeek) opts.onSeek(+sp.getAttribute("data-t0") + (+sp.getAttribute("data-t1") - +sp.getAttribute("data-t0")) * Math.max(0, Math.min(1, k)));
+    };
+    animate(host);
+    return S;
+  }
+  var sheet = null;
+  function close() { if (sheet) { sheet.remove(); sheet = null; } }
+  function open(track, opts) {
+    close(); injectCss(); opts = opts || {};
+    sheet = document.createElement("div"); sheet.className = "mpr-sheet";
+    var box = document.createElement("div"); sheet.appendChild(box);
+    sheet.addEventListener("click", function (e) { if (e.target === sheet) close(); });
+    document.body.appendChild(sheet);
+    render(box, track, { onSeek: opts.onSeek, onClose: close, exercise: opts.exercise, exerciseAlt: opts.exerciseAlt });
+    return summarize(track, opts);
+  }
+  window.MofitPoseResults = { summarize: summarize, render: render, open: open, close: close };
+})();
+
+
+/* ---- qrcode.js ---- */
+;var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(l=4*u+17),e(0,0),e(l-7,0),e(0,l-7),i(),o(),v(t,r),7<=u&&h(t),null==n&&(n=w(u,f,c)),d(n,r)}var u=t,f=y[r],g=null,l=0,n=null,c=[],s={},e=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||l<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||l<=r+n||(g[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},o=function(){for(var t=8;t<l-8;t+=1)null==g[t][6]&&(g[t][6]=t%2==0);for(var r=8;r<l-8;r+=1)null==g[6][r]&&(g[6][r]=r%2==0)},i=function(){for(var t=B.getPatternPosition(u),r=0;r<t.length;r+=1)for(var e=0;e<t.length;e+=1){var n=t[r],o=t[e];if(null==g[n][o])for(var i=-2;i<=2;i+=1)for(var a=-2;a<=2;a+=1)g[n+i][o+a]=-2==i||2==i||-2==a||2==a||0==i&&0==a}},h=function(t){for(var r=B.getBCHTypeNumber(u),e=0;e<18;e+=1){var n=!t&&1==(r>>e&1);g[Math.floor(e/3)][e%3+l-8-3]=n}for(e=0;e<18;e+=1){n=!t&&1==(r>>e&1);g[e%3+l-8-3][Math.floor(e/3)]=n}},v=function(t,r){for(var e=f<<3|r,n=B.getBCHTypeInfo(e),o=0;o<15;o+=1){var i=!t&&1==(n>>o&1);o<6?g[o][8]=i:o<8?g[o+1][8]=i:g[l-15+o][8]=i}for(o=0;o<15;o+=1){i=!t&&1==(n>>o&1);o<8?g[8][l-o-1]=i:o<9?g[8][15-o-1+1]=i:g[8][15-o-1]=i}g[l-8][8]=!t},d=function(t,r){for(var e=-1,n=l-1,o=7,i=0,a=B.getMaskFunction(r),u=l-1;0<u;u-=2)for(6==u&&(u-=1);;){for(var f=0;f<2;f+=1)if(null==g[n][u-f]){var c=!1;i<t.length&&(c=1==(t[i]>>>o&1)),a(n,u-f)&&(c=!c),g[n][u-f]=c,-1==(o-=1)&&(i+=1,o=7)}if((n+=e)<0||l<=n){n-=e,e=-e;break}}},w=function(t,r,e){for(var n=b.getRSBlocks(t,r),o=M(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=C(i[u],l.getLength()-1).mod(l);a[u]=new Array(l.getLength()-1);for(g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=0<=s?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};s.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=x(t);break;case"Alphanumeric":e=m(t);break;case"Byte":e=L(t);break;case"Kanji":e=D(t);break;default:throw"mode:"+r}c.push(e),n=null},s.isDark=function(t,r){if(t<0||l<=t||r<0||l<=r)throw t+","+r;return g[t][r]},s.getModuleCount=function(){return l},s.make=function(){if(u<1){for(var t=1;t<40;t++){for(var r=b.getRSBlocks(t,f),e=M(),n=0;n<c.length;n++){var o=c[n];e.put(o.getMode(),4),e.put(o.getLength(),B.getLengthInBits(o.getMode(),t)),o.write(e)}var i=0;for(n=0;n<r.length;n++)i+=r[n].dataCount;if(e.getLengthInBits()<=8*i)break}u=t}a(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){a(!0,e);var n=B.getLostPoint(s);(0==e||n<t)&&(t=n,r=e)}return r}())},s.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<s.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<s.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=s.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},s.createSvgTag=function(t,r,e,n){var o={};"object"==typeof t&&(t=(o=t).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,f,c=s.getModuleCount()*t+2*r,g="";for(f="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",g+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',g+=o.scalable?"":' width="'+c+'px" height="'+c+'px"',g+=' viewBox="0 0 '+c+" "+c+'" ',g+=' preserveAspectRatio="xMinYMin meet"',g+=n.text||e.text?' role="img" aria-labelledby="'+p([n.id,e.id].join(" ").trim())+'"':"",g+=">",g+=n.text?'<title id="'+p(n.id)+'">'+p(n.text)+"</title>":"",g+=e.text?'<description id="'+p(e.id)+'">'+p(e.text)+"</description>":"",g+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',g+='<path d="',a=0;a<s.getModuleCount();a+=1)for(u=a*t+r,i=0;i<s.getModuleCount();i+=1)s.isDark(a,i)&&(g+="M"+(i*t+r)+","+u+f);return g+='" stroke="transparent" fill="black"/>',g+="</svg>"},s.createDataURL=function(o,t){o=o||2,t=void 0===t?4*o:t;var r=s.getModuleCount()*o+2*t,i=t,a=r-t;return I(r,r,function(t,r){if(i<=t&&t<a&&i<=r&&r<a){var e=Math.floor((t-i)/o),n=Math.floor((r-i)/o);return s.isDark(n,e)?0:1}return 1})},s.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=s.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=s.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=p(e),o+='"'),o+="/>"};var p=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return s.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*s.getModuleCount()+2*t,u=t,f=a-t,c={"██":"█","█ ":"▀"," █":"▄","  ":" "},g={"██":"▀","█ ":"▀"," █":" ","  ":" "},l="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<f&&u<=r&&r<f&&s.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<f&&u<=r+1&&r+1<f&&s.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",l+=t<1&&f<=r+1?g[i]:c[i];l+="\n"}return a%2&&0<t?l.substring(0,l.length-a-1)+Array(1+a).join("▀"):l.substring(0,l.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=s.getModuleCount()*t+2*r,u=r,f=a-r,c=Array(t+1).join("██"),g=Array(t+1).join("  "),l="",h="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),h="",n=0;n<a;n+=1)i=1,u<=n&&n<f&&u<=e&&e<f&&s.isDark(o,Math.floor((n-u)/t))&&(i=0),h+=i?c:g;for(o=0;o<t;o+=1)l+=h+"\n"}return l.substring(0,l.length-1)},s.renderTo2dContext=function(t,r){r=r||2;for(var e=s.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=s.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},s}i.stringToBytes=(i.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,i.createStringToBytes=function(u,f){var i=function(){function t(){var t=r.read();if(-1==t)throw"eof";return t}for(var r=S(u),e=0,n={};;){var o=r.read();if(-1==o)break;var i=t(),a=t()<<8|t();n[String.fromCharCode(o<<8|i)]=a,e+=1}if(e!=f)throw e+" != "+f;return n}(),a="?".charCodeAt(0);return function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);if(n<128)r.push(n);else{var o=i[t.charAt(e)];"number"==typeof o?(255&o)==o?r.push(o):(r.push(o>>>8),r.push(255&o)):r.push(a)}}return r}};var r,t,a=1,u=2,o=4,f=8,y={L:1,M:0,Q:3,H:2},e=0,n=1,c=2,g=3,l=4,h=5,s=6,v=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],(t={}).getBCHTypeInfo=function(t){for(var r=t<<10;0<=d(r)-d(1335);)r^=1335<<d(r)-d(1335);return 21522^(t<<10|r)},t.getBCHTypeNumber=function(t){for(var r=t<<12;0<=d(r)-d(7973);)r^=7973<<d(r)-d(7973);return t<<12|r},t.getPatternPosition=function(t){return r[t-1]},t.getMaskFunction=function(t){switch(t){case e:return function(t,r){return(t+r)%2==0};case n:return function(t,r){return t%2==0};case c:return function(t,r){return r%3==0};case g:return function(t,r){return(t+r)%3==0};case l:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case h:return function(t,r){return t*r%2+t*r%3==0};case s:return function(t,r){return(t*r%2+t*r%3)%2==0};case v:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},t.getErrorCorrectPolynomial=function(t){for(var r=C([1],0),e=0;e<t;e+=1)r=r.multiply(C([1,w.gexp(e)],0));return r},t.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case o:case f:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case o:return 16;case f:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case o:return 16;case f:return 12;default:throw"mode:"+t}}},t.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);5<i&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},t);function d(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r}var w=function(){for(var r=new Array(256),e=new Array(256),t=0;t<8;t+=1)r[t]=1<<t;for(t=8;t<256;t+=1)r[t]=r[t-4]^r[t-5]^r[t-6]^r[t-8];for(t=0;t<255;t+=1)e[r[t]]=t;var n={glog:function(t){if(t<1)throw"glog("+t+")";return e[t]},gexp:function(t){for(;t<0;)t+=255;for(;256<=t;)t-=255;return r[t]}};return n}();function C(n,o){if(void 0===n.length)throw n.length+"/"+o;var r=function(){for(var t=0;t<n.length&&0==n[t];)t+=1;for(var r=new Array(n.length-t+o),e=0;e<n.length-t;e+=1)r[e]=n[e+t];return r}(),i={getAt:function(t){return r[t]},getLength:function(){return r.length},multiply:function(t){for(var r=new Array(i.getLength()+t.getLength()-1),e=0;e<i.getLength();e+=1)for(var n=0;n<t.getLength();n+=1)r[e+n]^=w.gexp(w.glog(i.getAt(e))+w.glog(t.getAt(n)));return C(r,0)},mod:function(t){if(i.getLength()-t.getLength()<0)return i;for(var r=w.glog(i.getAt(0))-w.glog(t.getAt(0)),e=new Array(i.getLength()),n=0;n<i.getLength();n+=1)e[n]=i.getAt(n);for(n=0;n<t.getLength();n+=1)e[n]^=w.gexp(w.glog(t.getAt(n))+r);return C(e,0).mod(t)}};return i}function p(){var e=[],o={writeByte:function(t){e.push(255&t)},writeShort:function(t){o.writeByte(t),o.writeByte(t>>>8)},writeBytes:function(t,r,e){r=r||0,e=e||t.length;for(var n=0;n<e;n+=1)o.writeByte(t[n+r])},writeString:function(t){for(var r=0;r<t.length;r+=1)o.writeByte(t.charCodeAt(r))},toByteArray:function(){return e},toString:function(){var t="";t+="[";for(var r=0;r<e.length;r+=1)0<r&&(t+=","),t+=e[r];return t+="]"}};return o}var k,A,b=(k=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],(A={}).getRSBlocks=function(t,r){var e=function(t,r){switch(r){case y.L:return k[4*(t-1)+0];case y.M:return k[4*(t-1)+1];case y.Q:return k[4*(t-1)+2];case y.H:return k[4*(t-1)+3];default:return}}(t,r);if(void 0===e)throw"bad rs block @ typeNumber:"+t+"/errorCorrectionLevel:"+r;for(var n,o,i=e.length/3,a=[],u=0;u<i;u+=1)for(var f=e[3*u+0],c=e[3*u+1],g=e[3*u+2],l=0;l<f;l+=1)a.push((n=g,o=void 0,(o={}).totalCount=c,o.dataCount=n,o));return a},A),M=function(){var e=[],n=0,o={getBuffer:function(){return e},getAt:function(t){var r=Math.floor(t/8);return 1==(e[r]>>>7-t%8&1)},put:function(t,r){for(var e=0;e<r;e+=1)o.putBit(1==(t>>>r-e-1&1))},getLengthInBits:function(){return n},putBit:function(t){var r=Math.floor(n/8);e.length<=r&&e.push(0),t&&(e[r]|=128>>>n%8),n+=1}};return o},x=function(t){var r=a,n=t,e={getMode:function(){return r},getLength:function(t){return n.length},write:function(t){for(var r=n,e=0;e+2<r.length;)t.put(o(r.substring(e,e+3)),10),e+=3;e<r.length&&(r.length-e==1?t.put(o(r.substring(e,e+1)),4):r.length-e==2&&t.put(o(r.substring(e,e+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return e},m=function(t){var r=u,n=t,e={getMode:function(){return r},getLength:function(t){return n.length},write:function(t){for(var r=n,e=0;e+1<r.length;)t.put(45*o(r.charAt(e))+o(r.charAt(e+1)),11),e+=2;e<r.length&&t.put(o(r.charAt(e)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return e},L=function(t){var r=o,e=i.stringToBytes(t),n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=0;r<e.length;r+=1)t.put(e[r],8)}};return n},D=function(t){var r=f,e=i.stringToBytesFuncs.SJIS;if(!e)throw"sjis not supported.";!function(){var t=e("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=e(t),n={getMode:function(){return r},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return n},S=function(t){var e=t,n=0,o=0,i=0,r={read:function(){for(;i<8;){if(n>=e.length){if(0==i)return-1;throw"unexpected end of file./"+i}var t=e.charAt(n);if(n+=1,"="==t)return i=0,-1;t.match(/^\s$/)||(o=o<<6|a(t.charCodeAt(0)),i+=6)}var r=o>>>i-8&255;return i-=8,r}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return r},I=function(t,r,e){for(var n=function(t,r){var n=t,o=r,l=new Array(t*r),e={setPixel:function(t,r,e){l[r*n+t]=e},write:function(t){t.writeString("GIF87a"),t.writeShort(n),t.writeShort(o),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(n),t.writeShort(o),t.writeByte(0);var r=i(2);t.writeByte(2);for(var e=0;255<r.length-e;)t.writeByte(255),t.writeBytes(r,e,255),e+=255;t.writeByte(r.length-e),t.writeBytes(r,e,r.length-e),t.writeByte(0),t.writeString(";")}},i=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,o=h(),i=0;i<r;i+=1)o.add(String.fromCharCode(i));o.add(String.fromCharCode(r)),o.add(String.fromCharCode(e));var a=p(),u=function(t){var e=t,n=0,o=0,r={write:function(t,r){if(t>>>r!=0)throw"length over";for(;8<=n+r;)e.writeByte(255&(t<<n|o)),r-=8-n,t>>>=8-n,n=o=0;o|=t<<n,n+=r},flush:function(){0<n&&e.writeByte(o)}};return r}(a);u.write(r,n);var f=0,c=String.fromCharCode(l[f]);for(f+=1;f<l.length;){var g=String.fromCharCode(l[f]);f+=1,o.contains(c+g)?c+=g:(u.write(o.indexOf(c),n),o.size()<4095&&(o.size()==1<<n&&(n+=1),o.add(c+g)),c=g)}return u.write(o.indexOf(c),n),u.write(e,n),u.flush(),a.toByteArray()},h=function(){var r={},e=0,n={add:function(t){if(n.contains(t))throw"dup key:"+t;r[t]=e,e+=1},size:function(){return e},indexOf:function(t){return r[t]},contains:function(t){return void 0!==r[t]}};return n};return e}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=p();n.write(a);for(var u=function(){function e(t){a+=String.fromCharCode(r(63&t))}var n=0,o=0,i=0,a="",t={},r=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return t.writeByte=function(t){for(n=n<<8|255&t,o+=8,i+=1;6<=o;)e(n>>>o-6),o-=6},t.flush=function(){if(0<o&&(e(n<<6-o),o=n=0),i%3!=0)for(var t=3-i%3,r=0;r<t;r+=1)a+="="},t.toString=function(){return a},t}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return i}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||57344<=n?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});

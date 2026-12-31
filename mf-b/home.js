@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: home (build 20261231-planrow6) */
+/* MOFIT screen bundle: home (build 20261231-bootslim4) */
 
 /* ---- home-calm.js ---- */
 ;/* ======================================================================

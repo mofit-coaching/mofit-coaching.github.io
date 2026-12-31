@@ -1,0 +1,7 @@
+diff a/mf-b/boot.js b/mf-b/boot.js	(rejected hunks)
+@@ -1,4 +1,4 @@
+-/* MOFIT screen bundle: boot (build 20261230-lightstates2) */
++/* MOFIT screen bundle: boot (build 20261231-planrow6) */
+ 
+ /* ---- mf-v11.js ---- */
+ ;/* ======================================================================
