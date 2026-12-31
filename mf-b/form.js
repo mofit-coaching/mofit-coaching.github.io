@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: form (build 20261231-foodrows1) */
+/* MOFIT screen bundle: form (build 20261231-navlabel1) */
 
 /* ---- formlab.js ---- */
 ;/* ======================================================================

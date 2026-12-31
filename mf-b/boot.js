@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: boot (build 20261231-foodrows1) */
+/* MOFIT screen bundle: boot (build 20261231-navlabel1) */
 
 /* ---- mf-v11.js ---- */
 ;/* ======================================================================
