@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: home (build 20270101-bootslim6) */
+/* MOFIT screen bundle: home (build 20270101-lightfix1) */
 
 /* ---- home-calm.js ---- */
 ;/* ======================================================================

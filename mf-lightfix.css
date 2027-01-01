@@ -44,7 +44,7 @@ html.ii.ii-light #main .stat.acc .v,
 html.ii.ii-light #main .stat.acc .num,
 html.ii.ii-light #main .stat.acc .icx{color:#fff!important}
 html.ii.ii-light #main .ty-hero{color:#14110D!important}
-html.ii.ii-light #main small{color:#5B5449!important}
+html.ii.ii-light #main small{color:var(--island-ink-2,#5B5449)!important}
 html.ii.ii-light #main .pill{background:rgba(20,17,13,.05)!important;color:#3B342A!important;border-color:rgba(20,17,13,.16)!important}
 html.ii.ii-light #main .pill *,
 html.ii.ii-light #main .pill .icx{color:#3B342A!important}

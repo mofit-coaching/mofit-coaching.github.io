@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: coach (build 20270101-bootslim6) */
+/* MOFIT screen bundle: coach (build 20270101-lightfix1) */
 
 /* ---- lvl11.js ---- */
 ;/* MOFIT level-11 identity layer: logo A, hand-drawn icons, locked nav motion.
@@ -1966,13 +1966,13 @@ function refCss() {
   if (document.getElementById("refCss")) return;
   const st = document.createElement("style"); st.id = "refCss";
   st.textContent = `
-.rfx{--rfx-bg:#0B1220;--rfx-card:#111C31;--rfx-line:#1E293B;--rfx-mut:#94A3B8;--rfx-acc:#F97316;display:flex;flex-direction:column;gap:14px;color:#F1F5F9}
+.rfx{--rfx-bg:#0B1220;--rfx-card:#111C31;--rfx-line:#1E293B;--rfx-mut:#94A3B8;--rfx-ink:#F8FAFC;--rfx-acc:#F97316;display:flex;flex-direction:column;gap:14px;color:#F1F5F9}
 .rfx-hero{position:relative;overflow:hidden;border-radius:20px;padding:18px 16px;background:radial-gradient(120% 140% at 100% 0%,#1B2A45 0%,#0B1220 55%);border:1px solid var(--rfx-line)}
 .rfx-hero h2{margin:0;font-size:1.35rem;letter-spacing:-.02em}
 .rfx-hero p{margin:6px 0 0;color:var(--rfx-mut);font-size:.85rem;line-height:1.8;max-width:44ch}
 .rfx-hero .rfx-kpi{display:flex;gap:18px;margin-top:14px}
 .rfx-hero .rfx-kpi div{display:flex;flex-direction:column}
-.rfx-hero .rfx-kpi b{font-size:1.3rem;font-variant-numeric:tabular-nums;color:#F8FAFC}
+.rfx-hero .rfx-kpi b{font-size:1.3rem;font-variant-numeric:tabular-nums;color:var(--rfx-ink,#F8FAFC)}
 .rfx-hero .rfx-kpi i{font-style:normal;font-size:.68rem;color:var(--rfx-mut)}
 .rfx-grid{display:grid;grid-template-columns:1fr;gap:10px}
 @media(min-width:720px){.rfx-grid{grid-template-columns:1fr 1fr}}
@@ -2047,7 +2047,7 @@ function refCss() {
 .rfx-rep b{display:block;font-size:.9rem;color:#F8FAFC;font-variant-numeric:tabular-nums}
 .rfx-rep i{font-style:normal;font-size:.6rem;color:var(--rfx-mut)}
 .rfx-warn{margin-top:10px;font-size:.72rem;line-height:1.8;color:#FCD34D;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.25);border-radius:12px;padding:9px 11px}
-.rfx-note{margin-top:8px;font-size:.7rem;line-height:1.8;color:#64748B}
+.rfx-note{margin-top:8px;font-size:.7rem;line-height:1.8;color:var(--rfx-mut,#94A3B8)}
 .rfx-add{border-radius:16px;background:var(--rfx-card);border:1px solid var(--rfx-line);padding:0}
 .rfx-add summary{cursor:pointer;list-style:none;padding:13px 14px;font-size:.85rem;font-weight:800;color:#E2E8F0}
 .rfx-add summary::-webkit-details-marker{display:none}

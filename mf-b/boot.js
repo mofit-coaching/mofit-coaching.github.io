@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: boot (build 20270101-bootslim6) */
+/* MOFIT screen bundle: boot (build 20270101-lightfix1) */
 
 /* ---- pfx.js ---- */
 ;/* MOFIT pfx — one particle system for the whole site.

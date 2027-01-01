@@ -72,6 +72,9 @@ html.ii.ii-light #main .hc-drawer,
 html.ii.ii-light #main #ghHome{
   --fg:#F4F1EA; --fg-2:#C9D3E3; --fg-3:#A7B3C6; --fg-acc:#FFB070;
   --fg-line:rgba(244,241,234,.16); --fg-wash:rgba(244,241,234,.06);
+  /* the island's own ink, read by every type rule below instead of a hex, so
+     a rule that wins the cascade can never paint paper ink on a dark plate */
+  --island-ink:#F4F1EA; --island-ink-2:#C9D3E3;
   --ty-ink:#F4F1EA; --ty-quiet:rgba(244,241,234,.7); --ty-mute:#C9D3E3;
   --ty-line:rgba(244,241,234,.16); --ty-wash:rgba(244,241,234,.06);
   --c30-tint:#2A1A10; --c30-tint-ink:#F4F1EA;
@@ -113,6 +116,10 @@ html.ii.ii-light #appView #main :is(.rd-card,.ask-card,.bb-card,.np-card,.mpr-ca
 html.ii.ii-light #appView #main :is(.rd-card,.ask-card,.bb-card,.np-card,.mpr-card,.pq-card,.mmap2-card) :is(.bb-delta.up,.rd-warn){
   color:#8F3505!important;
 }
+/* the refs hero: the glass recipe makes it a lit plate in light, so its own
+   ink follows the paper. The tiles under it stay dark and keep --rfx-mut's
+   pale grey, which is why the tokens are set here and not on .rfx. */
+html.ii.ii-light #main .rfx-hero{--rfx-ink:#14110D;--rfx-mut:#3B342A}
 /* the iron feature plates: the flame card, the first-week card, the drawers */
 html.ii.ii-light #appView #main :is(.fl-hero,.fw-card,.hc-drawer){
   background:var(--mf-iron,#171C25)!important;
@@ -129,13 +136,13 @@ html.ii.ii-light #main .card.tip small,
 html.ii.ii-light #main .fl-hero small,
 html.ii.ii-light #main .fw-card small,
 html.ii.ii-light #main .hc-drawer small,
-html.ii.ii-light #main #ghHome small{color:#C9D3E3!important}
+html.ii.ii-light #main #ghHome small{color:var(--island-ink-2,#C9D3E3)!important}
 /* every line on a dark plate reads cream, like the plate itself: the light
    rules that give the paper cards their ink do not reach inside an island */
 html.ii.ii-light #main .card.dark :is(h1,h2,h3,h4,p,b,strong,em,span,small,div),
 html.ii.ii-light #main .card.hero :is(h1,h2,h3,h4,p,b,strong,em,span,small,div),
 html.ii.ii-light #main .card.tip :is(h1,h2,h3,h4,p,b,strong,em,span,small,div),
-html.ii.ii-light #sheet .card.dark :is(h1,h2,h3,h4,p,b,strong,em,span,small,div){color:#F4F1EA!important}
+html.ii.ii-light #sheet .card.dark :is(h1,h2,h3,h4,p,b,strong,em,span,small,div){color:var(--island-ink,#F4F1EA)!important}
 
 /* ---- 4. the date field -------------------------------------------------- */
 /* bundle.css pins the field navy and ironink gives it var(--navy) type; in
@@ -188,7 +195,7 @@ html.ii.ii-light #main .hm-legend{color:#5B5449!important}
    paper in light (their own stylesheets hard-code the dark muted grey) */
 html.ii.ii-light #main .card small,
 html.ii.ii-light #main .card-h small,
-html.ii.ii-light #main .zone small{color:#5B5449!important}
+html.ii.ii-light #main .zone small{color:var(--island-ink-2,#5B5449)!important}
 /* the streak card and its badges: paper in light, so their muted lines are ink */
 html.ii.ii-light #main .card.streak small{color:#5B5449!important}
 html.ii.ii-light #main .card.streak :is(h2,b,strong){color:#14110D!important}
