@@ -116,10 +116,13 @@ html.ii.ii-light #appView #main :is(.rd-card,.ask-card,.bb-card,.np-card,.mpr-ca
 html.ii.ii-light #appView #main :is(.rd-card,.ask-card,.bb-card,.np-card,.mpr-card,.pq-card,.mmap2-card) :is(.bb-delta.up,.rd-warn){
   color:#8F3505!important;
 }
-/* the refs hero: the glass recipe makes it a lit plate in light, so its own
-   ink follows the paper. The tiles under it stay dark and keep --rfx-mut's
-   pale grey, which is why the tokens are set here and not on .rfx. */
-html.ii.ii-light #main .rfx-hero{--rfx-ink:#14110D;--rfx-mut:#3B342A}
+/* the refs page: in light every block in it is paper (the glass recipe gives
+   the hero a lit plate, mf-surface flattens the stage) except the tiles, the
+   shots and their caption strip, which keep the dark plate they were drawn on.
+   So the ink tokens are set per surface and every line in the page reads one:
+   no rule has to know which card it landed in. */
+html.ii.ii-light #main .rfx{--rfx-ink:#14110D;--rfx-mut:#3B342A}
+html.ii.ii-light #main :is(.rfx-tile,.rfx-shot,.rfx-cap){--rfx-ink:#F8FAFC;--rfx-mut:#94A3B8}
 /* the iron feature plates: the flame card, the first-week card, the drawers */
 html.ii.ii-light #appView #main :is(.fl-hero,.fw-card,.hc-drawer){
   background:var(--mf-iron,#171C25)!important;

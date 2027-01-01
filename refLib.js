@@ -141,7 +141,7 @@ function refCss() {
   if (document.getElementById("refCss")) return;
   const st = document.createElement("style"); st.id = "refCss";
   st.textContent = `
-.rfx{--rfx-bg:#0B1220;--rfx-card:#111C31;--rfx-line:#1E293B;--rfx-mut:#94A3B8;--rfx-ink:#F8FAFC;--rfx-acc:#F97316;display:flex;flex-direction:column;gap:14px;color:#F1F5F9}
+.rfx{--rfx-bg:#0B1220;--rfx-card:#111C31;--rfx-line:#1E293B;--rfx-mut:#94A3B8;--rfx-ink:#F8FAFC;--rfx-acc:#F97316;display:flex;flex-direction:column;gap:14px;color:var(--rfx-ink,#F1F5F9)}
 .rfx-hero{position:relative;overflow:hidden;border-radius:20px;padding:18px 16px;background:radial-gradient(120% 140% at 100% 0%,#1B2A45 0%,#0B1220 55%);border:1px solid var(--rfx-line)}
 .rfx-hero h2{margin:0;font-size:1.35rem;letter-spacing:-.02em}
 .rfx-hero p{margin:6px 0 0;color:var(--rfx-mut);font-size:.85rem;line-height:1.8;max-width:44ch}

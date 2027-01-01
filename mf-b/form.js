@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: form (build 20270101-lightfix1) */
+/* MOFIT screen bundle: form (build 20270101-lightfix3) */
 
 /* ---- formlab.js ---- */
 ;/* ======================================================================
