@@ -122,7 +122,7 @@ html.ii.ii-light #appView #main :is(.rd-card,.ask-card,.bb-card,.np-card,.mpr-ca
    So the ink tokens are set per surface and every line in the page reads one:
    no rule has to know which card it landed in. */
 html.ii.ii-light #main .rfx{--rfx-ink:#14110D;--rfx-mut:#3B342A}
-html.ii.ii-light #main :is(.rfx-tile,.rfx-shot,.rfx-cap){--rfx-ink:#F8FAFC;--rfx-mut:#94A3B8}
+html.ii.ii-light #main :is(.rfx-tile,.rfx-shot,.rfx-cap){--rfx-ink:#F8FAFC;--rfx-mut:#94A3B8;color:var(--rfx-ink)}
 /* the iron feature plates: the flame card, the first-week card, the drawers */
 html.ii.ii-light #appView #main :is(.fl-hero,.fw-card,.hc-drawer){
   background:var(--mf-iron,#171C25)!important;
