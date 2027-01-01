@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: form (build 20261231-bootslim5) */
+/* MOFIT screen bundle: form (build 20270101-bootslim6) */
 
 /* ---- formlab.js ---- */
 ;/* ======================================================================
@@ -1477,6 +1477,8 @@
     draw();
   };
 })();
+
+
 /* ---- mistakes.js ---- */
 ;/* MOFIT automatic mistake marking (coach video tool).
    Finds the one fault that repeats most in a set and marks the frame where it happens.
@@ -1969,5 +1971,3 @@
   };
   window.MofitMistakes = { analyze: cached, draw: draw, card: card, section: section, version: "miss5-20261210" };
 })();
-
-

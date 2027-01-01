@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: ai (build 20261231-bootslim5) */
+/* MOFIT screen bundle: ai (build 20270101-bootslim6) */
 
 /* ---- aichat.js ---- */
 ;/* ======================================================================

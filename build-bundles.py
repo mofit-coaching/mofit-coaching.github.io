@@ -232,6 +232,33 @@ def sync_shell():
     return added
 
 
+def sync_bundles(build_id, manifest):
+    """Every bundle in the manifest has to be in the precache lists under the current
+    build id. A bundle the shell does not carry is a cold offline open with no screen
+    (motion.js was exactly that): the runtime cache hides it for anyone who has opened
+    that screen online before."""
+    text = read(SHELL)
+    added = []
+    for name in manifest:
+        url = "mf-b/%s.js?v=%s" % (name, build_id)
+        for arr in ("SHELL0", "SHELL_CORE"):
+            m = re.search(r"(const " + arr + r"=\[)(.*?)(\];)", text, re.S)
+            if not m:
+                continue
+            have = re.findall(r'"([^"]+)"', m.group(2))
+            if url in have:
+                continue
+            stale = [u for u in have if u.split("?")[0] == "mf-b/%s.js" % name]
+            body = m.group(2)
+            for old in stale:
+                body = body.replace('"%s",' % old, '').replace(',"%s"' % old, '')
+            text = text[:m.start()] + m.group(1) + body.rstrip() + ',"%s"' % url + m.group(3) + text[m.end():]
+            added.append("%s %s" % (arr, url))
+    if added:
+        write(SHELL, text)
+    return added
+
+
 def shell_missing_assets():
     """Assets index.html links, and files its stylesheets pull in, that the precache
     list does not carry."""
@@ -327,6 +354,9 @@ def main():
             print("would add %d linked asset(s) to the shell: %s" % (len(missing), ", ".join(missing)))
     else:
         added = sync_shell()
+        bundles_added = sync_bundles(build_id, manifest)
+        if bundles_added:
+            print("precached %d bundle(s) the shell was missing: %s" % (len(bundles_added), ", ".join(bundles_added)))
         if added:
             print("shell: added %d linked asset(s): %s" % (len(added), ", ".join(added)))
 

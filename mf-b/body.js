@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: body (build 20261231-bootslim5) */
+/* MOFIT screen bundle: body (build 20270101-bootslim6) */
 
 /* ---- posing.js ---- */
 ;/* Posing check-ins (private video bucket) + Peak week (coach-typed 7-day protocol, independent of diet plan/supplements). */
@@ -518,6 +518,8 @@ window.fillPhotoArchive=async function(el,p,pre,prePull){
   }
 };
 })();
+
+
 /* ---- bodyblueprint.js ---- */
 ;/* ======================================================================
    MOFIT BODY BLUEPRINT (bb-*) - Neon Night schematic of the client's body
@@ -666,5 +668,3 @@ window.bodyBlueprintMount=arm;
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",arm); else arm();
 let tries=0; const iv=setInterval(()=>{ if(document.getElementById("hReady")||++tries>40){ arm(); if(document.getElementById("hReady")) clearInterval(iv); } },1000);
 })();
-
-

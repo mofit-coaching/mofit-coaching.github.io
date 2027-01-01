@@ -1,7 +1,7 @@
-/* MOFIT screen bundle: motion (build 20261231-bootslim5) */
+/* MOFIT screen bundle: motion (build 20270101-bootslim6) */
 
 /* ---- motionlab.js ---- */
-/* ======================================================================
+;/* ======================================================================
    MOFIT MOTION LAB (ml-*) — a still, 2D model of any barbell movement.
 
    One engine, many movement patterns. A pattern is a way of posing the same
@@ -2624,5 +2624,3 @@ function mount(host,opts){
 
 window.MOFITMotion={PATTERNS:PATTERNS,POSES:POSE_LIST,EX_POSE:EX_POSE,classify:classify,geom:geom,solve:solve,diagnose:diagnose,mount:mount,SEG:SEG,poseMuscles:poseMuscles};
 })();
-
-;

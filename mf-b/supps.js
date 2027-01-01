@@ -1,4 +1,5 @@
-/* MOFIT screen bundle: supps (build 20261231-bootslim5) */
+/* MOFIT screen bundle: supps (build 20270101-bootslim6) */
+
 /* ---- supps.js ---- */
 ;/* ======================================================================
    Mofit — Supplements (المكملات)
@@ -245,5 +246,3 @@ function customRowHTML(r){
     <label class="f">ملاحظة للعميل<input data-cnote maxlength="300" value="${esc(r.note??"")}"></label>
   </div>`;
 }
-
-
