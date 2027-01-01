@@ -362,7 +362,7 @@ async function viewRefs(el) {
           <div class="rfx-note">ضيف من «➕ ضيف مرجع» تحت.</div>
         </div></div>`}
       <details class="rfx-add"><summary>➕ مرجع خارجي بلينك · واختيار المفصل</summary><div class="in">
-        <div style="font-size:.72rem;color:#94A3B8;line-height:1.8">للرفع من جهازك استخدم الزرار البرتقالي فوق. من هنا: سجّل مرجع خارجي بلينك، أو اختار المفصل قبل الرفع.</div>
+        <div style="font-size:.72rem;color:var(--rfx-mut,#94A3B8);line-height:1.8">للرفع من جهازك استخدم الزرار البرتقالي فوق. من هنا: سجّل مرجع خارجي بلينك، أو اختار المفصل قبل الرفع.</div>
         <input class="rfx-in" data-r="name" placeholder="اسم التمرين" maxlength="40">
         <select class="rfx-in" data-r="joint"><option value="">المفصل: تلقائي (أكبر حركة في الفيديو)</option>${REF_JOINTS.map((j, i) => `<option value="${i}">المفصل: ${j[0]}</option>`).join("")}</select>
         <button class="rfx-btn pri" data-r="pick">ارفع فيديو وحلّله</button>

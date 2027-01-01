@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: ai (build 20270101-lightfix4) */
+/* MOFIT screen bundle: ai (build 20270101-lightfix5) */
 
 /* ---- aichat.js ---- */
 ;/* ======================================================================
