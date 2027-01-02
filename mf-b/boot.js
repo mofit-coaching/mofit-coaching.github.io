@@ -1,4 +1,4 @@
-/* MOFIT screen bundle: boot (build 20270101-lightfix5) */
+/* MOFIT screen bundle: boot (build 20270102-planstate1) */
 
 /* ---- pfx.js ---- */
 ;/* MOFIT pfx — one particle system for the whole site.
@@ -1741,7 +1741,13 @@ const isOff=()=>{ try{ return navigator.onLine===false; }catch(e){ return false;
      the saved copy instead of holding the screen */
 async function offQuery(key,run,ms){
   const hit=get(key);
-  if(isOff()) return {data:hit?hit.d:[],error:null,cachedAt:hit?hit.t:0,offline:true};
+  /* Jan 2: an empty answer and a failed answer are two different things. Before this, a read that
+     went offline or missed its window came back as {data:[],error:null}, and the screens drew
+     «الكوتش لسه بيجهّز» over a plan that was live all along. Now the miss carries a reason, so a
+     screen can say "no connection, try again" instead of inventing a state. */
+  const miss=(why)=>({data:(hit&&hit.d)||[],error:{message:why==="offline"?"مفيش نت":"الاتصال بطيء",code:why},
+    failed:true,offline:why==="offline",cachedAt:hit?hit.t:0,stale:!!hit});
+  if(isOff()) return miss("offline");
   let r=null;
   try{
     r=await Promise.race([Promise.resolve(run()).then(x=>x,()=>null),new Promise(res=>setTimeout(()=>res(null),ms||6000))]);
@@ -1750,8 +1756,9 @@ async function offQuery(key,run,ms){
     put(key,r.data);
     return r;
   }
-  if(hit) return {data:hit.d,error:(r&&r.error)||null,cachedAt:hit.t,stale:true};
-  return r||{data:[],error:null};
+  if(hit) return {data:hit.d,error:(r&&r.error)||{message:"الاتصال بطيء",code:"timeout"},cachedAt:hit.t,stale:true,failed:true};
+  if(r&&r.error) return {data:[],error:r.error,failed:true,cachedAt:0};
+  return miss("timeout");
 }
 
 /* ---------- 3. the state line ---------- */
@@ -1903,6 +1910,14 @@ window.MFOFF={
 };
 /* one boot-time job: restore what the browser may have dropped, then repaint */
 hydrate().then(()=>{ try{ persist(); if(typeof drawOffline==="function") drawOffline(); }catch(e){} });
+/* Jan 2: the connection coming back is a state change, not something the client should have to
+   notice. Any screen showing a "no connection / try again" card repaints itself right here. */
+try{
+  window.addEventListener("online",function(){
+    try{ if(typeof window.__mfOnOnline==="function") window.__mfOnOnline(); }catch(e){}
+    try{ if(typeof drawOffline==="function") drawOffline(); }catch(e){}
+  });
+}catch(e){}
 })();
 
 
@@ -2277,9 +2292,14 @@ function planningCard(k){ return `<div class="card plan-wait">${planningInner(k)
    Now a plan that did not load gets its own card and one quiet retry; the preparing card needs a load
    that really came back empty, or the coach's own flag. */
 const planUnknown=()=>S.me?.role!=="coach"&&!!S.progErr&&!(S.program||[]).length;
-function planRetryCard(k){ const [ic,t]=PW[k]; return `<div class="card plan-wait"><div class="pw-orb"><span class="pw-ring"></span><span class="pw-ring r2"></span><div class="pw-ic">${ic}</div></div><h2 class="pw-t">بنحمّل ${t}</h2><p class="pw-s">النت قطع في النص. بياناتك زي ما هي — جرّب تاني.<span class="pw-dots"><i></i><i></i><i></i></span></p><button class="btn primary block" id="pwRetry" style="margin-top:10px">جرّب تاني</button></div>`; }
+function planRetryCard(k){ const [ic,t]=PW[k];
+  const off=(()=>{ try{ return navigator.onLine===false; }catch(e){ return false; } })();
+  const msg=off?"مفيش نت دلوقتي. اللي محفوظ على الموبايل زي ما هو، وأول ما النت يرجع هنحمّل لوحدنا.":"النت قطع في النص. بياناتك زي ما هي — جرّب تاني.";
+  return `<div class="card plan-wait"><div class="pw-orb"><span class="pw-ring"></span><span class="pw-ring r2"></span><div class="pw-ic">${ic}</div></div><h2 class="pw-t">بنحمّل ${t}</h2><p class="pw-s">${msg}<span class="pw-dots"><i></i><i></i><i></i></span></p><button class="btn primary block" id="pwRetry" style="margin-top:10px">جرّب تاني</button></div>`; }
 function wirePlanRetry(host){ const b=(host||document).querySelector("#pwRetry"); if(b&&!b.dataset.w){ b.dataset.w="1"; b.onclick=()=>{ b.disabled=true; b.textContent="بنحاول…"; reloadPlan(); }; } }
-const progWait=()=>S.me?.role!=="coach"&&(S.progPending||(!S.progErr&&!(S.program||[]).length));
+/* Jan 2: «الكوتش لسه بيجهّز» needs a load that actually came back empty. A failed or timed-out
+   read is not an empty plan — S.progErr now vetoes the preparing card, flag or no flag. */
+const progWait=()=>S.me?.role!=="coach"&&!S.progErr&&(S.progPending||!(S.program||[]).length);
 /* A phone with no usable signal leaves a fetch pending instead of failing it, so
    anything the first screen waits on gets a ceiling; past it we use what is stored. */
 const raceMs=(p,ms)=>Promise.race([Promise.resolve(p).then(r=>r,()=>null),new Promise(r=>setTimeout(()=>r(null),ms))]);
@@ -2472,6 +2492,14 @@ async function openClient(p){
   S.supps=cacheGet("supps_"+p.id)||[];
   if(S.me?.role!=="coach"){ const t0=Date.now(); loadSupps(p).then(()=>{ if(S.client&&S.client.id===p.id&&S.supps?.length&&S.tab==="home"&&Date.now()-t0<8000) render(); }).catch(()=>{}); }
 }
+/* Jan 2: the connection coming back repaints a screen that is showing a no-connection card,
+   so the client never has to reload to get his plan. offline.js calls this on "online". */
+window.__mfOnOnline=function(){
+  try{
+    if(!S.client) return;
+    if(document.querySelector("#pwRetry")||document.querySelector(".plan-wait")) render();
+  }catch(e){}
+};
 /* One shared retry for the program list: the automatic retry and the card's button both land here. */
 async function reloadPlan(){
   const p=S.client; if(!p) return;
@@ -3024,12 +3052,15 @@ async function renderMeals(el,{mode}){
   if(!planMode&&typeof queuedRows==="function") items=mergeQueued(items,queuedRows("meal_items",r=>r.client_id===p.id&&r.log_date===S.date));
   if(plan.length) S.dietPending=false;
   if(!planMode&&S.me.role!=="coach"&&!plan.length){
-    /* a diet that dropped is not a diet that isn't written: say so, and offer the way back */
-    el.insertAdjacentHTML("afterbegin",(pl.error?planRetryCard("food"):planningCard("food")).replace("plan-wait","plan-wait slim"));
+    /* a diet that dropped is not a diet that isn't written: say so, and offer the way back.
+       Jan 2: a read that failed, timed out or went offline now arrives with a reason on it, so the
+       preparing card only draws for a load that really came back empty. */
+    const bad=!!(pl.error||pl.failed||pl.offline);
+    el.insertAdjacentHTML("afterbegin",(bad?planRetryCard("food"):planningCard("food")).replace("plan-wait","plan-wait slim"));
     const b=el.querySelector("#pwRetry");
     if(b) b.onclick=()=>{ b.disabled=true; b.textContent="بنحاول…"; renderMeals(el,{mode}); };
-    if(pl.error&&!S.dietRetry){ S.dietRetry=1; setTimeout(()=>{ if(el.isConnected) renderMeals(el,{mode}); },1500); }
-  } else if(!pl.error){ S.dietRetry=0; }
+    if(bad&&!S.dietRetry){ S.dietRetry=1; setTimeout(()=>{ if(el.isConnected) renderMeals(el,{mode}); },1500); }
+  } else if(!pl.error&&!pl.failed){ S.dietRetry=0; }
   /* يوم تمرين / يوم راحة: the coach edits both from here, the client picks the one
      that matches the day he is looking at. */
   const planNow=()=>plan.filter(i=>planType(i)===dt);

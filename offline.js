@@ -95,7 +95,13 @@ const isOff=()=>{ try{ return navigator.onLine===false; }catch(e){ return false;
      the saved copy instead of holding the screen */
 async function offQuery(key,run,ms){
   const hit=get(key);
-  if(isOff()) return {data:hit?hit.d:[],error:null,cachedAt:hit?hit.t:0,offline:true};
+  /* Jan 2: an empty answer and a failed answer are two different things. Before this, a read that
+     went offline or missed its window came back as {data:[],error:null}, and the screens drew
+     «الكوتش لسه بيجهّز» over a plan that was live all along. Now the miss carries a reason, so a
+     screen can say "no connection, try again" instead of inventing a state. */
+  const miss=(why)=>({data:(hit&&hit.d)||[],error:{message:why==="offline"?"مفيش نت":"الاتصال بطيء",code:why},
+    failed:true,offline:why==="offline",cachedAt:hit?hit.t:0,stale:!!hit});
+  if(isOff()) return miss("offline");
   let r=null;
   try{
     r=await Promise.race([Promise.resolve(run()).then(x=>x,()=>null),new Promise(res=>setTimeout(()=>res(null),ms||6000))]);
@@ -104,8 +110,9 @@ async function offQuery(key,run,ms){
     put(key,r.data);
     return r;
   }
-  if(hit) return {data:hit.d,error:(r&&r.error)||null,cachedAt:hit.t,stale:true};
-  return r||{data:[],error:null};
+  if(hit) return {data:hit.d,error:(r&&r.error)||{message:"الاتصال بطيء",code:"timeout"},cachedAt:hit.t,stale:true,failed:true};
+  if(r&&r.error) return {data:[],error:r.error,failed:true,cachedAt:0};
+  return miss("timeout");
 }
 
 /* ---------- 3. the state line ---------- */
@@ -257,4 +264,12 @@ window.MFOFF={
 };
 /* one boot-time job: restore what the browser may have dropped, then repaint */
 hydrate().then(()=>{ try{ persist(); if(typeof drawOffline==="function") drawOffline(); }catch(e){} });
+/* Jan 2: the connection coming back is a state change, not something the client should have to
+   notice. Any screen showing a "no connection / try again" card repaints itself right here. */
+try{
+  window.addEventListener("online",function(){
+    try{ if(typeof window.__mfOnOnline==="function") window.__mfOnOnline(); }catch(e){}
+    try{ if(typeof drawOffline==="function") drawOffline(); }catch(e){}
+  });
+}catch(e){}
 })();
