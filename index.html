@@ -76,9 +76,26 @@
     })();
     return true;
   }
+  /* Jan 2: a boot chain that never finishes is its own failure, and until now it had no repair at
+     all: the card above only appears if someone taps, and recover() is skipped because it waits for
+     the chain. A deploy in flight, or one file that never arrives, left a client on the skeleton.
+     The repair is the smallest one there is: one plain reload per session. It keeps the worker and
+     the cached shell, so a dropped connection still lands on the app, and nothing is ever wiped
+     here. If the reload does not fix it, the card below is what the client gets. */
+  function chainHeal(){
+    try{ if(sessionStorage.getItem("mf-chain-reload")) return false; sessionStorage.setItem("mf-chain-reload","1"); }catch(e){ return false; }
+    if(navigator.onLine===false) return false;
+    try{ location.reload(); }catch(e){}
+    return true;
+  }
   setTimeout(function(){
     if(up()) return;
-    if(window.__mfChainDone&&navigator.onLine!==false&&recover()) return;
+    if(!window.__mfChainDone){
+      if(chainHeal()) return;
+      setTimeout(function(){ if(!up()) card(); },6000);
+      return;
+    }
+    if(navigator.onLine!==false&&recover()) return;
     setTimeout(function(){ if(!up()) card(); },6000);
   },12000);
 })();
@@ -184,7 +201,7 @@ html .inbst .stat.acc .s{color:rgba(255,255,255,.95)!important}</style>
 <link rel="stylesheet" href="/motionlab.css?v=20261231-planrow6">
 </head>
 <body>
-<script src="mf-load.js?v=20270102-planstate1" defer></script>
+<script src="mf-load.js?v=20270102-bootheal1" defer></script>
 
 <noscript><p style="padding:24px;text-align:center;font-family:sans-serif">Mofit محتاج JavaScript عشان يشتغل.</p></noscript>
 <!-- MO FIT opening screen: CSS only, skippable, clears itself if the script never runs -->
